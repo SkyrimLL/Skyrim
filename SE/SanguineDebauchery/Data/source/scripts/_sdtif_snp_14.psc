@@ -28,6 +28,7 @@ If (randomVar >= 90  ) ; Change appearance
 	Int IButton = _SD_racemenu.Show()
 
 	If IButton == 0  ; Show the thing.
+		StorageUtil.SetIntValue(Game.GetPlayer(), "_SD_iLimitedRaceMenu", 1) ; master-sanctioned change - do not end enslavement
 		Game.ShowLimitedRaceMenu()
 	EndIf
 

@@ -6,14 +6,20 @@ Scriptname _sdtif_status_01 Extends TopicInfo Hidden
 Function Fragment_0(ObjectReference akSpeakerRef)
 Actor akSpeaker = akSpeakerRef as Actor
 ;BEGIN CODE
-; Self.GetOwningQuest().ModObjectiveGlobal( Utility.RandomInt( 1, 5), _SDGVP_demerits, 3, _SDGVP_demerits_join.GetValue() as Float, False, True, _SDGVP_config_verboseMerits.GetValueInt() as Bool )
+; Satisfaction model - status report by a displeased master
+Int iSatisfaction = StorageUtil.GetIntValue(akSpeaker, "_SD_iSatisfaction", 50)
+Int iDebt = (_SDGVP_buyout.GetValue() as Int) - StorageUtil.GetIntValue(akSpeaker, "_SD_iDebtPaidTotal")
+if (iDebt < 0)
+	iDebt = 0
+endif
+String sStatus = "\n Satisfaction: " + iSatisfaction + "% \n Happy days: " + StorageUtil.GetIntValue(akSpeaker, "_SD_iHappyDays") + " - Unhappy days: " + StorageUtil.GetIntValue(akSpeaker, "_SD_iUnhappyDays") + "\n ( " + iDebt + " gold left to pay)"
 
-if (_SDGVP_demerits.GetValue()>=100)
-	Debug.MessageBox("What am I going to do with you? (Furious) \n " + _SDGVP_demerits.GetValue() as Int +" / " +_SDGVP_demerits_join.GetValue() as Int + " to complete your training. \n Now get me some gold!  \n ( " + _SDGVP_buyout.GetValue()  as Int + " gold left)" ) 
-Elseif (_SDGVP_demerits.GetValue()>=50)
-	Debug.MessageBox("Your defiance is futile... (Angry) \n " + _SDGVP_demerits.GetValue() as Int + " / " +_SDGVP_demerits_join.GetValue() as Int + " to complete your training.  \n Islands are not cheap, you still owe me. \n ( " + _SDGVP_buyout.GetValue()  as Int + " gold left)" ) 
+if (iSatisfaction < 20)
+	Debug.MessageBox("What am I going to do with you? (Furious)" + sStatus + "\n Now get me some gold!" ) 
+Elseif (iSatisfaction < 40)
+	Debug.MessageBox("Your defiance is futile... (Angry)" + sStatus + "\n Islands are not cheap, you still owe me." ) 
 Else
-	Debug.MessageBox("Don't make me regret not killing you! (Annoyed)  \n " + _SDGVP_demerits.GetValue() as Int + " / " +_SDGVP_demerits_join.GetValue() as Int + " to complete your training.  \n Now make yourself useful. \n ( " + _SDGVP_buyout.GetValue()  as Int + " gold left)" ) 
+	Debug.MessageBox("Don't make me regret not killing you! (Annoyed)" + sStatus + "\n Now make yourself useful." ) 
  
 EndIf
 ;END CODE

@@ -463,6 +463,9 @@ function StartSlavery( Actor kMaster, Actor kSlave)
 	ZazSlaveControl.EnslaveActor(kSlave,"SD")
 	ZazSlaveControl.SetPlayerMaster(kMaster,"SD")
 
+	; Satisfaction model - the master only tracks debt and satisfaction about the slave
+	InitMasterSatisfaction(kMaster, kSlave)
+
 	UpdateStatusDaily(  kMaster,  kSlave, false)
 
 	SendModEvent("SDEnslavedStart") 
@@ -748,6 +751,7 @@ function UpdateStatusDaily( Actor kMaster, Actor kSlave, Bool bDisplayStatus = t
 	Int exposure = StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryExposure")
 	Int masterTrust = StorageUtil.GetIntValue(kSlave, "_SD_iTrustPoints") - StorageUtil.GetIntValue(kMaster, "_SD_iTrustThreshold") 
 	Int masterDisposition = StorageUtil.GetIntValue(kMaster, "_SD_iDisposition")
+	Int iDispositionStart = masterDisposition
 	Int overallMasterDisposition = StorageUtil.GetIntValue(kMaster, "_SD_iOverallDisposition")
 	int masterPersonalityType = StorageUtil.GetIntValue(kMaster, "_SD_iPersonalityProfile")
 	Int masterSexNeed = StorageUtil.GetIntValue(kSlave, "_SD_iGoalSex") - StorageUtil.GetIntValue(kMaster, "_SD_iGoalSex")
@@ -889,9 +893,6 @@ function UpdateStatusDaily( Actor kMaster, Actor kSlave, Bool bDisplayStatus = t
 	EndIf
 
 	; :: If master mood > 0, trust +1
-	if (masterDisposition >= 0)
-		StorageUtil.SetIntValue(kSlave, "_SD_iTrustPoints", StorageUtil.GetIntValue(kSlave, "_SD_iTrustPoints") + 2 + (slaveryLevel / 2))
-	EndIf
 
 	if (iDominance>10)
 		iDominance = 10
@@ -899,37 +900,12 @@ function UpdateStatusDaily( Actor kMaster, Actor kSlave, Bool bDisplayStatus = t
 		iDominance = -10
 	EndIf
 
+	; Satisfaction model - the daily goal review feeds master satisfaction
+	; Trust and disposition are then derived from satisfaction (see SyncSatisfactionLegacyValues)
+	ModMasterSatisfaction(kMaster, masterDisposition - iDispositionStart, "daily review")
+	masterDisposition = StorageUtil.GetIntValue(kMaster, "_SD_iDisposition")
+	masterTrust = StorageUtil.GetIntValue(kMaster, "_SD_iTrust")
 
-	Int iTrustBonus = 0
-
-	If (iDominance < 0)
-		iTrustBonus += slaveryLevel
-	Else
-	;	iTrustBonus -= 2
-	EndIf
-
-	If (iFoodComplete>=1)
-		iTrustBonus += 1
-	Endif
-
-	If (iGoldComplete>=1)
-		iTrustBonus += 1
-	Endif
-
-	If (iPunishComplete>=1)
-		iTrustBonus -= 1
-	Endif
-
-	StorageUtil.SetIntValue(kSlave, "_SD_iTrustPoints", StorageUtil.GetIntValue(kSlave, "_SD_iTrustPoints") + iTrustBonus)
-	masterTrust = StorageUtil.GetIntValue(kSlave, "_SD_iTrustPoints") - StorageUtil.GetIntValue(kMaster, "_SD_iTrustThreshold")
-
-	if (masterTrust>0)
-		ModMasterTrust(kMaster, slaveryLevel)
-	else
-		ModMasterTrust(kMaster, -1 * slaveryLevel)
-	endif
-
-	StorageUtil.SetIntValue(kMaster, "_SD_iDisposition", masterDisposition)
 	StorageUtil.SetIntValue(kSlave, "_SD_iDominance", iDominance)
 
 	if (masterTrust > 0)
@@ -957,18 +933,9 @@ function UpdateStatusDaily( Actor kMaster, Actor kSlave, Bool bDisplayStatus = t
 		StorageUtil.SetIntValue(kSlave, "_SD_iLeashLength", 100 + slaveryLevel * 100)
 	EndIf
 
+	; Satisfaction model - overall disposition is derived from satisfaction and happy/unhappy days
 	overallMasterDisposition = StorageUtil.GetIntValue(kMaster, "_SD_iOverallDisposition")
 
-	Int iGoalsComplete = iSexComplete + iPunishComplete + iFoodComplete + iGoldComplete
-	If ( iGoalsComplete >=2 ) || (masterDisposition > 0)
-		overallMasterDisposition += 2
-	ElseIf ( iGoalsComplete <= 1 )  || (masterDisposition < 0)
-		overallMasterDisposition -= 1
-	Else
-		overallMasterDisposition += 1
-	EndIf
-
-	StorageUtil.SetIntValue(kMaster, "_SD_iOverallDisposition", overallMasterDisposition)
 	StorageUtil.SetIntValue(kMaster, "_SD_iGoldCountTotal", 0)
 
  	SlaveryRefreshGlobalValues( kMaster, kSlave)
@@ -1010,22 +977,13 @@ function UpdateStatusDaily( Actor kMaster, Actor kSlave, Bool bDisplayStatus = t
 	String statusMessage = "It's a new day as a slave." 
 
 	; Keeping these messages for (simplified) display 
-	statusMessage =  statusMessage + "\nDisposition: " + masterDisposition  + "\n(Overall: "  + overallMasterDisposition +"/"+ StorageUtil.GetIntValue(kMaster, "_SD_iDispositionThreshold") +")"
-	statusMessage =  statusMessage + "\nDays enslaved: " + (StorageUtil.GetFloatValue(kSlave, "_SD_fEnslavementDuration") as Int) + "/" +  (StorageUtil.GetFloatValue(kMaster, "_SD_iMinJoinDays") as Int)
+	statusMessage =  statusMessage + "\nSatisfaction: " + GetMasterSatisfaction(kMaster) + "%"
+	statusMessage =  statusMessage + "\nHappy days: " + StorageUtil.GetIntValue(kMaster, "_SD_iHappyDays") + " - Unhappy days: " + StorageUtil.GetIntValue(kMaster, "_SD_iUnhappyDays") + " (day " + StorageUtil.GetIntValue(kMaster, "_SD_iSatDaysElapsed") + "/" + GetSatEvaluationDays() + ")"
+	statusMessage =  statusMessage + "\nDays enslaved: " + (StorageUtil.GetFloatValue(kSlave, "_SD_fEnslavementDuration") as Int)
 
 	if (StorageUtil.GetIntValue(kMaster, "_SD_iMasterIsCreature")!=1)
-		if ((StorageUtil.GetFloatValue(kMaster, "_SD_iMasterBuyOut") as Int)<=0)
-			statusMessage =  statusMessage + "\nBuyout gold : " + ( -1 * (StorageUtil.GetFloatValue(kMaster, "_SD_iMasterBuyOut") as Int)) + " to go"
-		else
-			statusMessage =  statusMessage + "\nBuyout gold : " + (StorageUtil.GetFloatValue(kMaster, "_SD_iMasterBuyOut") as Int) + " over"
-		EndIf
+		statusMessage =  statusMessage + "\nDebt remaining: " + GetDebtRemaining(kMaster) + " gold"
 	Endif
-
-	If (StorageUtil.GetIntValue(kMaster, "_SD_iTrust")>0)
-		statusMessage =  statusMessage + "\nAllowance: " + StorageUtil.GetIntValue(kMaster, "_SD_iTrust")  + " hours free."
-	else
-		statusMessage =  statusMessage + "\nAllowance: " + -1 * StorageUtil.GetIntValue(kMaster, "_SD_iTrust")  + " hours owed."
-	EndIf
 
 	statusMessage =  statusMessage + "\nYou are mostly " + statusDominance + " (" + iDominance + ")"
 	statusMessage =  statusMessage + "\nSlavery level: " + slaveryLevel 
@@ -1211,7 +1169,7 @@ Int Function ModMasterTrust(Actor kMaster, int iModValue)
 	EndIf
 
 	StorageUtil.SetIntValue(kMaster, "_SD_iTrust", iTrust)
-	Debug.Notification("[SD] Slave allowance points: " + iTrust)
+	; Debug.Notification("[SD] Slave allowance points: " + iTrust)
 
 	debugTrace(" Trust pool after update: " + iTrust + "(Min:" + iMinTrust + " / Max:" + iMaxTrust + ")")
 
@@ -1346,6 +1304,299 @@ EndFunction
 
 Float Function GetEnslavementDuration(Actor kSlave)
 	Return ( _SDGVP_gametime.GetValue() -	StorageUtil.GetFloatValue(kSlave, "_SD_fEnslavedGameTime" ) )
+EndFunction
+
+;----- Master satisfaction and debt system
+; The master only tracks two scores about the slave:
+; - Debt: gold still owed (buyout target minus the value of all gifts received)
+; - Satisfaction: 0-100 score, starts between 20% and 50%
+; Thresholds and durations are configurable through the MCM (stored in StorageUtil)
+
+Int Function GetSatHappyThreshold()
+	Return StorageUtil.GetIntValue(none, "_SD_iSatHappyThreshold", 80)
+EndFunction
+
+Int Function GetSatUnhappyThreshold()
+	Return StorageUtil.GetIntValue(none, "_SD_iSatUnhappyThreshold", 20)
+EndFunction
+
+Int Function GetSatEvaluationDays()
+	Return StorageUtil.GetIntValue(none, "_SD_iSatEvaluationDays", 10)
+EndFunction
+
+Float Function GetSatCheckpointHours()
+	Float fHours = StorageUtil.GetFloatValue(none, "_SD_fSatCheckpointHours", 2.0)
+	If (fHours < 1.0)
+		fHours = 1.0
+	EndIf
+	Return fHours
+EndFunction
+
+Function InitMasterSatisfaction(Actor kMaster, Actor kSlave)
+	StorageUtil.SetIntValue(kMaster, "_SD_iSatisfaction", Utility.RandomInt(20, 50))
+	StorageUtil.SetIntValue(kMaster, "_SD_iHappyDays", 0)
+	StorageUtil.SetIntValue(kMaster, "_SD_iUnhappyDays", 0)
+	StorageUtil.SetIntValue(kMaster, "_SD_iSatDaysElapsed", 0)
+	StorageUtil.SetIntValue(kMaster, "_SD_iDebtPaidTotal", 0)
+	StorageUtil.SetFloatValue(kSlave, "_SD_fLastCheckpointTime", Utility.GetCurrentGameTime())
+
+	SyncSatisfactionLegacyValues(kMaster, kSlave)
+
+	debugTrace(" Satisfaction initialized: " + StorageUtil.GetIntValue(kMaster, "_SD_iSatisfaction") + "%")
+EndFunction
+
+Int Function GetMasterSatisfaction(Actor kMaster)
+	Return StorageUtil.GetIntValue(kMaster, "_SD_iSatisfaction", 50)
+EndFunction
+
+Int Function ModMasterSatisfaction(Actor kMaster, Int iModValue, String sReason = "")
+	Actor kSlave = Game.GetPlayer()
+	Int iSatisfaction = GetMasterSatisfaction(kMaster)
+	Int iPersonality = StorageUtil.GetIntValue(kMaster, "_SD_iPersonalityProfile")
+
+	If (kMaster == None) || (StorageUtil.GetIntValue(kSlave, "_SD_iEnslaved") == 0)
+		Return iSatisfaction
+	EndIf
+
+	; Personality flavor - masters react differently to the same actions
+	If (iModValue < 0) && (iPersonality == 3) ; Sadistic - setbacks anger him twice as much
+		iModValue = iModValue * 2
+	ElseIf (iModValue < 0) && (iPersonality == 5) ; Caring - more forgiving
+		iModValue = iModValue / 2
+	ElseIf (iModValue > 0) && (iPersonality == 6) ; Perfectionist - hard to please
+		iModValue = iModValue / 2
+	EndIf
+
+	iSatisfaction = funct.intWithinRange(iSatisfaction + iModValue, 0, 100)
+	StorageUtil.SetIntValue(kMaster, "_SD_iSatisfaction", iSatisfaction)
+
+	If (iModValue != 0) && (enslavement._SDGVP_config_verboseMerits.GetValue() as Bool)
+		If (sReason != "")
+			Debug.Notification("[SD] Satisfaction: " + iSatisfaction + "% (" + sReason + ")")
+		Else
+			Debug.Notification("[SD] Satisfaction: " + iSatisfaction + "%")
+		EndIf
+	EndIf
+
+	SyncSatisfactionLegacyValues(kMaster, kSlave)
+
+	Return iSatisfaction
+EndFunction
+
+Function SyncSatisfactionLegacyValues(Actor kMaster, Actor kSlave)
+	; Derive legacy mood/trust values from satisfaction so existing dialogues,
+	; packages and global variable conditions in the esp keep working
+	Int iSatisfaction = GetMasterSatisfaction(kMaster)
+	Int iDisposition = (iSatisfaction - 50) / 5 ; -10..10
+	Int iTrust = (iSatisfaction - 50) / 2 ; -25..25
+	Int iOverall = funct.intWithinRange(iDisposition + StorageUtil.GetIntValue(kMaster, "_SD_iHappyDays") - StorageUtil.GetIntValue(kMaster, "_SD_iUnhappyDays"), -10, 10)
+
+	StorageUtil.SetIntValue(kMaster, "_SD_iDisposition", iDisposition)
+	StorageUtil.SetIntValue(kMaster, "_SD_iTrust", iTrust)
+	StorageUtil.SetIntValue(kMaster, "_SD_iOverallDisposition", iOverall)
+	; Keep trust points aligned so the _SDGVP_MasterTrust global derives the same sign
+	StorageUtil.SetIntValue(kSlave, "_SD_iTrustPoints", StorageUtil.GetIntValue(kMaster, "_SD_iTrustThreshold") + iTrust)
+
+	SlaveryRefreshGlobalValues(kMaster, kSlave)
+EndFunction
+
+Int Function GetDebtRemaining(Actor kMaster)
+	Int iDebt = (enslavement._SDGVP_buyout.GetValue() as Int) - StorageUtil.GetIntValue(kMaster, "_SD_iDebtPaidTotal")
+	If (iDebt < 0)
+		iDebt = 0
+	EndIf
+	Return iDebt
+EndFunction
+
+Bool Function IsDebtPaid(Actor kMaster)
+	Return (GetDebtRemaining(kMaster) <= 0)
+EndFunction
+
+Function ApplyGiftToDebt(Actor kMaster, Actor kSlave, Int iGiftValue)
+	; Every gift counts towards reducing the debt
+	If (iGiftValue <= 0)
+		Return
+	EndIf
+
+	Bool bWasPaid = IsDebtPaid(kMaster)
+
+	StorageUtil.SetIntValue(kMaster, "_SD_iDebtPaidTotal", StorageUtil.GetIntValue(kMaster, "_SD_iDebtPaidTotal") + iGiftValue)
+	enslavement._SDGVP_buyoutEarned.SetValue(StorageUtil.GetIntValue(kMaster, "_SD_iDebtPaidTotal"))
+
+	If (!bWasPaid) && (IsDebtPaid(kMaster))
+		Debug.Notification("$You have paid off your debt to your owner.")
+	ElseIf (!IsDebtPaid(kMaster))
+		Debug.Notification("Debt status: " + GetDebtRemaining(kMaster) + " gold left to pay")
+	EndIf
+EndFunction
+
+Int Function UpdateSatisfactionDaily(Actor kMaster, Actor kSlave)
+	; Daily satisfaction check
+	; Returns 1 if the slave was promoted, -1 if the master gives up on the slave, 0 otherwise
+	Int iSatisfaction = GetMasterSatisfaction(kMaster)
+	Int iHappyDays = StorageUtil.GetIntValue(kMaster, "_SD_iHappyDays")
+	Int iUnhappyDays = StorageUtil.GetIntValue(kMaster, "_SD_iUnhappyDays")
+	Int iDaysElapsed = StorageUtil.GetIntValue(kMaster, "_SD_iSatDaysElapsed") + 1
+	Int iResult = 0
+
+	If (iSatisfaction > GetSatHappyThreshold())
+		iHappyDays += 1
+		Debug.Notification("$Your owner was pleased with you today.")
+	ElseIf (iSatisfaction < GetSatUnhappyThreshold())
+		iUnhappyDays += 1
+		Debug.Notification("$Your owner was displeased with you today.")
+	EndIf
+
+	debugTrace(" Satisfaction daily check: " + iSatisfaction + "% - happy days: " + iHappyDays + " - unhappy days: " + iUnhappyDays + " - day " + iDaysElapsed + "/" + GetSatEvaluationDays())
+
+	If (iDaysElapsed >= GetSatEvaluationDays())
+		If (iHappyDays > iUnhappyDays) || (IsDebtPaid(kMaster))
+			PromoteSlave(kMaster, kSlave)
+			iResult = 1
+		ElseIf (iUnhappyDays > iHappyDays)
+			iResult = -1
+		EndIf
+		iHappyDays = 0
+		iUnhappyDays = 0
+		iDaysElapsed = 0
+	EndIf
+
+	StorageUtil.SetIntValue(kMaster, "_SD_iHappyDays", iHappyDays)
+	StorageUtil.SetIntValue(kMaster, "_SD_iUnhappyDays", iUnhappyDays)
+	StorageUtil.SetIntValue(kMaster, "_SD_iSatDaysElapsed", iDaysElapsed)
+
+	SyncSatisfactionLegacyValues(kMaster, kSlave)
+
+	Return iResult
+EndFunction
+
+Function PromoteSlave(Actor kMaster, Actor kSlave)
+	; Positive evaluation - slave gains a level towards privileges and release
+	Int iMaxLevel = _SDGVP_config_max_slavery_level.GetValue() as Int
+
+	UpdateSlaveStatus(kSlave, "_SD_iSlaveryExposure", modValue = 10)
+	UpdateSlaveryLevel(kSlave)
+	UpdateSlaveryRelationshipType(kMaster, kSlave)
+	DisplaySlaveryLevel(kMaster, kSlave)
+
+	If (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryLevel") >= iMaxLevel) || (IsDebtPaid(kMaster))
+		; Slave has earned release
+		_SDGVP_can_join.SetValue(1)
+		Debug.Notification("$Your owner may be ready to let you go...")
+	Else
+		Debug.Notification("$Your owner grants you more privileges.")
+	EndIf
+EndFunction
+
+Function SlaveryCheckpoint(Actor kMaster, Actor kSlave)
+	; Timed slavery loop - every few hours, something happens based on master satisfaction
+	Int iSatisfaction = GetMasterSatisfaction(kMaster)
+	Int iRandomNum = Utility.RandomInt(0, 100)
+
+	StorageUtil.SetFloatValue(kSlave, "_SD_fLastCheckpointTime", Utility.GetCurrentGameTime())
+
+	Debug.Notification("Satisfaction checkpoint.")
+
+	If (kSlave.IsInCombat()) || (kSlave.GetCurrentScene() != None) || (funct.sexlabIsActive(kSlave)) || ((_SDGVP_state_caged.GetValue() as Int) == 1)
+		debugTrace(" Satisfaction checkpoint skipped - slave is busy")
+		Return
+	EndIf
+
+	If (kMaster && ((kSlave as ObjectReference).GetDistance(kMaster as ObjectReference) > (StorageUtil.GetIntValue(kSlave, "_SD_iLeashLength") * 2)))
+		Debug.Notification("Return to your owner now.")
+		iSatisfaction = ModMasterSatisfaction(kMaster, -1, "too far from owner")
+		debugTrace(" Satisfaction checkpoint - master is too far")
+		Return
+	ElseIf (kMaster)
+		Debug.Notification("Your owner checks in on you.")
+		iSatisfaction = ModMasterSatisfaction(kMaster, 1, "owner check-in")
+	EndIf
+
+	debugTrace(" Satisfaction checkpoint - satisfaction: " + iSatisfaction + "%")
+
+	If (iSatisfaction < GetSatUnhappyThreshold())
+		; Unhappy master - punishment
+		If (iRandomNum > 50)
+			kMaster.SendModEvent("PCSubWhip")
+		Else
+			enslavement.PunishSlave(kMaster, kSlave, PickRandomPunishmentDevice())
+		EndIf
+
+	ElseIf (iSatisfaction > GetSatHappyThreshold())
+		; Happy master - sex
+		funct.SanguineRape(kMaster, kSlave, "Sex")
+
+	Else
+		; Master is neither happy nor unhappy - random enslavement events
+		If (iRandomNum > 80)
+			kMaster.SendModEvent("SLDForceFeedPlayer", PickRandomDrink(), 1.0)
+		ElseIf (iRandomNum > 65)
+			PickSlaveryTask(kSlave, "Dance")
+		ElseIf (iRandomNum > 50)
+			PickSlaveryTask(kSlave, PickRandomTrainingTask(kSlave))
+		ElseIf (iRandomNum > 40)
+			TakeFromSlaveInventory(kMaster, kSlave)
+		ElseIf (iRandomNum > 20)
+			PickSlaveryTask(kSlave)
+		Else
+			debugTrace(" Satisfaction checkpoint - master ignores you")
+		EndIf
+	EndIf
+EndFunction
+
+String Function PickRandomPunishmentDevice()
+	Int iRandomNum = Utility.RandomInt(0, 100)
+	If (iRandomNum > 75)
+		Return "Gag"
+	ElseIf (iRandomNum > 50)
+		Return "WristRestraint"
+	ElseIf (iRandomNum > 25)
+		Return "LegCuffs"
+	EndIf
+	Return "Blindfold"
+EndFunction
+
+String Function PickRandomDrink()
+	Int iRandomNum = Utility.RandomInt(0, 100)
+	If (iRandomNum > 90)
+		Return "StrongSkooma"
+	ElseIf (iRandomNum > 70)
+		Return "Skooma"
+	ElseIf (iRandomNum > 50)
+		Return "StrongWine"
+	EndIf
+	Return "Wine"
+EndFunction
+
+String Function PickRandomTrainingTask(Actor kSlave)
+	Int iRandomNum = Utility.RandomInt(0, 100)
+	If (iRandomNum > 75) && (funct.isFemale(kSlave))
+		Return "Training vaginal"
+	ElseIf (iRandomNum > 50)
+		Return "Training anal"
+	ElseIf (iRandomNum > 25)
+		Return "Training oral"
+	EndIf
+	Return "Training posture"
+EndFunction
+
+Function TakeFromSlaveInventory(Actor kMaster, Actor kSlave)
+	; Master confiscates part of the slave's gold - counts towards the debt
+	Form kGold = Game.GetForm(0x0000000F)
+	Int iGoldCarried = kSlave.GetItemCount(kGold)
+
+	If (iGoldCarried > 0)
+		Int iGoldTaken = (iGoldCarried + 1) / 2
+
+		; Flag the transfer so it is not processed as a gift
+		StorageUtil.SetIntValue(kSlave, "_SD_iConfiscationOn", 1)
+		kSlave.RemoveItem(kGold, iGoldTaken, false, kMaster as ObjectReference)
+
+		Debug.Notification("$Your owner confiscates some of your gold.")
+		ApplyGiftToDebt(kMaster, kSlave, iGoldTaken)
+	Else
+		Debug.Notification("$Your owner rummages through your things and finds nothing of value.")
+	EndIf
 EndFunction
 
 ;----- Enslavement task system
@@ -1780,6 +2031,8 @@ Function CompleteSlaveryTask(Actor kSlave, Form fKeyword)
 	EndIf
 
 	ModMasterTrust(kMaster, StorageUtil.GetIntValue(fKeyword, "_SD_iTaskPositiveMod"))
+	; Completed tasks please the master
+	ModMasterSatisfaction(kMaster, 2 * StorageUtil.GetIntValue(fKeyword, "_SD_iTaskPositiveMod"), "task completed")
 	; Debug.Notification("[SD]       Reward : " + sTaskPositiveReward )
 	debugTrace("       Reward : " + sTaskPositiveReward )
 
@@ -1849,6 +2102,8 @@ Function FailSlaveryTask(Actor kSlave, Form fKeyword)
 
 
 	ModMasterTrust(kMaster, StorageUtil.GetIntValue(fKeyword, "_SD_iTaskNegativeMod"))
+	; Failed tasks displease the master
+	ModMasterSatisfaction(kMaster, 2 * StorageUtil.GetIntValue(fKeyword, "_SD_iTaskNegativeMod"), "task failed")
 	; Debug.Notification("[SD]       Punishment : " + sTaskNegativeReward )
 	debugTrace("       Punishment : " + sTaskNegativeReward )
 	

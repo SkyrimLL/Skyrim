@@ -160,6 +160,26 @@ Float _SDOID_config_S12_min = 0.0
 Float _SDOID_config_S12_max = 100.0
 Float _SDOID_config_S12_default = 0.0
 Float _SDOID_config_S12_inc = 5.0
+Int _SDOID_config_S13
+Float _SDOID_config_S13_min = 50.0
+Float _SDOID_config_S13_max = 100.0
+Float _SDOID_config_S13_default = 80.0
+Float _SDOID_config_S13_inc = 1.0
+Int _SDOID_config_S14
+Float _SDOID_config_S14_min = 0.0
+Float _SDOID_config_S14_max = 50.0
+Float _SDOID_config_S14_default = 20.0
+Float _SDOID_config_S14_inc = 1.0
+Int _SDOID_config_S15
+Float _SDOID_config_S15_min = 1.0
+Float _SDOID_config_S15_max = 30.0
+Float _SDOID_config_S15_default = 10.0
+Float _SDOID_config_S15_inc = 1.0
+Int _SDOID_config_S16
+Float _SDOID_config_S16_min = 1.0
+Float _SDOID_config_S16_max = 12.0
+Float _SDOID_config_S16_default = 2.0
+Float _SDOID_config_S16_inc = 0.5
 
 Int _SDOID_config_M1 ;unused
 
@@ -328,6 +348,14 @@ endFunction
 
 ; INITIALIZATION ----------------------------------------------------------------------------------
 Function initMod( Bool bResetGlobals = False )
+	; Master satisfaction defaults (used by _sdqs_fcts_slavery satisfaction system)
+	If (!StorageUtil.HasIntValue(none, "_SD_iSatHappyThreshold")) || (bResetGlobals)
+		StorageUtil.SetIntValue(none, "_SD_iSatHappyThreshold", 80)
+		StorageUtil.SetIntValue(none, "_SD_iSatUnhappyThreshold", 20)
+		StorageUtil.SetIntValue(none, "_SD_iSatEvaluationDays", 10)
+		StorageUtil.SetFloatValue(none, "_SD_fSatCheckpointHours", 2.0)
+	EndIf
+
 	Debug.Trace("=============== _SD::START IGNORE: Testing loaded addons & mods. ==================")
 	idx = 0
 	While idx < _SDSP_quests_addon_name.Length
@@ -510,6 +538,11 @@ event OnPageReset(string a_page)
 		_SDOID_config_S8 = AddSliderOption("$Min slavery level", _SDGVP_config_min_slavery_level.GetValue() as Float)
 		_SDOID_config_S9 = AddSliderOption("$Max slavery level", _SDGVP_config_max_slavery_level.GetValue() as Float)
 		_SDOID_config_S10 = AddSliderOption("$Slavery exposure cooldown multiplier", _SDGVP_config_slavery_level_mult.GetValue() as Float,"{1}")
+		AddHeaderOption("$Master Satisfaction")
+		_SDOID_config_S13 = AddSliderOption("$Happy day threshold", StorageUtil.GetIntValue(none, "_SD_iSatHappyThreshold", 80) as Float, "{0} %")
+		_SDOID_config_S14 = AddSliderOption("$Unhappy day threshold", StorageUtil.GetIntValue(none, "_SD_iSatUnhappyThreshold", 20) as Float, "{0} %")
+		_SDOID_config_S15 = AddSliderOption("$Evaluation period", StorageUtil.GetIntValue(none, "_SD_iSatEvaluationDays", 10) as Float, "$SD_DAYS")
+		_SDOID_config_S16 = AddSliderOption("$Checkpoint interval", StorageUtil.GetFloatValue(none, "_SD_fSatCheckpointHours", 2.0), "{1} hours")
 		;###############################################################################################
 		SetCursorPosition(1)
 		AddHeaderOption("$SD_HEADER_P0_BODY") ;1 - 1
@@ -776,6 +809,14 @@ event OnOptionHighlight(int a_option)
 		SetInfoText("$_SDOID_config_S11_desc")
 	ElseIf ( a_option == _SDOID_config_S12 )
 		SetInfoText("$_SDOID_config_S12_desc")
+	ElseIf ( a_option == _SDOID_config_S13 )
+		SetInfoText("$Daily satisfaction above this level counts as a happy day")
+	ElseIf ( a_option == _SDOID_config_S14 )
+		SetInfoText("$Daily satisfaction below this level counts as an unhappy day")
+	ElseIf ( a_option == _SDOID_config_S15 )
+		SetInfoText("$Number of days before the master evaluates the slave for promotion or disposal")
+	ElseIf ( a_option == _SDOID_config_S16 )
+		SetInfoText("$Game hours between timed slavery events (punishment, sex, tasks)")
 	;#################################################################################################			
 	ElseIf ( a_option == _SDOID_config_S1 )
 		; SetInfoText("$_SDOID_config_S1")
@@ -1037,6 +1078,26 @@ event OnOptionSliderOpen(int a_option)
 		SetSliderDialogDefaultValue( _SDOID_config_S12_default )
 		SetSliderDialogRange( _SDOID_config_S11_min, _SDOID_config_S12_max )
 		SetSliderDialogInterval( _SDOID_config_S12_inc )
+	ElseIf ( a_option == _SDOID_config_S13 )
+		SetSliderDialogStartValue( StorageUtil.GetIntValue(none, "_SD_iSatHappyThreshold", 80) as Float )
+		SetSliderDialogDefaultValue( _SDOID_config_S13_default )
+		SetSliderDialogRange( _SDOID_config_S13_min, _SDOID_config_S13_max )
+		SetSliderDialogInterval( _SDOID_config_S13_inc )
+	ElseIf ( a_option == _SDOID_config_S14 )
+		SetSliderDialogStartValue( StorageUtil.GetIntValue(none, "_SD_iSatUnhappyThreshold", 20) as Float )
+		SetSliderDialogDefaultValue( _SDOID_config_S14_default )
+		SetSliderDialogRange( _SDOID_config_S14_min, _SDOID_config_S14_max )
+		SetSliderDialogInterval( _SDOID_config_S14_inc )
+	ElseIf ( a_option == _SDOID_config_S15 )
+		SetSliderDialogStartValue( StorageUtil.GetIntValue(none, "_SD_iSatEvaluationDays", 10) as Float )
+		SetSliderDialogDefaultValue( _SDOID_config_S15_default )
+		SetSliderDialogRange( _SDOID_config_S15_min, _SDOID_config_S15_max )
+		SetSliderDialogInterval( _SDOID_config_S15_inc )
+	ElseIf ( a_option == _SDOID_config_S16 )
+		SetSliderDialogStartValue( StorageUtil.GetFloatValue(none, "_SD_fSatCheckpointHours", 2.0) )
+		SetSliderDialogDefaultValue( _SDOID_config_S16_default )
+		SetSliderDialogRange( _SDOID_config_S16_min, _SDOID_config_S16_max )
+		SetSliderDialogInterval( _SDOID_config_S16_inc )
 	EndIf
 endEvent
 
@@ -1091,6 +1152,24 @@ event OnOptionSliderAccept(int a_option, float a_value)
 	ElseIf ( a_option == _SDOID_config_S12 )
 		StorageUtil.SetIntValue(kPlayer, "_SD_iPercentHealthSubmit", a_value as Int)
 		SetSliderOptionValue(_SDOID_config_S12, a_value,"{1}")
+	ElseIf ( a_option == _SDOID_config_S13 )
+		if ( a_value <= (StorageUtil.GetIntValue(none, "_SD_iSatUnhappyThreshold", 20) as Float) )
+			a_value = (StorageUtil.GetIntValue(none, "_SD_iSatUnhappyThreshold", 20) as Float) + 1.0
+		EndIf
+		StorageUtil.SetIntValue(none, "_SD_iSatHappyThreshold", a_value as Int)
+		SetSliderOptionValue(_SDOID_config_S13, a_value, "{0} %")
+	ElseIf ( a_option == _SDOID_config_S14 )
+		if ( a_value >= (StorageUtil.GetIntValue(none, "_SD_iSatHappyThreshold", 80) as Float) )
+			a_value = (StorageUtil.GetIntValue(none, "_SD_iSatHappyThreshold", 80) as Float) - 1.0
+		EndIf
+		StorageUtil.SetIntValue(none, "_SD_iSatUnhappyThreshold", a_value as Int)
+		SetSliderOptionValue(_SDOID_config_S14, a_value, "{0} %")
+	ElseIf ( a_option == _SDOID_config_S15 )
+		StorageUtil.SetIntValue(none, "_SD_iSatEvaluationDays", a_value as Int)
+		SetSliderOptionValue(_SDOID_config_S15, a_value, "$SD_DAYS")
+	ElseIf ( a_option == _SDOID_config_S16 )
+		StorageUtil.SetFloatValue(none, "_SD_fSatCheckpointHours", a_value)
+		SetSliderOptionValue(_SDOID_config_S16, a_value, "{1} hours")
 	EndIf
 endEvent
 

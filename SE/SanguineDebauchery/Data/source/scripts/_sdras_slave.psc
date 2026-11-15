@@ -142,6 +142,8 @@ Int iMasterAverageMood
 
 Float fLastIngest
 Float fLastEscape
+Float fLastTooFarTime
+Float fLastStandingTalkTime
 
 Actor kMaster
 Actor kSlave
@@ -216,7 +218,35 @@ Function freedomTimer( Float afTime )
 EndFunction
 
 
+Event OnMenuClose(String menuName)
+	If ( menuName == "RaceSex Menu" )
+		Debug.Trace("[_sdras_slave] RaceSex Menu closed in state " + GetState())
+		If ( StorageUtil.GetIntValue(Game.GetPlayer(), "_SD_iLimitedRaceMenu") == 1 )
+			; Limited appearance change ordered by the master - does not end enslavement
+			StorageUtil.SetIntValue(Game.GetPlayer(), "_SD_iLimitedRaceMenu", 0)
+			Debug.Trace("[_sdras_slave] Master-sanctioned appearance change - keeping enslavement")
+		ElseIf ( Self.GetOwningQuest().IsRunning() && StorageUtil.GetIntValue(Game.GetPlayer(), "_SD_iEnslaved") == 1 )
+			; Face sculptor services (full RaceMenu) - the master cannot recognize the slave anymore
+			Debug.Trace("[_sdras_slave] RaceSex Menu closed - sending PCSubFree")
+			Debug.Notification( "Your former master would not recognize your new face. You are free." )
+			SendModEvent("PCSubFree")
+		EndIf
+	EndIf
+EndEvent
+
+
+Event OnPlayerLoadGame()
+	; Loading a save preserves the current state without firing OnBeginState.
+	StorageUtil.SetIntValue(Game.GetPlayer(), "_SD_iLimitedRaceMenu", 0)
+	RegisterForMenu("RaceSex Menu")
+	Debug.Trace("[_sdras_slave] RaceSex Menu listener restored in state " + GetState())
+EndEvent
+
+
 Event OnInit()
+
+	StorageUtil.SetIntValue(Game.GetPlayer(), "_SD_iLimitedRaceMenu", 0)
+	RegisterForMenu("RaceSex Menu")
 
   	UpdateMasterSlave()
 
@@ -445,6 +475,8 @@ State monitor
 		; If ( RegisterForAnimationEvent(kSlave, "weaponDraw") )
 		; EndIf
 		; debugTrace(" ----> Monitor State")
+
+		RegisterForMenu("RaceSex Menu")
 	EndEvent
 	
 	Event OnEndState()
@@ -641,12 +673,20 @@ State monitor
 		ElseIf ( fDistance > (_SDGVP_escape_radius.GetValue() * 0.7) ) && ( fDistance < _SDGVP_escape_radius.GetValue() )
 			; Display warning when slave is close to escape radius
 
-			If fctSlavery.CheckSlavePrivilege(kSlave, "_SD_iEnableLeash") && (StorageUtil.GetIntValue(kMaster, "_SD_iFollowSlave") == 0) && (StorageUtil.GetIntValue(kMaster, "_SD_iTrust")<0)
-				Debug.Notification( "$You are too far from your owner..." )
-				fctSlavery.ModMasterTrustTokens(kMaster, -1)
+			If fctSlavery.CheckSlavePrivilege(kSlave, "_SD_iEnableLeash") && (StorageUtil.GetIntValue(kMaster, "_SD_iFollowSlave") == 0)
+				; Unhappy trigger - moving too far from the master
+				If ((GetCurrentRealTime() - fLastTooFarTime) > 15.0)
+					fLastTooFarTime = GetCurrentRealTime()
+					fctSlavery.ModMasterSatisfaction(kMaster, -1, "wandering too far")
+				EndIf
 
-				; Reset blackout effect if needed
-				; _SD_CollarStrangleImod.Remove()
+				If (StorageUtil.GetIntValue(kMaster, "_SD_iTrust")<0)
+					Debug.Notification( "$You are too far from your owner..." )
+					fctSlavery.ModMasterTrustTokens(kMaster, -1)
+
+					; Reset blackout effect if needed
+					; _SD_CollarStrangleImod.Remove()
+				EndIf
 			EndIf
 
 		Else
@@ -693,6 +733,12 @@ State monitor
 
 				Int iTrust = StorageUtil.GetIntValue(kMaster, "_SD_iTrust")   
 				Float fKneelingDistance = funct.floatWithinRange( 500.0 - ((iTrust as Float) * 5.0), 100.0, 2000.0 )
+
+				; Unhappy trigger - talking to your owner while standing up
+				If (kMaster.IsInDialogueWithPlayer()) && (StorageUtil.GetStringValue(kSlave, "_SD_sDefaultStance") == "Standing") && (!fctSlavery.CheckSlavePrivilege(kSlave, "_SD_iEnableStand")) && ((GetCurrentRealTime() - fLastStandingTalkTime) > 30.0)
+					fLastStandingTalkTime = GetCurrentRealTime()
+					fctSlavery.ModMasterSatisfaction(kMaster, -2, "talking while standing")
+				EndIf
 
 				; Debug.Notification("Master is watching. " )
 
@@ -1413,7 +1459,7 @@ EndState
 Function _slaveStatusInit()
 	StorageUtil.SetIntValue(kMaster, "_SD_iDispositionThreshold", _SDGVP_config_disposition_threshold.GetValue() as Int) 
 	StorageUtil.SetFloatValue(kMaster, "_SD_iMinJoinDays", _SDGVP_join_days.GetValue() as Int) 
-	fBuyout = (StorageUtil.GetIntValue(kMaster, "_SD_iGoldCountTotal") as Float) - _SDGVP_buyout.GetValue() 
+	fBuyout = (StorageUtil.GetIntValue(kMaster, "_SD_iDebtPaidTotal") as Float) - _SDGVP_buyout.GetValue() 
 	StorageUtil.SetFloatValue(kMaster, "_SD_iMasterBuyOut", fBuyout ) 
 EndFunction
 
@@ -1436,7 +1482,7 @@ Function _slaveStatusTicker()
 
  	iDaysSinceLastCheck = (daysPassed - iGameDateLastCheck ) as Int
 
-	fBuyout = (StorageUtil.GetIntValue(kMaster, "_SD_iGoldCountTotal") as Float) - _SDGVP_buyout.GetValue() 
+	fBuyout = (StorageUtil.GetIntValue(kMaster, "_SD_iDebtPaidTotal") as Float) - _SDGVP_buyout.GetValue() 
 	StorageUtil.SetFloatValue(kMaster, "_SD_iMasterBuyOut", fBuyout ) 
 
  	if (iDaysSinceLastCheck==0)
@@ -1471,13 +1517,23 @@ Function _slaveStatusTicker()
 
 			HourlyTickerLastCallTime = timePassed
 
+			; Satisfaction model - timed checkpoint: every few game hours, something happens
+			If ((timePassed - StorageUtil.GetFloatValue(kSlave, "_SD_fLastCheckpointTime")) >= (fctSlavery.GetSatCheckpointHours() / 24.0))
+				If (_SDQP_enslavement_tasks && _SDQP_enslavement_tasks.IsRunning())
+					_SDQP_enslavement_tasks.Stop()
+					fctSlavery.ModMasterSatisfaction(kMaster, -1, "task canceled at checkpoint")
+				EndIf
+				fctSlavery.SlaveryCheckpoint(kMaster, kSlave)
+			EndIf
+
 			if (iHoursLastCheck>1)
 				fctSlavery.EvaluateSlaveryTaskList(kSlave) ; evaluate tasks after wait or sleep
 
 				; Count how many actions add to distrust. For every 5 actions, drecrease 1 allowace point
 				If (StorageUtil.GetIntValue(kMaster, "_SD_iEnslavedTrustToken") >=5)
-					Debug.Notification( "[SD] Cash in trust tokens: " + StorageUtil.GetIntValue(kMaster, "_SD_iEnslavedTrustToken"))
+					; Debug.Notification( "[SD] Cash in trust tokens: " + StorageUtil.GetIntValue(kMaster, "_SD_iEnslavedTrustToken"))
 					fctSlavery.ModMasterTrust( kMaster, -1 - (StorageUtil.GetIntValue(kMaster, "_SD_iEnslavedTrustToken") / 5) )
+					fctSlavery.ModMasterSatisfaction( kMaster, -1 - (StorageUtil.GetIntValue(kMaster, "_SD_iEnslavedTrustToken") / 5), "disobedience" )
 					StorageUtil.SetIntValue(kMaster, "_SD_iEnslavedTrustToken", 0) ; cash tokens in
 				endif
 
@@ -1578,18 +1634,14 @@ Function _slaveStatusTicker()
 			StorageUtil.SetIntValue( kSlave  , "_SD_iEnableAction", 1 )			
 		Endif
 
-		If (StorageUtil.GetIntValue(kMaster, "_SD_iOverallDisposition") < (-1 * (_SDGVP_config_disposition_threshold.GetValue() as Int)) ) && (StorageUtil.GetFloatValue(kSlave, "_SD_fEnslavementDuration") > _SDGVP_join_days.GetValue() ) && (!kSlave.GetCurrentScene())  && (Utility.RandomInt(0,100)>(60 - ((StorageUtil.GetFloatValue(kSlave, "_SD_fEnslavementDuration") as Int) * 5 )) )     
-			If (_SDGVP_join_days.GetValue() < 100) || ((_SDGVP_join_days.GetValue() == 100) && (Utility.RandomInt(0,100)>(95 - ((StorageUtil.GetFloatValue(kSlave, "_SD_fEnslavementDuration") as Int) )) ) ) 
-				; 5% chance of end game if master is unhappy with long term slavery option
-				_slaveEndGame()
-			Else
-				debugTrace(" END GAME - No luck")
-				; _slaveEndGame()
+		; Satisfaction model - daily check: count happy/unhappy days and evaluate the slave every N days
+		Int iSatOutcome = fctSlavery.UpdateSatisfactionDaily(kMaster, kSlave)
 
-			Endif
+		If (iSatOutcome < 0) && (!kSlave.GetCurrentScene())
+			; Master gives up on the slave - sold, marched to Mistwatch or left for dead
+			_slaveSatisfactionEndGame()
 		Else
 			debugTrace(" END GAME - Not yet")
-				; _slaveEndGame()
 		Endif
 
 		fctSlavery.EvaluateSlaveryTaskList(kSlave) ; First evaluate current task in case it can be completed 
@@ -1627,12 +1679,62 @@ Function _slaveStatusTicker()
 EndFunction
 
 
+Function _slaveSatisfactionEndGame()
+	; Satisfaction model negative outcome - the master gives up on the slave:
+	; 1. Sell the slave at the Simple Slavery auction if available
+	; 2. Otherwise march the slave to the Mistwatch slavers
+	; 3. Otherwise leave the slave for dead in the wilderness
+	Bool bHandled = false
+
+	debugTrace(" SATISFACTION END GAME - Master gives up on the slave" )
+
+	If (StorageUtil.GetIntValue(kMaster, "_SD_iMasterIsCreature") == 1)
+		; Creature masters keep the existing endgame (fight or walk away)
+		_slaveEndGame()
+		Return
+	EndIf
+
+	bHandled = funct.SimpleSlaveryEnslave()
+
+	If (!bHandled) && (_SDQP_thug_slave != None) && (!_SDQP_thug_slave.IsRunning())
+		debugTrace(" SATISFACTION END GAME - Marching slave to Mistwatch" )
+		bHandled = _SDQP_thug_slave.Start()
+		If (bHandled)
+			Debug.MessageBox( "Your owner is fed up with you.\n'You are more trouble than you are worth. The slavers of Mistwatch will know what to do with you.'" )
+		EndIf
+	EndIf
+
+	If (!bHandled)
+		; Left for dead - dropped at a random wilderness location
+		debugTrace(" SATISFACTION END GAME - Slave left for dead" )
+
+		if (iPlayerGender==0)
+			_SDSMP_choke_m.Play( Game.GetPlayer() )
+		else
+			_SDSMP_choke.Play( Game.GetPlayer() )
+		endif
+
+		Debug.MessageBox( "Your owner is tired of your attitude and suddenly hits the back of your head and renders you unconscious.\n When you come to your senses, you find yourself discarded in the wilderness like an old shoe." )
+
+		SendModEvent("PCSubFree")
+
+		dreamQuest.sendDreamerBack( 50 ) ; 50 - random location
+
+		If (Utility.RandomInt(0,100) > 90) 
+			; Send PC some help
+			SendModEvent("da_StartSecondaryQuest", "Both")
+		EndIf
+	EndIf
+
+EndFunction
+
+
 Function _slaveEndGame()
 	; Slavery negative 'endgame' - sell player to another NPC / left for dead somewhere / teleport to Dreamworld
 
 	; Debug.Notification("[SD] Endgame: " + kSlaver )
 	; Debug.Notification("[SD] Buyout: " + fBuyout)
-	fBuyout = (StorageUtil.GetIntValue(kMaster, "_SD_iGoldCountTotal") as Float) - _SDGVP_buyout.GetValue() 
+	fBuyout = (StorageUtil.GetIntValue(kMaster, "_SD_iDebtPaidTotal") as Float) - _SDGVP_buyout.GetValue() 
 	StorageUtil.SetFloatValue(kMaster, "_SD_iMasterBuyOut", fBuyout ) 
 
 	If (StorageUtil.GetIntValue(kMaster, "_SD_iMasterIsCreature")== 1)

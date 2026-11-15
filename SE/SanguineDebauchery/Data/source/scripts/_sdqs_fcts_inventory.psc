@@ -336,6 +336,31 @@ Function filteredRemoveAllItems(ObjectReference akContainer,  Actor kMaster, Str
 EndFunction
 
 
+Function confiscateEquippedWeapons(Actor kMaster, Actor kSlave)
+	; Take equipped weapons away from the slave and move them into the Master's inventory.
+	; Simply unequipping them leaves the weapons in the slave's inventory, which makes the
+	; Master's weapon detection loop forever (unequip / re-equip cycle).
+	; Weapons are sent to the default storage if there is no Master to receive them.
+
+	Weapon krHand = kSlave.GetEquippedWeapon()
+	Weapon klHand = kSlave.GetEquippedWeapon( True )
+	ObjectReference akTransferTo = _SDRAP_playerStorageRef
+
+	if (kMaster != None)
+		akTransferTo = kMaster as ObjectReference
+	endif
+
+	If ( krHand )
+		kSlave.UnequipItem( krHand )
+		kSlave.RemoveItem( krHand, kSlave.GetItemCount( krHand ), False, akTransferTo )
+	EndIf
+	If ( klHand ) && ( klHand != krHand )
+		kSlave.UnequipItem( klHand )
+		kSlave.RemoveItem( klHand, kSlave.GetItemCount( klHand ), False, akTransferTo )
+	EndIf
+EndFunction
+
+
 Function limitedRemoveAllKeys(ObjectReference akContainer, ObjectReference akTransferTo = None, Bool abSilent = True, FormList akIgnored = None )
 	Int iFormIndex = 0
 	Bool bDeviousDeviceEquipped = False
@@ -415,7 +440,7 @@ Function stashAllStolenGoods( Actor akThief, ObjectReference akContainer )
 	EndWhile
 EndFunction
 
-Function ProcessGoldEarned(Actor kMaster, Actor kSlave, Float fGoldAmount )
+Function ProcessGoldEarned(Actor kMaster, Actor kSlave, Float fGoldAmount, Bool bGiftSatisfaction = True )
 
 	If (StorageUtil.GetIntValue(kMaster, "_SD_iMasterIsCreature") == 0)
 
@@ -423,14 +448,21 @@ Function ProcessGoldEarned(Actor kMaster, Actor kSlave, Float fGoldAmount )
 			fctSlavery.UpdateSlaveStatus( kSlave, "_SD_iGoalGold", modValue = fGoldAmount as Int)
 			StorageUtil.SetIntValue(kMaster, "_SD_iGoldCountTotal", StorageUtil.GetIntValue(kMaster, "_SD_iGoldCountTotal") + (fGoldAmount as Int))
 
-			_SDGVP_buyoutEarned.SetValue(StorageUtil.GetIntValue(kMaster, "_SD_iGoldCountTotal"))
+			; Every gift counts towards reducing the debt
+			fctSlavery.ApplyGiftToDebt(kMaster, kSlave, fGoldAmount as Int)
 
 			; _SDQP_enslavement.ModObjectiveGlobal( afModValue = fGoldAmount,  aModGlobal = _SDGVP_buyoutEarned, aiObjectiveID = 6, afTargetValue = _SDGVP_buyout.GetValue() as Float)
 			
 			if (fGoldAmount>100)
 				fctSlavery.ModMasterTrust( kMaster, 2)
+				if (bGiftSatisfaction)
+					fctSlavery.ModMasterSatisfaction( kMaster, 5, "generous gift")
+				endif
 			else
 				fctSlavery.ModMasterTrust( kMaster, 1)
+				if (bGiftSatisfaction)
+					fctSlavery.ModMasterSatisfaction( kMaster, 2, "gift")
+				endif
 			endif
 
 			fctSlavery.ModSlaveryTask(kSlave, "Bring gold", fGoldAmount as Int) 
@@ -480,13 +512,9 @@ EndFunction
 Function ProcessItemAdded(Actor kMaster, Actor kSlave, Form akBaseItem)
 	Bool bIsMasterCreature = StorageUtil.GetIntValue(kMaster, "_SD_iMasterIsCreature") as Bool
 	iuType = akBaseItem.GetType()
-	fGoldEarned = 0.0
 
- 	If(StorageUtil.GetIntValue(kMaster, "_SD_iDisposition") > 0 )
- 		fGoldEarned = akBaseItem.GetGoldValue()
-	Else
-		fGoldEarned = Math.Floor( akBaseItem.GetGoldValue() / 4 )
-	EndIf
+	; Every gift counts towards reducing the debt - at full value
+	fGoldEarned = akBaseItem.GetGoldValue()
 
 	Debug.Trace( "[SD] Master receives an item from player" )
 
@@ -500,6 +528,7 @@ Function ProcessItemAdded(Actor kMaster, Actor kSlave, Form akBaseItem)
 		; Master receives Food
 		fctSlavery.UpdateSlaveStatus( kSlave, "_SD_iGoalFood", modValue = 1)
 		fctSlavery.ModMasterTrust( kMaster, 1)
+		fctSlavery.ModMasterSatisfaction( kMaster, 2, "food")
 		fctSlavery.ModSlaveryTask( kSlave, "Bring food", 1)
 
 		If(StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryLevel") >= 2 ) && (!bIsMasterCreature)
@@ -511,7 +540,7 @@ Function ProcessItemAdded(Actor kMaster, Actor kSlave, Form akBaseItem)
 				Debug.Notification("$Your master groans happily.")
 		EndIf
 
-		ProcessGoldEarned( kMaster,  kSlave, fGoldEarned )
+		ProcessGoldEarned( kMaster,  kSlave, fGoldEarned, bGiftSatisfaction = False )
 
 		If (Utility.RandomInt(0,100)<20)
 			kMaster.EquipItem(akBaseItem, True, True)
@@ -530,11 +559,13 @@ Function ProcessItemAdded(Actor kMaster, Actor kSlave, Form akBaseItem)
 
 		if (fGoldEarned>100)
 			fctSlavery.ModMasterTrust( kMaster, 2)
+			fctSlavery.ModMasterSatisfaction( kMaster, 2, "valuable gift")
 		else
 			fctSlavery.ModMasterTrust( kMaster, 1)
+			fctSlavery.ModMasterSatisfaction( kMaster, 1, "gift")
 		endif
 
-		ProcessGoldEarned( kMaster,  kSlave, fGoldEarned )
+		ProcessGoldEarned( kMaster,  kSlave, fGoldEarned, bGiftSatisfaction = False )
 
 		; TO DO - Master reaction if slave reaches buyout amount
 		If (!akBaseItem.hasKeywordString("zad_Lockable"))
@@ -560,8 +591,13 @@ Function ProcessItemAdded(Actor kMaster, Actor kSlave, Form akBaseItem)
 			fctSlavery.ModSlaveryTask(kSlave, "Bring weapon", 1)
 		Endif
 
+		if (fGoldEarned>100)
+			fctSlavery.ModMasterSatisfaction( kMaster, 2, "valuable gift")
+		else
+			fctSlavery.ModMasterSatisfaction( kMaster, 1, "gift")
+		endif
 
-		ProcessGoldEarned( kMaster,  kSlave, fGoldEarned )
+		ProcessGoldEarned( kMaster,  kSlave, fGoldEarned, bGiftSatisfaction = False )
 
 		; TO DO - Master reaction if slave reaches buyout amount
 		If (Utility.RandomInt(0,100)<80) && (fGoldEarned>100)

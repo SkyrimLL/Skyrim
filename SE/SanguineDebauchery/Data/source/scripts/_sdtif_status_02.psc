@@ -6,15 +6,21 @@ Scriptname _sdtif_status_02 Extends TopicInfo Hidden
 Function Fragment_0(ObjectReference akSpeakerRef)
 Actor akSpeaker = akSpeakerRef as Actor
 ;BEGIN CODE
-; Self.GetOwningQuest().ModObjectiveGlobal(  5.0 -  Utility.RandomInt( 1, 6), _SDGVP_demerits, 3, _SDGVP_demerits_join.GetValue() as Float, False, True, _SDGVP_config_verboseMerits.GetValueInt() as Bool )
+; Satisfaction model - status report by a pleased master
+Int iSatisfaction = StorageUtil.GetIntValue(akSpeaker, "_SD_iSatisfaction", 50)
+Int iDebt = (_SDGVP_buyout.GetValue() as Int) - StorageUtil.GetIntValue(akSpeaker, "_SD_iDebtPaidTotal")
+if (iDebt < 0)
+	iDebt = 0
+endif
+String sStatus = "\n Satisfaction: " + iSatisfaction + "% \n Happy days: " + StorageUtil.GetIntValue(akSpeaker, "_SD_iHappyDays") + " - Unhappy days: " + StorageUtil.GetIntValue(akSpeaker, "_SD_iUnhappyDays") + "\n ( " + iDebt + " gold left to pay)"
 
-if (_SDGVP_demerits.GetValue()<= -50)
-	Debug.MessageBox("You are doing very well, my pet (Satisfied) \n " + _SDGVP_demerits.GetValue() as Int + " / " +_SDGVP_demerits_join.GetValue() as Int +"\n Your training is now complete. \n So why don't you get back to work? \n ( " + _SDGVP_buyout.GetValue() as Int + " gold left)" ) 
-Elseif (_SDGVP_demerits.GetValue()<=-25)
-	Debug.MessageBox("Keep it up and we may have something for you.. (Happy) \n" + _SDGVP_demerits.GetValue() as Int + " / " +_SDGVP_demerits_join.GetValue() as Int + "to complete your training.   \n You still owe me. \n ( " + _SDGVP_buyout.GetValue() as Int + " gold left)" ) 
+if (iSatisfaction >= 80)
+	Debug.MessageBox("You are doing very well, my pet (Satisfied)" + sStatus + "\n So why don't you get back to work?" ) 
+Elseif (iSatisfaction >= 60)
+	Debug.MessageBox("Keep it up and we may have something for you.. (Happy)" + sStatus + "\n You still owe me." ) 
 
 Else
-	Debug.MessageBox("Your training procedes swimmingly, Slave (Tentative) \n " + _SDGVP_demerits.GetValue() as Int + " / " +_SDGVP_demerits_join.GetValue() as Int+ " to complete your training.  \n Now make yourself useful. \n ( " + _SDGVP_buyout.GetValue() as Int + " gold left)" ) 
+	Debug.MessageBox("Your training procedes swimmingly, Slave (Tentative)" + sStatus + "\n Now make yourself useful." ) 
  
 EndIf
 ;END CODE

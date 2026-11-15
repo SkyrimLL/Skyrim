@@ -397,6 +397,12 @@ Function SanguineRapeMenu ( Actor akSpeaker, Actor akTarget, string tags = "Sex"
 
 	Else
 		StorageUtil.SetIntValue( Player , "_SD_iDom", StorageUtil.GetIntValue( Player, "_SD_iDom") + 1)
+
+		; Unhappy trigger - resisting the master
+		If (StorageUtil.GetIntValue(Player, "_SD_iEnslaved") == 1) && (akSpeaker == (StorageUtil.GetFormValue(Player, "_SD_CurrentOwner") as Actor))
+			SendModEvent("SDModSatisfaction", "resisting", -3.0)
+		EndIf
+
 		SendModEvent("PCSubStripped")
 
 		SexLab.ActorLib.StripActor( Player, VictimRef = Player, DoAnimate= false)
@@ -464,6 +470,12 @@ Function SanguineRapeCreatureMenu ( Actor akSpeaker, Actor akTarget, string tags
 
 		Else
 			StorageUtil.SetIntValue( Player , "_SD_iDom", StorageUtil.GetIntValue( Player, "_SD_iDom") + 1)
+
+			; Unhappy trigger - resisting the master
+			If (StorageUtil.GetIntValue(Player, "_SD_iEnslaved") == 1) && (akSpeaker == (StorageUtil.GetFormValue(Player, "_SD_CurrentOwner") as Actor))
+				SendModEvent("SDModSatisfaction", "resisting", -3.0)
+			EndIf
+
 			if AttackerStrength > VictimStrength
 				Debug.MessageBox("You try to resist with all your strength, but at the end the aggressor overwhelm you...")
 				SanguineRape( akSpeaker, Player , "Sex")

@@ -248,6 +248,7 @@ Function _Maintenance()
 	RegisterForModEvent("SDModMasterTrust",   "OnSDModMasterTrust")
 	RegisterForModEvent("SDPickNextTask",   "OnSDPickNextTask")
 	RegisterForModEvent("SDModTaskAmount",   "OnSDModTaskAmount")
+	RegisterForModEvent("SDModSatisfaction",   "OnSDModSatisfaction")
 	RegisterForModEvent("SDEndGame",   "OnSDEndGame")
 
 
@@ -444,6 +445,9 @@ Event OnSexLabEnd(String _eventName, String _args, Float _argc, Form _sender)
 				fctSlavery.UpdateSlaveStatus( PlayerActor, "_SD_iSexCountTotal", modValue = 1)
 				fctSlavery.UpdateSlaveStatus( PlayerActor, "_SD_iGoalSex", modValue = 1)
 				fctSlavery.UpdateSlaveStatus( PlayerActor, "_SD_iSlaveryExposure", modValue = 1)
+
+				; Happy trigger - sex with the master
+				fctSlavery.ModMasterSatisfaction(kCurrentMaster, 5, "sex")
 
 				if animation.HasTag("Oral")
 					fctSlavery.ModSlaveryTask(PlayerActor, "Wash", 1)
@@ -1107,6 +1111,9 @@ Event OnSDPickNextTask(String _eventName = "", String _args ="", Float _argc = 1
 	Debug.Trace("[_sdras_player] Receiving pick slavery task mod story event [" + _args  + "] [" + _argc as Int + "]")
 
 	If (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 1)
+		; Happy trigger - asking the master for a job
+		fctSlavery.ModMasterSatisfaction(StorageUtil.GetFormValue(kPlayer, "_SD_CurrentOwner") as Actor, 2, "asking for a job")
+
 		If StorageUtil.FormListCount(none, "_SD_lCurrentTaskList") > 0  ; no task provided, pick at random  Bane cut (iEventString=="")  && 
 			fctSlavery.EvaluateSlaveryTaskList(kPlayer) ; First evaluate current task in case it can be completed  - Bane && there is a current task to evaluate!
 		Else
@@ -1114,6 +1121,15 @@ Event OnSDPickNextTask(String _eventName = "", String _args ="", Float _argc = 1
 		endif
 
 	EndIf 
+EndEvent
+
+Event OnSDModSatisfaction(String _eventName = "", String _args ="", Float _argc = 0.0, Form _sender)
+	; Generic hook for dialogues and other scripts to change master satisfaction
+	Debug.Trace("[_sdras_player] Receiving satisfaction mod story event [" + _args  + "] [" + _argc as Int + "]")
+
+	If (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 1)
+		fctSlavery.ModMasterSatisfaction(StorageUtil.GetFormValue(kPlayer, "_SD_CurrentOwner") as Actor, _argc as Int, _args)
+	EndIf
 EndEvent
 
 Event OnSDModTaskAmount(String _eventName = "", String _args ="", Float _argc = 1.0, Form _sender)
@@ -1727,6 +1743,9 @@ Event OnSDMasterTravel(String _eventName, String _args, Float _argc = -1.0, Form
  		If (_SDGVP_state_isMasterInTransit.GetValue() == 1 )
 			Debug.Messagebox("Your owner is staying put for now. Don't take that as a permission to wander off!!")
 		EndIf
+
+		; Unhappy trigger - forcing the master to follow the slave
+		fctSlavery.ModMasterSatisfaction(kActor, -3, "forcing your owner to follow")
 
 		StorageUtil.SetIntValue( kPlayer ,"_SD_iEnableLeash", 0)
 		StorageUtil.SetIntValue( kActor,"_SD_iFollowSlave", 1)

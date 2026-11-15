@@ -313,7 +313,12 @@ Event OnItemAdded(Form akBaseItem, int aiItemCount, ObjectReference akItemRefere
 		endIf
 
 		If (kSourceContainer == kSlave ) 
-			fctInventory.ProcessItemAdded(kMaster, kSlave, akBaseItem)
+			If (StorageUtil.GetIntValue(kSlave, "_SD_iConfiscationOn") == 1)
+				; Item was confiscated by the master - do not process it as a gift
+				StorageUtil.SetIntValue(kSlave, "_SD_iConfiscationOn", 0)
+			Else
+				fctInventory.ProcessItemAdded(kMaster, kSlave, akBaseItem)
+			EndIf
 
 		Else
 			; Debug.Notification( "New item for owner" )
@@ -518,16 +523,9 @@ State monitor
 					Utility.Wait(2.0)
 				endif
 
-				Weapon krHand = kSlave.GetEquippedWeapon()
-				Weapon klHand = kSlave.GetEquippedWeapon( True )
-				If ( krHand )
-				;	kSlave.DropObject( krHand )
-					kSlave.UnequipItem( krHand )
-				EndIf
-				If ( klHand )
-				;	kSlave.DropObject( klHand )
-					kSlave.UnequipItem( klHand )
-				EndIf 
+				; Master confiscates the weapons instead of just unequipping them
+				; (unequipped weapons stay in the slave's inventory and trigger this detection again)
+				fctInventory.confiscateEquippedWeapons(kMaster, kSlave)
 			EndIf
 
 		ElseIf (((kSlave.GetEquippedItemType(0) != 0)||(kSlave.GetEquippedItemType(1) != 0)) && ( bSlaveDetectedByMaster || bSlaveDetectedByTarget ))
@@ -754,14 +752,9 @@ State monitor
 					Utility.Wait(2.0)
 				endif
 
-				If ( krHand )
-				;	kSlave.DropObject( krHand )
-					kSlave.UnequipItem( krHand )
-				EndIf
-				If ( klHand )
-				;	kSlave.DropObject( klHand )
-					kSlave.UnequipItem( klHand )
-				EndIf
+				; Master confiscates the weapons instead of just unequipping them
+				; (unequipped weapons stay in the slave's inventory and trigger this detection again)
+				fctInventory.confiscateEquippedWeapons(kMaster, kSlave)
 
 				;
 				If (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryPunishmentOn")==1)

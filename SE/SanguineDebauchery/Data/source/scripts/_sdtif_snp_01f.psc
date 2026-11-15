@@ -23,6 +23,7 @@ If (randomVar >= 9  ) ; Change appearance for the stupid falmer
 	Utility.Wait(0.5)
 	Int IButton = _SD_racemenu.Show()
 	If IButton == 0  ; Show the thing.
+		StorageUtil.SetIntValue(Game.GetPlayer(), "_SD_iLimitedRaceMenu", 1) ; master-sanctioned change - do not end enslavement
 		Game.ShowLimitedRaceMenu()
 	EndIf
 	Utility.Wait(1.0)

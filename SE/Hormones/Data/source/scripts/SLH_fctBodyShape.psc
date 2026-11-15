@@ -28,7 +28,7 @@ int                      Property SKEE_VERSION  = 1 AutoReadOnly
 
 ; NiOverride version data 
 int                      Property NIOVERRIDE_VERSION    = 4 AutoReadOnly
-int                      Property NIOVERRIDE_SCRIPT_VERSION = 4 AutoReadOnly
+int                      Property NIOVERRIDE_SCRIPT_VERSION = 4 AutoReadOnly 
 
 ; XPMSE version data
 float                    Property XPMSE_VERSION         = 3.0 AutoReadOnly
@@ -235,6 +235,9 @@ Bool Function isSchlongSet(Actor kActor)
 	; Endif
 
 	; Return SOS.isSchlonged(kActor)
+
+	; SOS API integration disabled - always report no schlong set
+	Return False
 Endfunction
 
 Function setSchlong(Actor kActor, string schlongLabel)
