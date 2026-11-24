@@ -101,7 +101,7 @@ EndFunction
 Function Fragment_16()
 ;BEGIN CODE
 ; HRT - M t F
-Debug.Messagebox("My cock has finished shrinking down to the size of a very sensitive clit. Keeping my fingers away from stroking it feels like torture. The slit between my legs feels wet and inviting. I am now fully transformed into a woman.")
+Debug.Messagebox("My cock has finished shrinking down to the size of a very sensitive clit. Keeping my fingers away from stroking it feels like torture. I am now fully transformed into a woman.")
 ;END CODE
 EndFunction
 ;END FRAGMENT

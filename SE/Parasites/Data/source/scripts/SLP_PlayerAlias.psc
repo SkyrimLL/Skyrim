@@ -2442,19 +2442,32 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 	Actor kPlayer = Game.GetPlayer()
 	Actor kTarget = akAggressor  as Actor
 
-	If (kTarget != None) && (kTarget != kPlayer)
+	; Physical weapon hits only - spells, enchantments, staves and unarmed hits are ignored
+	; Weapon types: 1-4 one-handed blades/blunt, 5-6 two-handed, 7 bow, 9 crossbow (0 = hand to hand, 8 = staff)
+	Weapon kWeapon = akSource as Weapon
+	If (kWeapon == None)
+		Return
+	EndIf
+
+	; Staves and melee weapons 
+	; Int iWeaponType = kWeapon.GetWeaponType()
+	; If (iWeaponType <= 0) || (iWeaponType == 8) || (iWeaponType > 9)
+	; 	Return
+	; EndIf
+
+	If (kTarget != None) && (kTarget != kPlayer) && (akAggressor == kPlayer)
 		;  Debug.Trace("We were hit by " + akAggressor)
 		; Debug.Notification("." )
 
-		if (StorageUtil.GetIntValue(kPlayer, "_SLP_iSpiderPheromoneON") == 1 )
+		if fctUtils.checkIfSpider ( kTarget ) && (StorageUtil.GetIntValue(kPlayer, "_SLP_iSpiderPheromoneON") == 1 )
 			fctParasites.tryCharmSpider( kTarget )
 		endif
 
-		if (StorageUtil.GetIntValue(kPlayer, "_SLP_iChaurusPheromoneON") == 1 )
+		if fctUtils.checkIfChaurus ( kTarget ) && (StorageUtil.GetIntValue(kPlayer, "_SLP_iChaurusPheromoneON") == 1 )
 			fctParasites.tryCharmChaurus( kTarget )
 		endif
 
-		if (StorageUtil.GetFloatValue(kPlayer, "_SLP_chanceSprigganRootArms") > 0.0 )
+		if fctUtils.checkIfSpriggan ( kTarget ) && (StorageUtil.GetFloatValue(kPlayer, "_SLP_chanceSprigganRootArms") > 0.0 )
 			fctParasites.tryPlayerSpriggan( kTarget )
 		endif
 	EndIf

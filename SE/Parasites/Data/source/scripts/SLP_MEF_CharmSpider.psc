@@ -9,7 +9,7 @@ Event OnEffectStart(Actor Target, Actor Caster)
 	; Debug.Notification("Spider pheromones ON")
  	StorageUtil.SetIntValue(kPlayer, "_SLP_iSpiderPheromoneON", 1)
  	StorageUtil.SetIntValue(kPlayer, "_SLP_iSpiderCharmON", 0)
- 	; kPlayer.AddToFaction(SpiderFaction)
+ 	kPlayer.AddToFaction(SpiderFaction)
 
 EndEvent
 

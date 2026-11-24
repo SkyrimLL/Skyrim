@@ -69,6 +69,7 @@ Event OnPlayerLoadGame()
 	EndIf
 
 	If isBimbo
+		registerMindFogEvents()
 		RegisterForSingleUpdateGameTime(1)
 		RegisterForSingleUpdate(12) 
 	EndIf
@@ -90,6 +91,9 @@ Function initBimbo(Bool bMaleToBimbo)
 
 	debug.notification("(Giggle)")
 
+	SLH_fctBimboMindFog.resetFog(BimboActor)
+	registerMindFogEvents()
+
 	RegisterForSingleUpdateGameTime(1)
 	RegisterForSingleUpdate(12)
 EndFunction
@@ -99,6 +103,8 @@ Function endBimbo()
 	UnregisterForActorAction(5)
 	UnRegisterForUpdate()
 	UnRegisterForUpdateGameTime()
+	unregisterMindFogEvents()
+	SLH_fctBimboMindFog.resetFog(BimboActor)
 
 	ibimboTransformDate = -1
 	iGameDateLastCheck = 0
@@ -137,7 +143,56 @@ Event OnUpdate()
 		clumsyBimboLegs()
 	endif
 
+	if !SexLab.IsActorActive(BimboActor)
+		SLH_fctBimboMindFog.updateFog(BimboActor, getBimboIntensity())
+	endif
+
 	RegisterForSingleUpdate(5.4)
+EndEvent
+
+;===========================================================================
+; Mind fog - wiring between SexLab events and SLH_fctBimboMindFog
+;===========================================================================
+Function registerMindFogEvents()
+	RegisterForModEvent("AnimationEnd", "OnBimboFogSexEnd")
+	RegisterForModEvent("OrgasmStart", "OnBimboFogOrgasm")
+	RegisterForModEvent("SexLabOrgasmSeparate", "OnBimboFogOrgasmSeparate")
+EndFunction
+
+Function unregisterMindFogEvents()
+	UnregisterForModEvent("AnimationEnd")
+	UnregisterForModEvent("OrgasmStart")
+	UnregisterForModEvent("SexLabOrgasmSeparate")
+EndFunction
+
+; 0.0 at the start of the curse, 1.0 once fully transformed
+Float Function getBimboIntensity()
+	If isBimboPermanent\
+	|| (StorageUtil.GetIntValue(BimboActor, "_SLH_bimboTransformLocked") == 1)\
+	|| (StorageUtil.GetIntValue(BimboActor, "_SLH_bimboTransformFinal") == 1)
+		Return 1.0
+	EndIf
+
+	Float fLevel = StorageUtil.GetIntValue(BimboActor, "_SLH_bimboTransformLevel", 1) as Float
+	Return SLH_fctBimboMindFog.clampFloat((fLevel - 1.0) / 15.0, 0.0, 1.0)
+EndFunction
+
+Event OnBimboFogSexEnd(String _eventName, String _args, Float _argc, Form _sender)
+	If fctUtil.hasPlayer(SexLab.HookActors(_args))
+		SLH_fctBimboMindFog.clearFog(BimboActor)
+	EndIf
+EndEvent
+
+Event OnBimboFogOrgasm(String _eventName, String _args, Float _argc, Form _sender)
+	If fctUtil.hasPlayer(SexLab.HookActors(_args))
+		SLH_fctBimboMindFog.postponeFog(BimboActor)
+	EndIf
+EndEvent
+
+Event OnBimboFogOrgasmSeparate(Form ActorRef, Int Thread)
+	If (ActorRef as Actor) == BimboActor
+		SLH_fctBimboMindFog.postponeFog(BimboActor)
+	EndIf
 EndEvent
 
 Event OnUpdateGameTime()
@@ -208,13 +263,13 @@ Event OnUpdateGameTime()
 						debug.messagebox("This is definitely getting weirder! My eyelids felt a bit numb and tingly, and I can feel them coverd with a dark eye shadow that has so far managed to thwart all my removal attempts. Oh Gods... what is happening to me? How am I supposed command respect when I look like this?!")
 					elseif (daysSinceEnslavement==3)
 						SLH_Control.playChuckle(BimboActor)
-						debug.messagebox("This is ridiculous! My hair has lightened overnight into a shade of tacky, platinum blonde that, of course, couldn't be washed off, and seems to remain bright and shiny regardless of how dirty it gets. Worse still, I think my cock is shrinking, and getting more sensitive every day. Squeezing my legs and rubbing it frequently only provides temporary relief. I got to find a way to stop this!")
+						debug.messagebox("This is ridiculous! My hair has lightened overnight into a shade of tacky, platinum blonde that, of course, couldn't be washed off, and seems to remain bright and shiny regardless of how dirty it gets. Worse still, I am getting more sensitive every day. Squeezing my legs and rubbing it frequently only provides temporary relief. I got to find a way to stop this!")
 					elseif (daysSinceEnslavement==4)
 						SLH_Control.playGiggle(BimboActor)
 						debug.messagebox("Nonononono... Why is this happening to me?! It's not enough that I wake up to find my slutty makeup perfectly re-applied without a smudge, I now find myself with gaudy, pink fingernails that feel tougher than any armor - not that I've had much use for armors lately, what with my slutty looks and all. Everything now looks so confusing and difficult, maybe I should find a smart, tough m..ma..companion to fight for me...")
 					elseif (daysSinceEnslavement==5)
 						SLH_Control.playGiggle(BimboActor)
-						debug.messagebox("I wake up to find my toenails the same shade of glittery, girly pink that just HAPPEN to perfectly match my fingers. *sigh*... what's another thing on top of everything else... I still haven't been able to figure out what's happening to my body, and my cock is definitely shrinking, though I guess it's not such a bad thing, since it's becoming so much more pleasurable to play with, I can almost cum instantly when I pinch and squeeze my little cli..cock with those slutty nails - not that I've ever tried, Gods no!")
+						debug.messagebox("I wake up to find my toenails the same shade of glittery, girly pink that just HAPPEN to perfectly match my fingers. *sigh*... what's another thing on top of everything else... I still haven't been able to figure out what's happening to my body, though I guess it's not such a bad thing, since it's becoming so much more pleasurable to play with, I can almost cum instantly when I pinch and squeeze my little cli..cock with those slutty nails - not that I've ever tried, Gods no!")
 					elseif (daysSinceEnslavement==6)
 						SLH_Control.playGiggle(BimboActor)
 						debug.messagebox("This curse is definitely doing something to my strength. The weapons I used to wield with ease now seem so big and cumbersome. *pout* Why can't blacksmiths make smaller, daintier weapons? It's not like everyone can swing a giant claymore like those Companions... Melee combat is sooo icky anyways, all that blood and gore are going to ruin my clothes!")
@@ -223,7 +278,7 @@ Event OnUpdateGameTime()
 						debug.messagebox("I woke up to a sharp, stabbing pain in my ears. In my groggy state, I discovered two shiny, golden studs piercing my earlobes. I mean, earrings aren't so bad, right? Lots of strong, burly men have pierced ears, though admittedly nothing so feminine and dainty as mine. B-but I think these earrings are made of solid gold, that's something, right? Like, I can totally pull off the look if I wanted to.")
 					elseif (daysSinceEnslavement==8)
 						SLH_Control.playMoan(BimboActor)
-						debug.messagebox("Ouchie! I just felt a series of unpleasant, rapid pinpricks on my lower back, like I'm being stabbed by a bunch of MEAN needles. Since I can't see my behind *giggle*, I guess this minor inconvenience is the price I pay to look pretty. Speaking of pretty, my cock looks so soft and adorable now that those UGLY balls have melted into my crotch. Gods, I'm getting horny thinking about the naughty things I want to do to my cute little cock. Maybe I should tease it again tonight *giggle*")
+						debug.messagebox("Ouchie! I just felt a series of unpleasant, rapid pinpricks on my lower back, like I'm being stabbed by a bunch of MEAN needles. Since I can't see my behind *giggle*, I guess this minor inconvenience is the price I pay to look pretty. Speaking of pretty, my clitty looks so soft and adorable now that those UGLY balls have melted into my crotch. Gods, I'm getting horny thinking about the naughty things I want to do to my cute little cock. Maybe I should tease it again tonight *giggle*")
 					elseif (daysSinceEnslavement==9)
 						SLH_Control.playMoan(BimboActor)
 						debug.messagebox("Owww... I just felt more pinpricks on my lower back, I guess my old tattoo isn't slutty enough? Boooo... I wish getting a tattoo isn't so uncomfortable! Until my new tattoos heal, I'll have to lie on my side when I sleep, and my breasts keep getting in the way. Maybe I should ask a girl for advice? ")
@@ -254,7 +309,7 @@ Event OnUpdateGameTime()
 					elseif (daysSinceEnslavement==2)
 						debug.messagebox("Your lips are full and feel parched if they are not frequently coated with semen. Who knew semen tasted so good. A good bimbo doesn't let a drop go to waste. It has to land on her or better, deep inside.")
 					elseif (daysSinceEnslavement==3)
-						debug.messagebox("Your cock is shrinking and getting more sensitive every day. Squeezing your legs and rubbing it frequently only provide temporary relief and wets your expanding vagina. Don't worry about your cock little bimbo... you will get plenty of cocks to squeeze.")
+						debug.messagebox("Your cock is shrinking and getting more sensitive every day. Squeezing your legs and rubbing it frequently only provide temporary relief and wets your expanding vagina. Don't worry about what is left of your cock little bimbo... you will get plenty of cocks to squeeze.")
 					elseif (daysSinceEnslavement==4)
 						debug.messagebox("Everything around you looks so confusing and difficult. Except for sex. Sex is easy and fun. Being horny makes your hand shake and your legs weak with anticipation. Being a slut is one of the many perks of being a bimbo.")
 					endif

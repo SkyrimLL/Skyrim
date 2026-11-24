@@ -173,7 +173,7 @@ event OnPageReset(string a_page)
 		StorageUtil.SetIntValue(none, "_SLP_initMCM", 1 )
 	EndIf
 
-	StorageUtil.SetIntValue(none, "_SLP_versionMCM", 20210703 )
+	StorageUtil.SetIntValue(none, "_SLP_versionMCM", 20261120 )
 
  	; If (StorageUtil.GetIntValue(none, "_SLP_versionMCM" ) == 0) || (_resetTrigger<0.0)
  		_setParasiteSettings()

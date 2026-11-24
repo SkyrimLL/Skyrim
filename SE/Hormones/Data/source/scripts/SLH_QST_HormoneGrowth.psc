@@ -2098,6 +2098,55 @@ Function doOrgasm(String _args)
 		EndIf
 		; _showStatus()
 
+	    ; Chance of rape if sex in public 
+
+	    ; Test if kPervert is in actors[] - small chance of repeat from current partner
+
+		actor kPervert = none
+
+		If (GV_allowBimbo.GetValue()==1) || (GV_allowHRT.GetValue()==1) || (GV_allowTG.GetValue()==1) 
+
+			If fctUtil.hasRace(actors, _SLH_BimboRace)
+				debugTrace(" Sex with Bimbo - risk of bimbo/sex change curse")
+				actor kBimbo = fctUtil.getRaceActor(actors, _SLH_BimboRace)
+				kPervert = None ; Disable pervert when transformation occurs
+
+				; PolymorphBimbo.Cast(PlayerActor,PlayerActor)
+				; PlayerActor.DoCombatSpellApply(_SLH_PolymorphBimbo, PlayerActor)
+
+				; _SLH_QST_Bimbo.SetStage(10)
+				iDaedricInfluence   = iDaedricInfluence   + 5
+				SendModEvent("SLHModHormoneRandom","Bimbo", 1.0)
+
+			Else
+				kPervert = SexLab.FindAvailableActor(PlayerActor as ObjectReference, 200.0)  
+			Endif
+		Else
+			kPervert = SexLab.FindAvailableActor(PlayerActor as ObjectReference, 200.0)  
+		Endif		
+
+		If (kPervert) 
+			Bool isCurrentPartner = fctUtil.hasActor(actors, kPervert)
+
+			If (!kPervert.IsDead()) && (kPervert.GetAV("Morality")<=2) && ((((Utility.RandomInt(1,100)< (StorageUtil.GetFloatValue(none, "_SLH_fHornyGrab") as Int))) && !isCurrentPartner) || ( (Utility.RandomInt(1,100)< ((StorageUtil.GetFloatValue(none, "_SLH_fHornyGrab") as Int) / 2.0) ) && isCurrentPartner))
+
+				If  (SexLab.ValidateActor( PlayerActor) > 0) && (SexLab.ValidateActor( kPervert) > 0) 
+					Int IButton = _SLH_warning.Show()
+
+					If IButton == 0 ; Show the thing.
+
+						; Debug.MessageBox( "Someone grabs you before you are done ." )
+						SexLab.QuickStart( PlayerActor, kPervert, Victim = PlayerActor, AnimationTags = "Aggressive")
+					EndIf
+				Else
+					debugTrace("  Pervert found but not ready [SexLab not ready]" )
+				EndIf
+			EndIf
+		Else
+			debugTrace("  No pervert found " )
+
+		EndIf
+
 	EndIf
 	
 EndFunction

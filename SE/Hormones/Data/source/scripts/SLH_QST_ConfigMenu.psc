@@ -743,6 +743,9 @@ event OnPageReset(string a_page)
 		AddSliderOptionST("STATE_BIMBO_CLUMSINESS","$SLH_sBIMBO_CLUMSINESS", _bimboClumsinessMod as Float,"{1}")
 		AddToggleOptionST("STATE_BIMBO_DROP","$SLH_bBIMBO_DROP", _bimboClumsinessDrop  as Bool)
 		AddSliderOptionST("STATE_BIMBO_THOUGHTS","$SLH_sBIMBO_THOUGHTS", _bimboThoughtsDelay,"{1}")
+		AddToggleOptionST("STATE_BIMBO_MIND_FOG","$SLH_bBIMBO_MIND_FOG", SLH_fctBimboMindFog.isEnabled())
+		AddSliderOptionST("STATE_BIMBO_MIND_FOG_DRAIN","$SLH_sBIMBO_MIND_FOG_DRAIN", SLH_fctBimboMindFog.getMaxDrainPercent(),"{0}%")
+		AddSliderOptionST("STATE_BIMBO_MIND_FOG_SEX","$SLH_sBIMBO_MIND_FOG_SEX", SLH_fctBimboMindFog.getSexPerDayMax() as Float,"{0}")
 
 
 		AddEmptyOption()
@@ -2758,6 +2761,75 @@ state STATE_BIMBO_THOUGHTS ; SLIDER
 
 	event OnHighlightST()
 		SetInfoText("$SLH_sBIMBO_THOUGHTS_DESC")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_BIMBO_MIND_FOG","$SLH_bBIMBO_MIND_FOG", ...)
+state STATE_BIMBO_MIND_FOG ; TOGGLE
+	event OnSelectST()
+		Bool bEnabled = !SLH_fctBimboMindFog.isEnabled()
+		StorageUtil.SetIntValue(none, SLH_fctBimboMindFog.ConfigEnabledKey(), bEnabled as Int)
+		If !bEnabled
+			SLH_fctBimboMindFog.clearFog(PlayerActor, False)
+		EndIf
+		SetToggleOptionValueST( bEnabled )
+	endEvent
+
+	event OnDefaultST()
+		StorageUtil.SetIntValue(none, SLH_fctBimboMindFog.ConfigEnabledKey(), 1)
+		SetToggleOptionValueST( true )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLH_bBIMBO_MIND_FOG_DESC")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_BIMBO_MIND_FOG_DRAIN","$SLH_sBIMBO_MIND_FOG_DRAIN", ...)
+state STATE_BIMBO_MIND_FOG_DRAIN ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( SLH_fctBimboMindFog.getMaxDrainPercent() )
+		SetSliderDialogDefaultValue( 50.0 )
+		SetSliderDialogRange( 5.0, 100.0 )
+		SetSliderDialogInterval( 5.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		StorageUtil.SetFloatValue(none, SLH_fctBimboMindFog.ConfigMaxDrainKey(), value)
+		SetSliderOptionValueST( value ,"{0}%")
+	endEvent
+
+	event OnDefaultST()
+		StorageUtil.SetFloatValue(none, SLH_fctBimboMindFog.ConfigMaxDrainKey(), 50.0)
+		SetSliderOptionValueST( 50.0 ,"{0}%")
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLH_sBIMBO_MIND_FOG_DRAIN_DESC")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_BIMBO_MIND_FOG_SEX","$SLH_sBIMBO_MIND_FOG_SEX", ...)
+state STATE_BIMBO_MIND_FOG_SEX ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( SLH_fctBimboMindFog.getSexPerDayMax() as Float )
+		SetSliderDialogDefaultValue( 3.0 )
+		SetSliderDialogRange( 1.0, 8.0 )
+		SetSliderDialogInterval( 1.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		StorageUtil.SetIntValue(none, SLH_fctBimboMindFog.ConfigSexPerDayMaxKey(), value as Int)
+		SetSliderOptionValueST( value ,"{0}")
+	endEvent
+
+	event OnDefaultST()
+		StorageUtil.SetIntValue(none, SLH_fctBimboMindFog.ConfigSexPerDayMaxKey(), 3)
+		SetSliderOptionValueST( 3.0 ,"{0}")
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLH_sBIMBO_MIND_FOG_SEX_DESC")
 	endEvent
 endState
 

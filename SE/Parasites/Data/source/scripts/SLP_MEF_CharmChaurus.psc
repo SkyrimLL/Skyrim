@@ -9,7 +9,7 @@ Event OnEffectStart(Actor Target, Actor Caster)
 	; Debug.Notification("Chaurus pheromones ON")
  	StorageUtil.SetIntValue(kPlayer, "_SLP_iChaurusPheromoneON", 1)
  	StorageUtil.SetIntValue(kPlayer, "_SLP_iChaurusCharmON", 0)
- 	; kPlayer.AddToFaction(ChaurusFaction)
+ 	kPlayer.AddToFaction(ChaurusFaction)
  	
 EndEvent
 

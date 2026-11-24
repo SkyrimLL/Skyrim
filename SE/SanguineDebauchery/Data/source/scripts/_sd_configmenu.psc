@@ -331,7 +331,7 @@ EndFunction
 
 ; SCRIPT VERSION ----------------------------------------------------------------------------------
 ;                 2147483647
-Int _SD_mcm_ver = 20170303
+Int _SD_mcm_ver = 20261120
 
 int function GetVersion()
 	; patch to fix a screw up
