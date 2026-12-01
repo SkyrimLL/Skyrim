@@ -10,7 +10,7 @@ ReferenceAlias Property Alias__SLH_succubusPlayerRef Auto
 ;BEGIN FRAGMENT Fragment_7
 Function Fragment_7()
 ;BEGIN CODE
-Debug.MessageBox("A smoldering heat wave is slowly spreading throughout your body.Only the feel of skin under your fingertips seems to alleviate it.")
+Debug.MessageBox("A smoldering heat wave is slowly spreading throughout your body. Only the feel of skin under your fingertips seems to alleviate it.")
 SetObjectiveDisplayed(10,1)
 ;END CODE
 EndFunction

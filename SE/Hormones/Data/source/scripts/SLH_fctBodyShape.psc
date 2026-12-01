@@ -37,6 +37,7 @@ float                    Property XPMSELIB_VERSION      = 3.0 AutoReadOnly
 Int                   	Property SLIM_TO_FAT          = 1 AutoReadOnly
 Int                   	Property SLIM_TO_SEXY         = 2 AutoReadOnly
 Int                   	Property SLIM_TO_FIT          = 3 AutoReadOnly
+Int                   	Property SUCCUBUS             = 4 AutoReadOnly
 
 int Property MAX_PRESETS = 4 AutoReadOnly
 int Property MAX_MORPHS = 19 AutoReadOnly
@@ -539,7 +540,23 @@ function alterBodyAfterRest(Actor kActor)
 	endif
 
 	; Body profiles - Use similar system as succubus skins later
-	if (fLibido <= 30)
+	Int iLockedBodyType = getLockedBodyType(kActor)
+
+	if (iLockedBodyType != 0)
+		; Permanent curse - body type is forced, sex means gain weight, gain body nodes
+		fWeightSwellMod = fGrowthDirection * fWeightSwellMod 
+		fBreastSwellMod = fGrowthDirection * fBreastSwellMod 
+		fButtSwellMod = fGrowthDirection * fButtSwellMod 
+		fBellySwellMod = fGrowthDirection * fBellySwellMod 
+		fSchlongSwellMod = fGrowthDirection * fSchlongSwellMod  
+		StorageUtil.SetIntValue(kActor, "_SLH_iBodyType", iLockedBodyType)
+		if (iLockedBodyType == SUCCUBUS)
+			Debug.Notification("Your daedric body grows more alluring")
+		else
+			Debug.Notification("You feel sexier")
+		endif
+
+	elseif (fLibido <= 30)
 		; Low libido - weight means slim to fat model - sex means lose weight, gain body nodes
 		fWeightSwellMod = fGrowthDirection * fWeightSwellMod 
 		fBreastSwellMod = -1.0 * fGrowthDirection * fBreastSwellMod 
@@ -2666,6 +2683,37 @@ Function SLHSetNodeScale(Actor akActor, string nodeName, float value, bool isFem
 	EndIf
 EndFunction
 
+; Permanent curses override the hormone-driven body type. Returns 0 when no curse lock applies.
+Int Function getLockedBodyType(Actor kActor)
+	If (StorageUtil.GetIntValue(kActor, "_SLH_succubusTransformFinal") == 1)
+		Return SUCCUBUS
+	ElseIf (StorageUtil.GetIntValue(kActor, "_SLH_bimboTransformLocked") == 1)
+		Return SLIM_TO_SEXY
+	EndIf
+	Return 0
+EndFunction
+
+Int Function getBodyType(Actor kActor)
+	Int iLockedBodyType = getLockedBodyType(kActor)
+	If (iLockedBodyType != 0)
+		Return iLockedBodyType
+	EndIf
+	Return StorageUtil.GetIntValue(kActor, "_SLH_iBodyType")
+EndFunction
+
+String Function getBodymorphProfile(Int iBodyType)
+	If (iBodyType == SLIM_TO_FAT)
+		Return "/SLHormones/Bodymorph_SLIM_TO_FAT"
+	ElseIf (iBodyType == SLIM_TO_FIT)
+		Return "/SLHormones/Bodymorph_SLIM_TO_FIT"
+	ElseIf (iBodyType == SLIM_TO_SEXY)
+		Return "/SLHormones/Bodymorph_SLIM_TO_SEXY"
+	ElseIf (iBodyType == SUCCUBUS)
+		Return "/SLHormones/Bodymorph_SUCCUBUS"
+	EndIf
+	Return "/SLHormones/Bodymorph"
+EndFunction
+
 Function SLHSetMorphScale(Actor akActor, string nodeName, float value)
 	string modName = "SexLab_Hormones.esp"
 	string JsonKey
@@ -2730,18 +2778,7 @@ Function SLHSetMorphScale(Actor akActor, string nodeName, float value)
 	float bodyslide_value = value ; (value - 1.0) / 2.0
 	float bodyslide_scale_modifier = 1.0
 
-	if ( StorageUtil.GetIntValue(akActor, "_SLH_iBodyType") == SLIM_TO_FAT)
-		bodyslide_scale_modifier = JsonUtil.GetFloatValue("/SLHormones/Bodymorph_SLIM_TO_FAT", JsonKey)
-
-	elseif ( StorageUtil.GetIntValue(akActor, "_SLH_iBodyType") == SLIM_TO_FIT)
-		bodyslide_scale_modifier = JsonUtil.GetFloatValue("/SLHormones/Bodymorph_SLIM_TO_FIT", JsonKey)
-
-	elseif ( StorageUtil.GetIntValue(akActor, "_SLH_iBodyType") == SLIM_TO_SEXY)
-		bodyslide_scale_modifier = JsonUtil.GetFloatValue("/SLHormones/Bodymorph_SLIM_TO_SEXY", JsonKey)
-
-	else
-		bodyslide_scale_modifier = JsonUtil.GetFloatValue("/SLHormones/Bodymorph", JsonKey)
-	endif
+	bodyslide_scale_modifier = JsonUtil.GetFloatValue(getBodymorphProfile(getBodyType(akActor)), JsonKey)
 
 	;breast scale
 	If nodeName == "Breasts"

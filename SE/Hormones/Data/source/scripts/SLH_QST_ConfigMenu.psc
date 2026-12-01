@@ -359,7 +359,7 @@ event OnPageReset(string a_page)
 		StorageUtil.SetFloatValue(none, "_SLH_fHornyGrab", 30.0)
 	Endif
 
-	_hornyBegON  = GV_hornyBegON.GetValue()    as Int
+	_hornyBegON  = SLH_fctBimboBegForSex.getUserPreference()
 	_hornyBegArousal  = GV_hornyBegArousal.GetValue()    as Float
 	_hornyGrab  = StorageUtil.GetFloatValue(none, "_SLH_fHornyGrab")
 	_bimboClumsinessDrop  = GV_bimboClumsinessDrop.GetValue()    as Int
@@ -400,7 +400,7 @@ event OnPageReset(string a_page)
 	_useColors = StorageUtil.GetIntValue(PlayerActor, "_SLH_iUseColors") as Bool  
 	_useHairColors = StorageUtil.GetIntValue(PlayerActor, "_SLH_iUseHairColors") as Bool
 
-	_defaultColor 		= StorageUtil.GetIntValue(PlayerActor, "_SLH_iDefaultSkinColor")  
+	_defaultColor 		= SLH_Control.fctColor.getDefaultSkinColor(PlayerActor)  
 	_redShiftColor 		= StorageUtil.GetIntValue(PlayerActor, "_SLH_iRedShiftColor") 
 	_redShiftColorMod 	= StorageUtil.GetFloatValue(PlayerActor, "_SLH_fRedShiftColorMod")
 	_blueShiftColor 	= StorageUtil.GetIntValue(PlayerActor, "_SLH_iBlueShiftColor")
@@ -740,9 +740,11 @@ event OnPageReset(string a_page)
 		AddHeaderOption("$SLH_hBimboCurse")
 		AddToggleOptionST("STATE_BIMBO","$SLH_bBIMBO", _allowBimbo as Float)
 		AddToggleOptionST("STATE_BIMBO_RACE","$SLH_bBIMBO_RACE", _allowBimboRace as Float)
+		AddToggleOptionST("STATE_BIMBO_INSTANT","$SLH_bBIMBO_INSTANT", SLH_QST_BimboAlias.isBimboInstantTransformEnabled())
 		AddSliderOptionST("STATE_BIMBO_CLUMSINESS","$SLH_sBIMBO_CLUMSINESS", _bimboClumsinessMod as Float,"{1}")
 		AddToggleOptionST("STATE_BIMBO_DROP","$SLH_bBIMBO_DROP", _bimboClumsinessDrop  as Bool)
 		AddSliderOptionST("STATE_BIMBO_THOUGHTS","$SLH_sBIMBO_THOUGHTS", _bimboThoughtsDelay,"{1}")
+		AddToggleOptionST("STATE_BIMBO_COMPULSION","$SLH_bBIMBO_COMPULSION", SLH_fctUtil.isBimboCompulsionEnabled())
 		AddToggleOptionST("STATE_BIMBO_MIND_FOG","$SLH_bBIMBO_MIND_FOG", SLH_fctBimboMindFog.isEnabled())
 		AddSliderOptionST("STATE_BIMBO_MIND_FOG_DRAIN","$SLH_sBIMBO_MIND_FOG_DRAIN", SLH_fctBimboMindFog.getMaxDrainPercent(),"{0}%")
 		AddSliderOptionST("STATE_BIMBO_MIND_FOG_SEX","$SLH_sBIMBO_MIND_FOG_SEX", SLH_fctBimboMindFog.getSexPerDayMax() as Float,"{0}")
@@ -1932,6 +1934,9 @@ state STATE_CHANGE_COLOR ; TOGGLE
 		_useColors = Math.LogicalXor( 1, _useColors as Int )
 		SetToggleOptionValueST( _useColors as Bool )
 		StorageUtil.SetIntValue(PlayerActor, "_SLH_iUseColors", _useColors as Int)
+		If (_useColors)
+			SLH_Control.fctColor.initSkinColorState(PlayerActor, bOnlyIfUnset = true)
+		EndIf
 		SLH_Control.refreshColor(PlayerActor)
 		ForcePageReset()
 	endEvent
@@ -2035,7 +2040,7 @@ state STATE_DEFAULT_COLOR ; COLOR
 		SetColorDialogDefaultColor( _defaultColor )  
 	endEvent
 
-	event OnColorAcceptST(int value) 
+	event OnColorAcceptST(Int value) 
 		_defaultColor = value
 		StorageUtil.SetIntValue(PlayerActor, "_SLH_iDefaultSkinColor", _defaultColor)
 		; StorageUtil.SetIntValue(PlayerActor, "_SLH_iSkinColor", _defaultColor)
@@ -2764,6 +2769,44 @@ state STATE_BIMBO_THOUGHTS ; SLIDER
 	endEvent
 endState
 
+; AddToggleOptionST("STATE_BIMBO_COMPULSION","$SLH_bBIMBO_COMPULSION", ...)
+state STATE_BIMBO_COMPULSION ; TOGGLE
+	event OnSelectST()
+		Bool bEnabled = !SLH_fctUtil.isBimboCompulsionEnabled()
+		StorageUtil.SetIntValue(none, SLH_fctUtil.bimboCompulsionConfigKey(), bEnabled as Int)
+		SLH_fctBimboBegForSex.onCompulsionsToggled(bEnabled)
+		SetToggleOptionValueST( bEnabled )
+	endEvent
+
+	event OnDefaultST()
+		StorageUtil.SetIntValue(none, SLH_fctUtil.bimboCompulsionConfigKey(), 0)
+		SLH_fctBimboBegForSex.onCompulsionsToggled(false)
+		SetToggleOptionValueST( false )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLH_bBIMBO_COMPULSION_DESC")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_BIMBO_INSTANT","$SLH_bBIMBO_INSTANT", ...)
+state STATE_BIMBO_INSTANT ; TOGGLE
+	event OnSelectST()
+		Bool bEnabled = !SLH_QST_BimboAlias.isBimboInstantTransformEnabled()
+		StorageUtil.SetIntValue(none, SLH_QST_BimboAlias.bimboInstantTransformConfigKey(), bEnabled as Int)
+		SetToggleOptionValueST( bEnabled )
+	endEvent
+
+	event OnDefaultST()
+		StorageUtil.SetIntValue(none, SLH_QST_BimboAlias.bimboInstantTransformConfigKey(), 0)
+		SetToggleOptionValueST( false )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLH_bBIMBO_INSTANT_DESC")
+	endEvent
+endState
+
 ; AddToggleOptionST("STATE_BIMBO_MIND_FOG","$SLH_bBIMBO_MIND_FOG", ...)
 state STATE_BIMBO_MIND_FOG ; TOGGLE
 	event OnSelectST()
@@ -2836,13 +2879,14 @@ endState
 ; AddToggleOptionST("STATE_HORNY_BEG","Beg for sex", _hornyBegON   as Bool)
 state STATE_HORNY_BEG ; TOGGLE
 	event OnSelectST()
-		GV_hornyBegON.SetValueInt( Math.LogicalXor( 1, GV_hornyBegON.GetValueInt() ) )
-		SetToggleOptionValueST( GV_hornyBegON.GetValueInt() as Bool )
+		Bool bEnabled = !SLH_fctBimboBegForSex.getUserPreference()
+		SLH_fctBimboBegForSex.setUserPreference(bEnabled)
+		SetToggleOptionValueST( bEnabled )
 		ForcePageReset()
 	endEvent
 
 	event OnDefaultST()
-		GV_hornyBegON.SetValueInt( 0 )
+		SLH_fctBimboBegForSex.setUserPreference(false)
 		SetToggleOptionValueST( false )
 		ForcePageReset()
 	endEvent

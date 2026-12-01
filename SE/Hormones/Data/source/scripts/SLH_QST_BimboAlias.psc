@@ -165,6 +165,17 @@ Function unregisterMindFogEvents()
 	UnregisterForModEvent("SexLabOrgasmSeparate")
 EndFunction
 
+;===========================================================================
+; Transformation pace - progressive (one level per day) or instant (max level)
+;===========================================================================
+String Function bimboInstantTransformConfigKey() Global
+	Return "_SLH_iBimboInstantTransformON"
+EndFunction
+
+Bool Function isBimboInstantTransformEnabled() Global
+	Return StorageUtil.GetIntValue(none, bimboInstantTransformConfigKey(), 0) == 1
+EndFunction
+
 ; 0.0 at the start of the curse, 1.0 once fully transformed
 Float Function getBimboIntensity()
 	If isBimboPermanent\
@@ -696,7 +707,7 @@ string Function randomBimboHandsMessage(float bimboArousal, int actionType)
 			elseif chance < 2
 				handMessage = "I could use cock like.. right now."
 			elseif chance < 3
-				handMessage = "Mmm..  my pussy feel so wet."
+				handMessage = "Mmm..  my pussy feels so wet."
 			elseif chance < 4
 				handMessage = "My tits are tingly!"
 			else
@@ -1092,200 +1103,18 @@ function bimboDailyProgressiveTransformation(int transformationDays, Int transfo
 		Debug.Messagebox("The magical tattoo needles, which you've become so familiar with during your metamorphosis, return one final time to commemorate the permanence of your transformation. You writhe and moan in pleasure as the needles buzz over your smooth, hairless mound and permanently deposit pigments that form your final, obscene modification. Then, just as swiftly, the needles disappear, leaving behind a bright, pink tattoo that seems to shimmer above your soft, slick folds, irrevocably marking you as a PERMANENT BIMBO FUCKTOY, and advertising both your availability and eagerness to service your next sexual partner.")
 
 	ElseIf transformationLevel < 16
-		; Increment level for next update
-		StorageUtil.SetIntValue(BimboActor, "_SLH_bimboTransformLevel", transformationLevel+1)
-
-		;level 1: lipstick
-		if (transformationLevel == 1)
-			Debug.Notification("You feel a little tingle on your lips.")
-			SLH_Control.playChuckle(BimboActor)
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SetHairLength(5)
-			endif
-
-			if (StorageUtil.GetIntValue(BimboActor, "_SLH_iUseMakeup")==1)
-				SendModEvent("yps-LipstickEvent", "Bimbo", -1)  ; SendModEvent("yps-LipstickEvent", "Red", 0xFF0000)  
-			else
-				fctColor.sendSlaveTatModEvent(BimboActor, "Bimbo","Lipstick", iColor = 0x66FF0984)
-			Endif
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
-		;level 2: eyeshadow
-		Elseif (transformationLevel == 2)
-			Debug.Notification("You feel a little tingle on your eyelids.")
-			SLH_Control.playChuckle(BimboActor)
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SetHairLength(5)
-			endif
-
-			if (StorageUtil.GetIntValue(BimboActor, "_SLH_iUseMakeup")==1)
-				SendModEvent("yps-EyeshadowEvent", "Bimbo", -1) ; SendModEvent("yps-EyeshadowEvent", "Black", 0x000000)   
-			else
-				fctColor.sendSlaveTatModEvent(BimboActor, "Bimbo","Eye Shadow", iColor = 0x99000000, bRefresh = True)
-			Endif
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
-		;level 3: hair
-		Elseif (transformationLevel == 3)
-			Debug.Notification("You feel a little tingle on your scalp.")
-			SLH_Control.playChuckle(BimboActor)
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SendModEvent("yps-HairColorBaseEvent", "Platinum Blonde", 0xCABFB1)
-				SetHairLength(6)
-			Endif
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
-		;level 4, fingernails
-		Elseif (transformationLevel == 4)
-			Debug.Notification("Your nails are turning into a slutty shade of pink")
-			SLH_Control.playGiggle(BimboActor)
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SendModEvent("yps-FingerNailsEvent", "", 29)
-				SetHairLength(6)
-			else
-				fctColor.sendSlaveTatModEvent(BimboActor, "Bimbo","Hand Nails", iColor = 0x00FF0984, bRefresh = True )
-			Endif
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
-		;level 5, toenails
-		Elseif (transformationLevel == 5)
-			Debug.Notification("Your toenails are turning into glimmery shade of pink")
-			SLH_Control.playGiggle(BimboActor)
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SendModEvent("yps-ToeNailsEvent",  "", 29)
-				SetHairLength(7)
-			else
-				fctColor.sendSlaveTatModEvent(BimboActor, "Bimbo","Feet Nails", iColor = 0x00FF0984 )
-			Endif
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
-		;level 6, weak body (can drop weapons when hit)
-		Elseif (transformationLevel == 6)
-			Debug.Notification("Your body feels weak and your chest feels tight.")
-			SLH_Control.playGiggle(BimboActor)
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SetHairLength(7)
-			Endif
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
-			isBimboClumsyHands = true
-		;level 7: earrings
-		Elseif (transformationLevel == 7)
-			Debug.Notification("You yelp in pain as your ears are suddenly pierced")
-			SLH_Control.playMoan(BimboActor)
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SendModEvent("yps-PiercingEvent", "Mr Needle", 1)
-				SetHairLength(8)
-			Endif
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
-		;level 8: back tattoo
-		Elseif (transformationLevel == 8)
-			Debug.Notification("You writhe in discomfort as invisible tattoo needles ink your back.")
-			BimboTattoo(BimboActor, "bimbo","Tramp Stamp",true,true,false)
-			SLH_Control.playMoan(BimboActor)
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SetHairLength(8)
-			Endif
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
-		;level 9: upper back tattoo
-		Elseif (transformationLevel == 9)
-			Debug.Notification("You writhe in discomfort as invisible tattoo needles continue inking your back.")
-			BimboTattoo(BimboActor, "bimbo","Tramp Stamp Upper",true,true,false)
-			SLH_Control.playMoan(BimboActor)
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SetHairLength(9)
-			Endif
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
-		;level 10: belly tattoo
-		Elseif (transformationLevel == 10)
-			Debug.Notification("You shudder in pained pleasure as the invisible tattoo needles mark your belly.")
-			BimboTattoo(BimboActor, "bimbo","Belly",true,true,false)
-			SLH_Control.playMoan(BimboActor)
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SetHairLength(9)
-			Endif
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
-		;level 11: navel ring, bigger butt
-		Elseif (transformationLevel == 11)
-			Debug.Notification("You yelp in pain as an invisible needle pierces your navel.")
-			SLH_Control.playMoan(BimboActor)
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SendModEvent("yps-PiercingEvent", "Mr Needle", 9)
-				SetHairLength(10)
-			EndIf
-
-			IncreaseButtSize()
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
-		;level 12: bigger butt, heel hubbled
-		Elseif (transformationLevel == 12)
-			Debug.Notification("Your feet tingle and deform into a slutty high-heeled arch")
-			SLH_Control.playMoan(BimboActor)
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SendModEvent("yps-ArchedFeetEvent")
-				SetHairLength(11)
-			EndIf
-
-			IncreaseButtSize()
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
-			isBimboClumsyLegs = true
-		;level 13: pubic tattoo, bigger butt
-		Elseif (transformationLevel == 13)
-			if !fctUtil.isMale(BimboActor) ;no schlong on the way
-				Debug.Notification("You moan in surprise as the invisible tattoo needles work their way down your smooth mound.")
-				BimboTattoo(BimboActor, "bimbo","Pubic Tattoo",true,true,false)
-				SLH_Control.playMoan(BimboActor)
-			endif
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SetHairLength(12)
-			EndIf
-
-			IncreaseButtSize()
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
-		;level 14: nipple piercings
-		Elseif (transformationLevel == 14)
-			Debug.Notification("You moan in pained pleasure as thick, invisible needles pierce your swollen nipples.")
-			SLH_Control.playMoan(BimboActor)
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SendModEvent("yps-PiercingEvent", "Mr Needle", 10)
-				SetHairLength(13)
-			EndIf
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
-		;level 15: clit piercing
-		Elseif (transformationLevel == 15)
-			Debug.Notification("You writhe and spasm uncontrollably as a thick, invisible needle slowly pierces your vulnerable clit.")
-			SLH_Control.playMoan(BimboActor)
-
-			If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-				SendModEvent("yps-PiercingEvent", "Mr Needle", 11)
-				SetHairLength(13)
-			EndIf
-
-			fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.5)
-			isBimboFrailBody = true
-			fctPolymorph.bimboFinalON(BimboActor)
-		endif
+		If isBimboInstantTransformEnabled()
+			Debug.Notification("The curse surges through your whole body at once!")
+			While transformationLevel < 16
+				applyBimboTransformationLevel(transformationLevel)
+				transformationLevel += 1
+			EndWhile
+		else
+			applyBimboTransformationLevel(transformationLevel)
+			transformationLevel += 1
+		EndIf
+		; Level for next update
+		StorageUtil.SetIntValue(BimboActor, "_SLH_bimboTransformLevel", transformationLevel)
 	EndIf
 
 	StorageUtil.SetIntValue(none, "yps_SilentMode", 0)
@@ -1316,6 +1145,201 @@ function bimboDailyProgressiveTransformation(int transformationDays, Int transfo
 	;check why, WHY, WHYYYY the honey hello dialog disappears when i save the esp!!
 	;check what happens after the player is cured
 endfunction
+
+; Applies the cosmetic and gameplay effects of a single bimbo transformation level (1 to 15)
+Function applyBimboTransformationLevel(Int transformationLevel)
+	;level 1: lipstick
+	if (transformationLevel == 1)
+		Debug.Notification("You feel a little tingle on your lips.")
+		SLH_Control.playChuckle(BimboActor)
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SetHairLength(5)
+		endif
+
+		if (StorageUtil.GetIntValue(BimboActor, "_SLH_iUseMakeup")==1)
+			SendModEvent("yps-LipstickEvent", "Bimbo", -1)  ; SendModEvent("yps-LipstickEvent", "Red", 0xFF0000)  
+		else
+			fctColor.sendSlaveTatModEvent(BimboActor, "Bimbo","Lipstick", iColor = 0x66FF0984)
+		Endif
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
+	;level 2: eyeshadow
+	Elseif (transformationLevel == 2)
+		Debug.Notification("You feel a little tingle on your eyelids.")
+		SLH_Control.playChuckle(BimboActor)
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SetHairLength(5)
+		endif
+
+		if (StorageUtil.GetIntValue(BimboActor, "_SLH_iUseMakeup")==1)
+			SendModEvent("yps-EyeshadowEvent", "Bimbo", -1) ; SendModEvent("yps-EyeshadowEvent", "Black", 0x000000)   
+		else
+			fctColor.sendSlaveTatModEvent(BimboActor, "Bimbo","Eye Shadow", iColor = 0x99000000, bRefresh = True)
+		Endif
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
+	;level 3: hair
+	Elseif (transformationLevel == 3)
+		Debug.Notification("You feel a little tingle on your scalp.")
+		SLH_Control.playChuckle(BimboActor)
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SendModEvent("yps-HairColorBaseEvent", "Platinum Blonde", 0xCABFB1)
+			SetHairLength(6)
+		Endif
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
+	;level 4, fingernails
+	Elseif (transformationLevel == 4)
+		Debug.Notification("Your nails are turning into a slutty shade of pink")
+		SLH_Control.playGiggle(BimboActor)
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SendModEvent("yps-FingerNailsEvent", "", 29)
+			SetHairLength(6)
+		else
+			fctColor.sendSlaveTatModEvent(BimboActor, "Bimbo","Hand Nails", iColor = 0x00FF0984, bRefresh = True )
+		Endif
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
+	;level 5, toenails
+	Elseif (transformationLevel == 5)
+		Debug.Notification("Your toenails are turning into glimmery shade of pink")
+		SLH_Control.playGiggle(BimboActor)
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SendModEvent("yps-ToeNailsEvent",  "", 29)
+			SetHairLength(7)
+		else
+			fctColor.sendSlaveTatModEvent(BimboActor, "Bimbo","Feet Nails", iColor = 0x00FF0984 )
+		Endif
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
+	;level 6, weak body (can drop weapons when hit)
+	Elseif (transformationLevel == 6)
+		Debug.Notification("Your body feels weak and your chest feels tight.")
+		SLH_Control.playGiggle(BimboActor)
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SetHairLength(7)
+		Endif
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
+		isBimboClumsyHands = true
+	;level 7: earrings
+	Elseif (transformationLevel == 7)
+		Debug.Notification("You yelp in pain as your ears are suddenly pierced")
+		SLH_Control.playMoan(BimboActor)
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SendModEvent("yps-PiercingEvent", "Mr Needle", 1)
+			SetHairLength(8)
+		Endif
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
+	;level 8: back tattoo
+	Elseif (transformationLevel == 8)
+		Debug.Notification("You writhe in discomfort as invisible tattoo needles ink your back.")
+		BimboTattoo(BimboActor, "bimbo","Tramp Stamp",true,true,false)
+		SLH_Control.playMoan(BimboActor)
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SetHairLength(8)
+		Endif
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
+	;level 9: upper back tattoo
+	Elseif (transformationLevel == 9)
+		Debug.Notification("You writhe in discomfort as invisible tattoo needles continue inking your back.")
+		BimboTattoo(BimboActor, "bimbo","Tramp Stamp Upper",true,true,false)
+		SLH_Control.playMoan(BimboActor)
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SetHairLength(9)
+		Endif
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
+	;level 10: belly tattoo
+	Elseif (transformationLevel == 10)
+		Debug.Notification("You shudder in pained pleasure as the invisible tattoo needles mark your belly.")
+		BimboTattoo(BimboActor, "bimbo","Belly",true,true,false)
+		SLH_Control.playMoan(BimboActor)
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SetHairLength(9)
+		Endif
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
+	;level 11: navel ring, bigger butt
+	Elseif (transformationLevel == 11)
+		Debug.Notification("You yelp in pain as an invisible needle pierces your navel.")
+		SLH_Control.playMoan(BimboActor)
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SendModEvent("yps-PiercingEvent", "Mr Needle", 9)
+			SetHairLength(10)
+		EndIf
+
+		IncreaseButtSize()
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
+	;level 12: bigger butt, heel hubbled
+	Elseif (transformationLevel == 12)
+		Debug.Notification("Your feet tingle and deform into a slutty high-heeled arch")
+		SLH_Control.playMoan(BimboActor)
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SendModEvent("yps-ArchedFeetEvent")
+			SetHairLength(11)
+		EndIf
+
+		IncreaseButtSize()
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
+		isBimboClumsyLegs = true
+	;level 13: pubic tattoo, bigger butt
+	Elseif (transformationLevel == 13)
+		if !fctUtil.isMale(BimboActor) ;no schlong on the way
+			Debug.Notification("You moan in surprise as the invisible tattoo needles work their way down your smooth mound.")
+			BimboTattoo(BimboActor, "bimbo","Pubic Tattoo",true,true,false)
+			SLH_Control.playMoan(BimboActor)
+		endif
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SetHairLength(12)
+		EndIf
+
+		IncreaseButtSize()
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
+	;level 14: nipple piercings
+	Elseif (transformationLevel == 14)
+		Debug.Notification("You moan in pained pleasure as thick, invisible needles pierce your swollen nipples.")
+		SLH_Control.playMoan(BimboActor)
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SendModEvent("yps-PiercingEvent", "Mr Needle", 10)
+			SetHairLength(13)
+		EndIf
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.3)
+	;level 15: clit piercing
+	Elseif (transformationLevel == 15)
+		Debug.Notification("You writhe and spasm uncontrollably as a thick, invisible needle slowly pierces your vulnerable clit.")
+		SLH_Control.playMoan(BimboActor)
+
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+			SendModEvent("yps-PiercingEvent", "Mr Needle", 11)
+			SetHairLength(13)
+		EndIf
+
+		fctBodyshape.alterBodyByPercent(BimboActor, "Breast", 0.5)
+		isBimboFrailBody = true
+		fctPolymorph.bimboFinalON(BimboActor)
+	endif
+EndFunction
 
 ;Separated for convenience
 Function SetHairLength(Int hairLength)

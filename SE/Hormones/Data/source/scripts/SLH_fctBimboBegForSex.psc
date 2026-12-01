@@ -1,0 +1,137 @@
+Scriptname SLH_fctBimboBegForSex Hidden
+
+;===========================================================================
+; Bimbo compulsion - Beg for sex
+; Owns the 'Beg for sex' dialogue switch (_SLH_GV_hornyBegON) while bimbo
+; compulsions are enabled:
+; - Compulsions ON : begging is disabled by default, and only unlocked for a
+;                    short window when a BIMBO_COMPULSION_BEGFORSEX thought
+;                    is triggered (see SLH_fctUtil.bimboRandomThoughts)
+; - Compulsions OFF: the player's own MCM choice is restored
+;
+; State (StorageUtil on none):
+;   _SLH_iBegForSexUserPref     Int    MCM choice, saved while compulsions own the switch
+;   _SLH_fBimboBegForSexUntil   Float  game time when the compulsion window closes
+;===========================================================================
+
+String Function userPrefKey() Global
+	Return "_SLH_iBegForSexUserPref"
+EndFunction
+
+String Function windowEndKey() Global
+	Return "_SLH_fBimboBegForSexUntil"
+EndFunction
+
+Float Function windowHours() Global
+	Return 2.0
+EndFunction
+
+; _SLH_GV_hornyBegON, looked up from the plugin so no property fill is needed
+GlobalVariable Function getBegForSexGlobal() Global
+	Return Game.GetFormFromFile(0x00024469, "SexLab_Hormones.esp") as GlobalVariable
+EndFunction
+
+Bool Function isCompulsionInControl() Global
+	Return SLH_fctUtil.isBimboCompulsionEnabled()
+EndFunction
+
+;---------------------------------------------------------------------------
+; MCM - the player's choice. While compulsions are enabled, it is stored
+; and only applied once compulsions are disabled again.
+;---------------------------------------------------------------------------
+Bool Function getUserPreference() Global
+	If isCompulsionInControl() && StorageUtil.HasIntValue(none, userPrefKey())
+		Return StorageUtil.GetIntValue(none, userPrefKey()) == 1
+	EndIf
+
+	GlobalVariable kBegON = getBegForSexGlobal()
+	Return kBegON && (kBegON.GetValueInt() == 1)
+EndFunction
+
+Function setUserPreference(Bool bEnabled) Global
+	If isCompulsionInControl()
+		StorageUtil.SetIntValue(none, userPrefKey(), bEnabled as Int)
+		Return
+	EndIf
+
+	setBegForSex(bEnabled)
+EndFunction
+
+; Call whenever the bimbo compulsions option changes
+Function onCompulsionsToggled(Bool bEnabled) Global
+	If bEnabled
+		takeControl()
+	Else
+		releaseControl()
+	EndIf
+EndFunction
+
+;---------------------------------------------------------------------------
+; Compulsion - unlock begging for a short window. Returns True if unlocked.
+;---------------------------------------------------------------------------
+Bool Function openWindow() Global
+	If !isCompulsionInControl() || !getBegForSexGlobal()
+		Return False
+	EndIf
+
+	StorageUtil.SetFloatValue(none, windowEndKey(), Utility.GetCurrentGameTime() + (windowHours() / 24.0))
+	setBegForSex(True)
+	Return True
+EndFunction
+
+Bool Function isWindowOpen() Global
+	Return Utility.GetCurrentGameTime() < StorageUtil.GetFloatValue(none, windowEndKey(), 0.0)
+EndFunction
+
+; Periodic sync (main update loop): closes expired windows and takes control
+; on saves where compulsions were enabled before this feature existed.
+Function refresh() Global
+	If !isCompulsionInControl()
+		Return
+	EndIf
+
+	If !StorageUtil.HasIntValue(none, userPrefKey())
+		takeControl()
+		Return
+	EndIf
+
+	If isWindowOpen()
+		Return
+	EndIf
+
+	StorageUtil.UnsetFloatValue(none, windowEndKey())
+	setBegForSex(False)
+EndFunction
+
+;---------------------------------------------------------------------------
+; Internals
+;---------------------------------------------------------------------------
+Function takeControl() Global
+	GlobalVariable kBegON = getBegForSexGlobal()
+	If !kBegON
+		Return
+	EndIf
+
+	If !StorageUtil.HasIntValue(none, userPrefKey())
+		StorageUtil.SetIntValue(none, userPrefKey(), kBegON.GetValueInt())
+	EndIf
+	StorageUtil.UnsetFloatValue(none, windowEndKey())
+	kBegON.SetValueInt(0)
+EndFunction
+
+Function releaseControl() Global
+	StorageUtil.UnsetFloatValue(none, windowEndKey())
+	If !StorageUtil.HasIntValue(none, userPrefKey())
+		Return
+	EndIf
+
+	setBegForSex(StorageUtil.GetIntValue(none, userPrefKey()) == 1)
+	StorageUtil.UnsetIntValue(none, userPrefKey())
+EndFunction
+
+Function setBegForSex(Bool bEnabled) Global
+	GlobalVariable kBegON = getBegForSexGlobal()
+	If kBegON && (kBegON.GetValueInt() != (bEnabled as Int))
+		kBegON.SetValueInt(bEnabled as Int)
+	EndIf
+EndFunction

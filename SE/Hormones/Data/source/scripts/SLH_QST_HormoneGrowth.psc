@@ -430,7 +430,10 @@ Function maintenanceVersionEvents()
 
 	; Set Succubus flag if needed for users already infected by curse
 	If (GV_isSuccubus.GetValue()==1) && (GV_isSuccubusFinal.GetValue()==0) && (_SLH_QST_Succubus.GetStage()>=50)
-		GV_isSuccubusFinal.SetValue(1)
+		setSuccubusFinal(TRUE)
+	else
+		; Sync actor flag for saves created before it existed
+		setSuccubusFinal(GV_isSuccubusFinal.GetValue() as Bool)
 	endif	
 
 	StorageUtil.SetFloatValue(PlayerActor, "_SLH_fManualWeightChange",  -1)
@@ -765,6 +768,9 @@ Event OnUpdate()
 	EndIf
 
 	_updatePlayerState()
+
+	SLH_fctSuccubusStamina.updateArousalPenalty(PlayerActor, fctUtil.slaUtil)
+	SLH_fctBimboBegForSex.refresh()
 	
 	; Modifiers for each part - on update in case they were modified in MCM
 	; fctBodyShape.refreshGlobalValues()
@@ -1111,7 +1117,7 @@ Event OnCastSuccubusCurseEvent(String _eventName, String _args, Float _argc = 1.
 	StorageUtil.SetIntValue(PlayerActor, "PSQ_SpellON", 1)
 	ModEvent.Send(ModEvent.Create("HoSLDD_GivePlayerPowers"))
 	_SLH_QST_Succubus.SetStage(50)
-	GV_isSuccubusFinal.SetValue(1)
+	setSuccubusFinal(TRUE)
 	setSuccubusState(PlayerActor, TRUE)
 
 
@@ -1134,7 +1140,7 @@ Event OnCureSuccubusCurseEvent(String _eventName, String _args, Float _argc = 1.
 		ModEvent.Send(ModEvent.Create("HoSLDD_TakeAwayPlayerPowers"))
 		; _SLH_QST_Succubus.SetStage(90)
 		PlayerActor.RemoveSpell(_SLH_SuccubusBody)
-		GV_isSuccubusFinal.SetValue(0) 
+		setSuccubusFinal(FALSE)
 		setSuccubusState(PlayerActor, FALSE)
 	Else
 		debugTrace(" Cure Succubus Curse event - Aborted. Succubus is locked." )	  
@@ -1291,7 +1297,7 @@ Event OnForceRemoveCurseEvent(String _eventName, String _args, Float _argc = 1.0
 		StorageUtil.SetIntValue(PlayerActor, "PSQ_SpellON", 0)
 		ModEvent.Send(ModEvent.Create("HoSLDD_TakeAwayPlayerPowers"))
 		; _SLH_QST_Succubus.SetStage(90)
-		GV_isSuccubusFinal.SetValue(0) 
+		setSuccubusFinal(FALSE)
 		setSuccubusState(PlayerActor, FALSE)
 	endif
 
@@ -1670,6 +1676,8 @@ Event OnSexLabEnd(String _eventName, String _args, Float _argc, Form _sender)
 			_SLH_SexBoost.Cast(PlayerActor,PlayerActor)
 		EndIf
 
+		SLH_fctSuccubusStamina.onSexEnd(PlayerActor, actors.Length - 1, fctUtil.slaUtil)
+
 		; Manage sex act count ==================================================
 		if animation.HasTag("Oral") || animation.HasTag("Bestiality") || animation.HasTag("Gangbang")
 	    	iOralCountToday   = iOralCountToday + 1
@@ -1861,7 +1869,7 @@ Event OnSexLabEnd(String _eventName, String _args, Float _argc, Form _sender)
 					StorageUtil.SetIntValue(PlayerActor, "_SLH_iSuccubusLevel",  5) 
 
 					if (GV_isSuccubusFinal.GetValue()==0)
-						GV_isSuccubusFinal.SetValue(1)
+						setSuccubusFinal(TRUE)
 						SendModEvent("SLHisSuccubus")
 						SendModEvent("SLHCastSuccubusCurse")
 					endIf
@@ -2068,6 +2076,8 @@ Function doOrgasm(String _args)
 		If (isBimbo)
 			fctHormones.modHormoneLevel(PlayerActor, "Bimbo", 0.5)
 		endIf
+
+		SLH_fctSuccubusStamina.onOrgasm(PlayerActor, fctUtil.slaUtil)
 
 		; Update arousal rate and exposure
 		fctUtil.manageSexLabAroused(PlayerActor)
@@ -2792,6 +2802,12 @@ function setHRTState(Actor kActor, Bool bHRTState)
 	Int iHRT = bHRTState as Int
 	GV_isHRT.SetValue(iHRT as Int)
 	StorageUtil.SetIntValue(kActor, "_SLH_iHRT", iHRT as Int)
+endFunction
+
+; Succubus final = curse can no longer be cured. Mirrored on the actor so other scripts (body shape) can read it.
+function setSuccubusFinal(Bool bSuccubusFinal)
+	GV_isSuccubusFinal.SetValue(bSuccubusFinal as Int)
+	StorageUtil.SetIntValue(PlayerActor, "_SLH_succubusTransformFinal", bSuccubusFinal as Int)
 endFunction
 
 function setSuccubusState(Actor kActor, Bool bSuccubusState)

@@ -99,7 +99,7 @@ function alterColorFromHormone(Actor kActor)
 	Float fPigmentationFactor = (StorageUtil.GetFloatValue(PlayerActor, "_SLH_fHormonePigmentation") / 100.0 ) 
 	Int iPigmentationLevel = (StorageUtil.GetFloatValue(PlayerActor, "_SLH_fHormoneSexDrive" ) * 255.0 / 200.0) as Int
 
-	Int iOrigSkinColor = StorageUtil.GetIntValue(PlayerActor, "_SLH_iDefaultSkinColor")
+	Int iOrigSkinColor = getDefaultSkinColor(PlayerActor)
 	Int iSkinColor = StorageUtil.GetIntValue(PlayerActor, "_SLH_iSkinColor")
 
 	Int iRedSkinColor = StorageUtil.GetIntValue(PlayerActor, "_SLH_iRedShiftColor")
@@ -185,7 +185,7 @@ function alterSkinToOrigin(Actor kActor = None, float fSwellFactor = 0.125)
 	Actor PlayerActor = Game.GetPlayer()
 	Int iPigmentationLevel = (StorageUtil.GetFloatValue(PlayerActor, "_SLH_fHormonePigmentation" ) * 255.0 / 100.0) as Int
 
-	Int iOrigSkinColor = StorageUtil.GetIntValue(PlayerActor, "_SLH_iDefaultSkinColor")
+	Int iOrigSkinColor = getDefaultSkinColor(PlayerActor)
 	Int iSkinColor = StorageUtil.GetIntValue(PlayerActor, "_SLH_iSkinColor")
 
 	If (StorageUtil.GetIntValue(none, "_SLH_iHormonesSleepInit")==0)
@@ -229,12 +229,38 @@ function initColorConstants(Actor kActor)
 
 endFunction
 
+Int function getDefaultSkinColor(Actor kActor = None)
+	; Returns a valid default skin color - 0 / -1 mean 'not set' and fall back to white (0xFFFFFF)
+	Actor PlayerActor = Game.GetPlayer()
+	Int iDefaultSkinColor = StorageUtil.GetIntValue(PlayerActor, "_SLH_iDefaultSkinColor")
+
+	if (iDefaultSkinColor <= 0)
+		iDefaultSkinColor = setRGB(255,255,255)
+		StorageUtil.SetIntValue(PlayerActor, "_SLH_iDefaultSkinColor", iDefaultSkinColor)
+	Endif
+
+	return iDefaultSkinColor
+endFunction
+
+function initSkinColorState(Actor kActor = None, Bool bOnlyIfUnset = false)
+	; Seeds the current skin color from the default skin color
+	; bOnlyIfUnset - keep an existing skin color (used when re-enabling skin color changes)
+	Actor PlayerActor = Game.GetPlayer()
+	Int iDefaultSkinColor = getDefaultSkinColor(PlayerActor)
+
+	if (bOnlyIfUnset) && (StorageUtil.GetIntValue(PlayerActor, "_SLH_iSkinColor") > 0)
+		return
+	Endif
+
+	StorageUtil.SetIntValue(PlayerActor, "_SLH_iSkinColor", iDefaultSkinColor)
+	debugTrace("  initSkinColorState: iSkinColor set to default: " + fctUtil.IntToHex(iDefaultSkinColor) )
+endFunction
+
 function initColorState(Actor kActor)
 	; Used to initialize Hormones from Player color values
 	; Player by default  - kActor ignored 
 	Actor PlayerActor = Game.GetPlayer()
 	ActorBase pLeveledActorBase = PlayerActor.GetLeveledActorBase()
-	int iDefaultSkinColor =  setRGB(255,255,255) 
 	Int iOrigSkinColor = Game.GetTintMaskColor(6,0)
 	Int iOrigCheeksColor = Game.GetTintMaskColor(9,0)
 	Int iOrigLipsColor = Game.GetTintMaskColor(1,0)
@@ -243,15 +269,7 @@ function initColorState(Actor kActor)
 	ColorForm color
 
 	if (StorageUtil.GetIntValue(PlayerActor, "_SLH_iUseColors") == 1)
-		; 
-		; StorageUtil.SetIntValue(PlayerActor, "_SLH_iDefaultSkinColor", getRGBfromRGBA(iOrigSkinColor) )
-		iDefaultSkinColor = StorageUtil.GetIntValue(PlayerActor, "_SLH_iDefaultSkinColor")
-		if (iDefaultSkinColor == 0)  
-			iDefaultSkinColor =  setRGB(255,255,255) 
-		Endif
-		
-		StorageUtil.SetIntValue(PlayerActor, "_SLH_iDefaultSkinColor", iDefaultSkinColor )
-		StorageUtil.SetIntValue(PlayerActor, "_SLH_iSkinColor", iDefaultSkinColor )
+		initSkinColorState(PlayerActor)
 
 		StorageUtil.SetIntValue(PlayerActor, "_SLH_iDefaultCheeksColor", getRGBfromRGBA(iOrigCheeksColor) )
 		StorageUtil.SetIntValue(PlayerActor, "_SLH_iDefaultLipsColor", getRGBfromRGBA(iOrigLipsColor) )

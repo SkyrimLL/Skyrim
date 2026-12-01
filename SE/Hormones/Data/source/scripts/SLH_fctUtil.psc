@@ -605,6 +605,7 @@ function bimboRandomThoughts(actor bimbo)
 	Int rollMessage 
 	Int rollFirstPerson 
 	String bimboMessage = ""
+	String sCompulsion = "" ; Compulsive action tied to the selected thought (BIMBO_COMPULSION_*)
 	Float fHormoneBimbo = StorageUtil.GetFloatValue(bimbo, "_SLH_fHormoneBimbo" ) 	
 	Float fHormoneMetabolism = StorageUtil.GetFloatValue(bimbo, "_SLH_fHormoneMetabolism" ) 
 
@@ -700,6 +701,7 @@ function bimboRandomThoughts(actor bimbo)
 				bimboMessage = "Gotta jiggle my tits, just like this!"
 			elseif (rollMessage >= 50)
 				bimboMessage = "Is running around like this wrecking my hair?"
+				sCompulsion = BIMBO_COMPULSION_SLOWDOWN
 			else 
 				bimboMessage = "Gosh, I'm horny..."
 			endIf
@@ -707,6 +709,7 @@ function bimboRandomThoughts(actor bimbo)
 		elseif	bimbo.IsInCombat() 
 			if (rollMessage >= 90)
 				bimboMessage = "Maybe I'll get fucked if I surrender."
+				sCompulsion = BIMBO_COMPULSION_SURRENDER
 			elseif (rollMessage >= 70)
 				bimboMessage = "I need to be fucked."
 			elseif (rollMessage >=30) 
@@ -729,10 +732,12 @@ function bimboRandomThoughts(actor bimbo)
 		elseif (StorageUtil.GetIntValue(bimbo, "_SD_iEnslaved") == 1) 
 			if (rollMessage >= 90)
 				bimboMessage = "Obedience is pleasure."
+				sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 80)
 				bimboMessage = "Obedience makes me free."
 			elseif (rollMessage >= 70)
 				bimboMessage = "Obedience is bliss."
+				sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 60)
 				bimboMessage = "Surrender."
 			elseif (rollMessage >= 50)
@@ -750,6 +755,7 @@ function bimboRandomThoughts(actor bimbo)
 				bimboMessage = "I'm just a sexy little toy!"
 			elseif (rollMessage >= 116)
 				bimboMessage = "I just wanna flirt with all the boys!"
+				sCompulsion = BIMBO_COMPULSION_BEGFORSEX
 			elseif (rollMessage >= 115)
 				bimboMessage = "Thinking is like, totally hard..."
 			elseif (rollMessage >= 114)
@@ -758,10 +764,13 @@ function bimboRandomThoughts(actor bimbo)
 				bimboMessage = "I'm such a little airhead!"
 			elseif (rollMessage >= 112)
 				bimboMessage = "I could go for some yummy cock..."
+				sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 111)
 				bimboMessage = "Good girls always put out!"
+				sCompulsion = BIMBO_COMPULSION_STRIP
 			elseif (rollMessage >= 110)
 				bimboMessage = "Good girls always swallow!"
+				sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 109)
 				bimboMessage = "Oh my gosh, this makeup is just TOO cute!"
 			elseif (rollMessage >= 108)
@@ -774,6 +783,7 @@ function bimboRandomThoughts(actor bimbo)
 				bimboMessage = "Should I do my hair?"
 			elseif (rollMessage >= 104)
 				bimboMessage = "Please, somebody say I'm a good girl..."
+				sCompulsion = BIMBO_COMPULSION_BEGFORSEX
 			elseif (rollMessage >= 103)
 				bimboMessage = "Would boys like me better if I giggled more?"
 			elseif (rollMessage >= 102)
@@ -782,50 +792,71 @@ function bimboRandomThoughts(actor bimbo)
 				bimboMessage = "I love being such a sexy little tramp!"
 			elseif (rollMessage >= 100)
                 bimboMessage = "Show off my body, turn off my brain."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 99)
                 bimboMessage = "I'm a Good Girl."                
             elseif (rollMessage >= 98)
                 bimboMessage = "*Giggle*  Like, whatever he wants."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 97)
                 bimboMessage = "I love being a Good Girl."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 96)
                 bimboMessage = "I should, like, go make a guy happy."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 95)
                 bimboMessage = "Who, like, wants to fuck me?"
+                sCompulsion = BIMBO_COMPULSION_BEGFORSEX
             elseif (rollMessage >= 94)
                 bimboMessage = "Suck more cock."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 93)
                 bimboMessage = "Lick more pussy."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 92)
                 bimboMessage = "Think less, suck more."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 91)
                 bimboMessage = "I love being on my knees."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 90)
                 bimboMessage = "Spreading my legs is what I'm good for."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 89)
                 bimboMessage = "I'm a fuck toy."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 88)
                 bimboMessage = "I'm a fuck doll."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 87)
                 bimboMessage = "I'm a slut."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 86)
                 bimboMessage = "I'm a mindless toy."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 85)
                 bimboMessage = "Good Girls want cock."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 84)
                 bimboMessage = "Good Girls want pussy."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 83)
                 bimboMessage = "Good Girls want sex."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 82)
                 bimboMessage = "I love my huge tits."
+				sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 81)
                 bimboMessage = "My ass is jiggling.  I hope someone's looking."
+				sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 80)
                 bimboMessage = "I totally love my tan"
+				sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 79)
                 bimboMessage = "I love the way my heels make my butt sway."
             elseif (rollMessage >= 78)
                 bimboMessage = "Good Girls have hot bodies like mine."
+				sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 77)
                 bimboMessage = "Blondes have more fun."
             elseif (rollMessage >= 76)
@@ -864,6 +895,7 @@ function bimboRandomThoughts(actor bimbo)
                 bimboMessage = "Dumber is better."
             elseif (rollMessage >= 59)
                 bimboMessage = "Thinking with my pussy."
+				sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 58)
                 bimboMessage = "Don't think."
             elseif (rollMessage >= 57)
@@ -900,44 +932,61 @@ function bimboRandomThoughts(actor bimbo)
                 bimboMessage = "Good Girls wear pink."
             elseif (rollMessage >= 41)
                 bimboMessage = "Spread my legs."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 40)
                 bimboMessage = "My pussy wants cock."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 39)
                 bimboMessage = "I want a cock up my ass."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 38)
                 bimboMessage = "Sexy is better."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 37)
                 bimboMessage = "I wanna suck a cock."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 36)
                 bimboMessage = "My pussy is free to use."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 35)
                 bimboMessage = "My mouth is for cocksucking."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 34)
                 bimboMessage = "I exist for pleasure."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 33)
                 bimboMessage = "I'm a slut."
             elseif (rollMessage >= 32)
                 bimboMessage = "Good Girls are sluts."
             elseif (rollMessage >= 31)
                 bimboMessage = "Show off my body."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 30)
                 bimboMessage = "Turn off my brain."
             elseif (rollMessage >= 29)
                 bimboMessage = "Why do I have all this heavy armor?"
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 28)
                 bimboMessage = "I need to be seen."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 27)
                 bimboMessage = "Show more skin."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 26)
                 bimboMessage = "I love being naked in public."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 25)
                 bimboMessage = "Wear lingere...or nothing."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 24)
                 bimboMessage = "Good Girls show off."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 23)
                 bimboMessage = "Wear less."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 22)
                 bimboMessage = "Skimpy clothes make my mind empty."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 21)
                 bimboMessage = "I need high heels."
             elseif (rollMessage >= 20)
@@ -958,6 +1007,7 @@ function bimboRandomThoughts(actor bimbo)
                 bimboMessage = "I love being a bimbo."
             elseif (rollMessage >= 12)
                 bimboMessage = "I can't resist a man's voice."
+                sCompulsion = BIMBO_COMPULSION_BEGFORSEX
             elseif (rollMessage >= 11)
                 bimboMessage = "Giggles make me horny."
             elseif (rollMessage >= 10)
@@ -982,24 +1032,31 @@ function bimboRandomThoughts(actor bimbo)
 				bimboMessage = "You love being a slut."
 			elseif (rollMessage >= 80)
 				bimboMessage = "Pleasure is all you care about."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 70)
 				bimboMessage = "You want them to fuck you harder."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 60)
 				bimboMessage = "You are always horny."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 50)
 				bimboMessage = "You need to think less and suck more."
-			elseif (rollMessage >= 50)
-				bimboMessage = "You desperately want to be a good girl."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 40)
+				bimboMessage = "You desperately want to be a good girl."
+                sCompulsion = BIMBO_COMPULSION_SEX
+			elseif (rollMessage >= 30)
 				bimboMessage = "You were made for sex."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			else 
 				bimboMessage = "Good girl.  You are a fuck puppet."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			endIf
 
 		elseif bimbo.IsOnMount() 
 			if (rollMessage >= 120)
 				bimboMessage = "You love watching your tits bounce."
-			elseif (rollMessage >= 10)
+			elseif (rollMessage >= 110)
 				bimboMessage = "Riding is making you horny."
 			elseif (rollMessage >= 100)
 				bimboMessage = "The heat between your legs is becoming unbearable..."
@@ -1028,12 +1085,14 @@ function bimboRandomThoughts(actor bimbo)
 				bimboMessage = "Remember to jiggle your tits just like this."
 			elseif (rollMessage >= 80)
 				bimboMessage = "Running will ruin your hairdo. You don't want that, do you?"
+				sCompulsion = BIMBO_COMPULSION_SLOWDOWN
 			elseif (rollMessage >= 50)
 				bimboMessage = "You're just always so horny..."
 			elseif (rollMessage >= 40)
 				bimboMessage = "Jiggle your tits, just like this."
 			elseif (rollMessage >= 20)
 				bimboMessage = "Running is ruining your hair.  You should stop."
+				sCompulsion = BIMBO_COMPULSION_SLOWDOWN
 			else 
 				bimboMessage = "You're so horny."
 			endIf
@@ -1041,16 +1100,22 @@ function bimboRandomThoughts(actor bimbo)
 		elseif	bimbo.IsInCombat() 
 			if (rollMessage >= 120)
 				bimboMessage = "You want to give up and hope that they will fuck you."
+				sCompulsion = BIMBO_COMPULSION_SURRENDER
 			elseif (rollMessage >= 100)
 				bimboMessage = "You would rather be their submissive toy."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 80) 
 				bimboMessage = "You would rather let them have their way with you."
+				sCompulsion = BIMBO_COMPULSION_SURRENDER
 			elseif (rollMessage >= 60) 
 				bimboMessage = "Maybe you will get fucked if you surrender."
+				sCompulsion = BIMBO_COMPULSION_SURRENDER
 			elseif (rollMessage >= 40)
 				bimboMessage = "You need to be fucked."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 20) 
 				bimboMessage = "You need a good pounding."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			else 
 				bimboMessage = "*Giggle*"
 			endIf
@@ -1060,14 +1125,17 @@ function bimboRandomThoughts(actor bimbo)
 				bimboMessage = "You would rather use both hands to cup your massive tits."
 			elseif (rollMessage >= 100)
 				bimboMessage = "You would rather be stroking a man's cock."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 80) 
-				bimboMessage = "YOh my gods... do Reguards have curved cocks too?"
+				bimboMessage = "Oh my gods... do Reguards have curved cocks too?"
 			elseif (rollMessage >= 60) 
 				bimboMessage = "You would rather hold a dildo."
 			elseif (rollMessage >= 40)
 				bimboMessage = "You would rather hold a cock."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 20) 
 				bimboMessage = "You would rather fuck someone."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			else
 				bimboMessage = "*Giggle*"
 			endIf
@@ -1075,10 +1143,12 @@ function bimboRandomThoughts(actor bimbo)
 		elseif (StorageUtil.GetIntValue(bimbo, "_SD_iEnslaved") == 1) 
 			if (rollMessage >= 90)
 				bimboMessage = "Obedience is pleasure."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 80)
 				bimboMessage = "Obedience makes you free."
 			elseif (rollMessage >= 70)
 				bimboMessage = "Obedience is bliss."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 60)
 				bimboMessage = "Surrender."
 			elseif (rollMessage >= 50)
@@ -1096,14 +1166,19 @@ function bimboRandomThoughts(actor bimbo)
 				bimboMessage = "Thoughts are just noise"
 			elseif (rollMessage >= 134)
 				bimboMessage = "Suck cock"
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 133)
 				bimboMessage = "You are a mindless toy"
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 132)
 				bimboMessage = "You are a cocksucker"
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 131)
 				bimboMessage = "Good girls need cock"
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 130)
 				bimboMessage = "Good girls suck"
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 129)
 				bimboMessage = "You need to check your make up."
 			elseif (rollMessage >= 128)
@@ -1124,6 +1199,7 @@ function bimboRandomThoughts(actor bimbo)
 				bimboMessage = "Sexy is better"
 			elseif (rollMessage >= 120)
                 bimboMessage = "Show off your body, turn off your brain."
+                sCompulsion = BIMBO_COMPULSION_STRIP
 			elseif (rollMessage >= 119)
 				bimboMessage = "You don't want to think, because you're just a girl."		
 			elseif (rollMessage >= 118)
@@ -1138,6 +1214,7 @@ function bimboRandomThoughts(actor bimbo)
 				bimboMessage = "You are nothing but an airhead."
 			elseif (rollMessage >= 113)
 				bimboMessage = "You want nothing more than to suck someone's cock."
+				sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 112)
 				bimboMessage = "You are just a walking, talking sex toy."
 			elseif (rollMessage >= 111)
@@ -1146,8 +1223,10 @@ function bimboRandomThoughts(actor bimbo)
 				bimboMessage = "You always want your makeup to be perfect."
 			elseif (rollMessage >= 109)
 				bimboMessage = "Giggling makes you horny."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 108)
 				bimboMessage = "You want to be somebody's submissive toy."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 107)
 				bimboMessage = "Thinking is for boys."
 			elseif (rollMessage >= 106)
@@ -1156,10 +1235,12 @@ function bimboRandomThoughts(actor bimbo)
 				bimboMessage = "You want to be a good girl."
 			elseif (rollMessage >= 104)
 				bimboMessage = "You want to flirt with every man you see."
+				sCompulsion = BIMBO_COMPULSION_BEGFORSEX
 			elseif (rollMessage >= 103)
 				bimboMessage = "Remember: boys don't like girls who are too smart."
 			elseif (rollMessage >= 102)
 				bimboMessage = "You want to be sexy for all the boys."
+				sCompulsion = BIMBO_COMPULSION_BEGFORSEX
             elseif (rollMessage >= 101)
                 bimboMessage = "You are a Good Girl."                
             elseif (rollMessage >= 100)
@@ -1170,40 +1251,58 @@ function bimboRandomThoughts(actor bimbo)
                 bimboMessage = "Just giggle and nod."
             elseif (rollMessage >= 97)
                 bimboMessage = "Stop adventuring, start fucking."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 96)
                 bimboMessage = "Suck more cock."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 95)
                 bimboMessage = "Lick more pussy."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 94)
                 bimboMessage = "Think less, suck more."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 93)
                 bimboMessage = "You like being on your knees."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 92)
                 bimboMessage = "Spreading your legs is what you're good for."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 91)
                 bimboMessage = "You are a fuck toy."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 90)
                 bimboMessage = "You are a fuck doll."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 89)
                 bimboMessage = "You are a slut."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 88)
                 bimboMessage = "You are a mindless toy."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 87)
                 bimboMessage = "Good Girls want cock."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 86)
                 bimboMessage = "Good Girls want pussy."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 85)
                 bimboMessage = "Good Girls want sex."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 84)
                 bimboMessage = "You need bigger tits."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 83)
                 bimboMessage = "Your ass should jiggle when you walk."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 82)
                 bimboMessage = "You love your tan"
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 81)
                 bimboMessage = "You love the way your heels make your butt sway."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 80)
                 bimboMessage = "Good Girls have hot bodies like yours."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 79)
                 bimboMessage = "Blondes have more fun."
             elseif (rollMessage >= 78)
@@ -1242,6 +1341,7 @@ function bimboRandomThoughts(actor bimbo)
                 bimboMessage = "Dumber is better."
             elseif (rollMessage >= 61)
                 bimboMessage = "Think with your pussy."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 60)
                 bimboMessage = "Don't think."
             elseif (rollMessage >= 59)
@@ -1260,6 +1360,7 @@ function bimboRandomThoughts(actor bimbo)
                 bimboMessage = "Men like dumb girls."
             elseif (rollMessage >= 52)
                 bimboMessage = "Go fuck your mind away."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 51)
                 bimboMessage = "Think Pink."
             elseif (rollMessage >= 50)
@@ -1278,44 +1379,58 @@ function bimboRandomThoughts(actor bimbo)
                 bimboMessage = "Good Girls wear pink."
             elseif (rollMessage >= 43)
                 bimboMessage = "Spread your legs."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 42)
                 bimboMessage = "Your pussy wants cock."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 41)
                 bimboMessage = "You want a cock up your ass."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 40)
                 bimboMessage = "Sexy is better."
             elseif (rollMessage >= 39)
                 bimboMessage = "You should be sucking a cock."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 38)
                 bimboMessage = "Your pussy is free to use."
             elseif (rollMessage >= 37)
                 bimboMessage = "Your mouth is for cocksucking."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 36)
                 bimboMessage = "You exist for pleasure."
+                sCompulsion = BIMBO_COMPULSION_SEX
             elseif (rollMessage >= 35)
                 bimboMessage = "You're a slut."
             elseif (rollMessage >= 34)
                 bimboMessage = "Good Girls are sluts."
             elseif (rollMessage >= 33)
                 bimboMessage = "Show off your body."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 32)
                 bimboMessage = "Turn off your brain."
             elseif (rollMessage >= 31)
                 bimboMessage = "Get rid of your armor."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 30)
                 bimboMessage = "You need to be seen."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 29)
                 bimboMessage = "Show more skin."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 28)
                 bimboMessage = "You love being naked in public."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 27)
                 bimboMessage = "Wear lingerie...or nothing."
             elseif (rollMessage >= 26)
                 bimboMessage = "Good Girls show off."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 25)
                 bimboMessage = "Wear less."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 24)
                 bimboMessage = "Skimpy clothes are best."
+                sCompulsion = BIMBO_COMPULSION_STRIP
             elseif (rollMessage >= 23)
                 bimboMessage = "You need high heels."
             elseif (rollMessage >= 22)
@@ -1334,6 +1449,7 @@ function bimboRandomThoughts(actor bimbo)
                 bimboMessage = "You're not smart enough to decide."
             elseif (rollMessage >= 15)
                 bimboMessage = "You can't resist a man's voice."
+                sCompulsion = BIMBO_COMPULSION_BEGFORSEX
             elseif (rollMessage >= 14)
                 bimboMessage = "Giggles make you horny."
             elseif (rollMessage >= 13)
@@ -1346,20 +1462,27 @@ function bimboRandomThoughts(actor bimbo)
                 bimboMessage = "Giggle your mind away."
             elseif (rollMessage >= 9)                
 				bimboMessage = "It's fun to be a slut"
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 8)
 				bimboMessage = "Pleasure is all that matters"
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 7)
 				bimboMessage = "Get your brain fucked out now"
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 6)
 				bimboMessage = "Keep yourself wet"
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 5)
 				bimboMessage = "Think less. Suck more."
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 4)
 				bimboMessage = "Good girls fuck!"
+                sCompulsion = BIMBO_COMPULSION_SEX
 			elseif (rollMessage >= 3)				
 				bimboMessage = "Pink is for girls, brains are for boys."		
 			elseif (rollMessage >= 2)
 				bimboMessage = "You are a fuck doll"
+                sCompulsion = BIMBO_COMPULSION_SEX
 			else
 				bimboMessage = "*Giggle*"
 			endIf
@@ -1367,8 +1490,284 @@ function bimboRandomThoughts(actor bimbo)
 	endIf
 
 	Debug.Notification(bimboMessage) ;temp messages
+
+	If sCompulsion != ""
+		tryBimboCompulsion(bimbo, sCompulsion)
+	EndIf
 endfunction
 
+
+;===========================================================================
+; ------- Bimbo compulsions
+; Selected bimbo thoughts carry a compulsive action that is triggered when the
+; thought appears (see sCompulsion in bimboRandomThoughts):
+; - BIMBO_COMPULSION_STRIP      go topless
+; - BIMBO_COMPULSION_SEX        beg the nearest valid NPC for sex
+; - BIMBO_COMPULSION_SURRENDER  sheathe weapon and surrender to the aggressor (combat)
+; - BIMBO_COMPULSION_SLOWDOWN   short movement debuff (running)
+; - BIMBO_COMPULSION_BEGFORSEX  unlock the 'Beg for sex' dialogues for a while
+;                               (see SLH_fctBimboBegForSex)
+;
+; tryBimboCompulsion only applies safeguards (config, busy state, anti-spam).
+;
+; Config (StorageUtil on none):
+;   _SLH_iBimboCompulsionON   Int   (default 0)
+;
+; Mod event sent on surrender (sender = bimbo): SLHBimboSurrender
+;===========================================================================
+
+String Property BIMBO_COMPULSION_STRIP = "Strip" AutoReadOnly Hidden
+String Property BIMBO_COMPULSION_SEX = "BegForSex" AutoReadOnly Hidden
+String Property BIMBO_COMPULSION_SURRENDER = "Surrender" AutoReadOnly Hidden
+String Property BIMBO_COMPULSION_SLOWDOWN = "StopRunning" AutoReadOnly Hidden
+String Property BIMBO_COMPULSION_BEGFORSEX = "BegForSexDialogue" AutoReadOnly Hidden
+
+Float Property BIMBO_COMPULSION_MIN_HORMONE = 50.0 AutoReadOnly Hidden
+Float Property BIMBO_COMPULSION_COOLDOWN_HOURS = 1.0 AutoReadOnly Hidden
+Float Property BIMBO_COMPULSION_PARTNER_RADIUS = 1000.0 AutoReadOnly Hidden
+Float Property BIMBO_COMPULSION_AGGRESSOR_RADIUS = 2000.0 AutoReadOnly Hidden
+Float Property BIMBO_COMPULSION_SLOWDOWN_SPEED = 50.0 AutoReadOnly Hidden
+Float Property BIMBO_COMPULSION_SLOWDOWN_SECONDS = 6.0 AutoReadOnly Hidden
+
+Bool bBimboCompulsionActive = False
+
+String Function bimboCompulsionConfigKey() Global
+	Return "_SLH_iBimboCompulsionON"
+EndFunction
+
+Bool Function isBimboCompulsionEnabled() Global
+	Return StorageUtil.GetIntValue(none, bimboCompulsionConfigKey(), 0) == 1
+EndFunction
+
+; Safeguards around the compulsion attached to a bimbo thought
+function tryBimboCompulsion(Actor bimbo, String sCompulsion)
+	If !bimbo || (sCompulsion == "")
+		Return
+	EndIf
+
+	; Safety net in case a previous slowdown was interrupted (save/load, crash)
+	If !bBimboCompulsionActive
+		restoreBimboCompulsionSlowdown(bimbo)
+	EndIf
+
+	If !isBimboCompulsionEnabled() || (StorageUtil.GetIntValue(bimbo, "_SLH_iBimbo") != 1)
+		Return
+	EndIf
+
+	If StorageUtil.GetFloatValue(bimbo, "_SLH_fHormoneBimbo") < BIMBO_COMPULSION_MIN_HORMONE
+		Return
+	EndIf
+
+	If isBimboBusy(bimbo)
+		debugTrace(" Bimbo compulsion aborted (busy): " + sCompulsion)
+		Return
+	EndIf
+
+	; Anti-spam: one compulsion at a time, then a cooldown
+	Float fNow = Utility.GetCurrentGameTime()
+	Float fLast = StorageUtil.GetFloatValue(bimbo, "_SLH_fBimboCompulsionLast", -1.0)
+	If bBimboCompulsionActive || ((fLast >= 0.0) && (((fNow - fLast) * 24.0) < BIMBO_COMPULSION_COOLDOWN_HOURS))
+		debugTrace(" Bimbo compulsion aborted (cooldown): " + sCompulsion)
+		Return
+	EndIf
+
+	bBimboCompulsionActive = True
+	If bimboCompulsion(bimbo, sCompulsion)
+		StorageUtil.SetFloatValue(bimbo, "_SLH_fBimboCompulsionLast", fNow)
+	EndIf
+	bBimboCompulsionActive = False
+endFunction
+
+; Riding, in a SexLab scene, in furniture/animation, scripted scene, or player controls locked
+Bool function isBimboBusy(Actor bimbo)
+	If bimbo.IsDead() || bimbo.IsOnMount() || bimbo.IsBleedingOut() || bimbo.IsInKillMove()
+		Return True
+	EndIf
+
+	If SexLab.IsActorActive(bimbo) || (SexLab.ValidateActor(bimbo) <= 0)
+		Return True
+	EndIf
+
+	If (bimbo.GetSitState() != 0) || (bimbo.GetCurrentScene() != None) || Utility.IsInMenuMode()
+		Return True
+	EndIf
+
+	If (bimbo == Game.GetPlayer()) && !Game.IsMovementControlsEnabled()
+		Return True
+	EndIf
+
+	Return False
+endFunction
+
+; Performs the compulsion attached to a thought. Returns True if an action was performed.
+Bool function bimboCompulsion(Actor bimbo, String sCompulsion)
+	If sCompulsion == BIMBO_COMPULSION_STRIP
+		Return bimboCompulsionStrip(bimbo)
+	ElseIf sCompulsion == BIMBO_COMPULSION_SEX
+		Return bimboCompulsionBegForSex(bimbo)
+	ElseIf sCompulsion == BIMBO_COMPULSION_SURRENDER
+		Return bimboCompulsionSurrender(bimbo)
+	ElseIf sCompulsion == BIMBO_COMPULSION_SLOWDOWN
+		Return bimboCompulsionStopRunning(bimbo)
+	ElseIf sCompulsion == BIMBO_COMPULSION_BEGFORSEX
+		Return bimboCompulsionUnlockBegForSex(bimbo)
+	EndIf
+
+	debugTrace(" Unknown bimbo compulsion: " + sCompulsion)
+	Return False
+endFunction
+
+; Go topless - remove body armor (slot 32) and chest undergarment (slot 56)
+Bool function bimboCompulsionStrip(Actor bimbo)
+	If bimbo.IsInCombat()
+		Return False
+	EndIf
+
+	Bool bStripped = False
+
+	If unequipBimboSlot(bimbo, 0x00000004)
+		bStripped = True
+	EndIf
+	If unequipBimboSlot(bimbo, 0x04000000)
+		bStripped = True
+	EndIf
+
+	If bStripped
+		SLH_fctBimboMindFog.showThought(bimbo, "Ugh, this is, like, way too much clothing! Tits out! *giggle*", "An irresistible urge makes you pull off your top and show off your body.")
+		debugTrace(" Bimbo compulsion: strip")
+	EndIf
+
+	Return bStripped
+endFunction
+
+; Beg the nearest valid NPC for sex
+Bool function bimboCompulsionBegForSex(Actor bimbo)
+	If bimbo.IsInCombat()
+		Return False
+	EndIf
+
+	Actor kPartner = SexLab.FindAvailableActor(bimbo as ObjectReference, BIMBO_COMPULSION_PARTNER_RADIUS, -1, bimbo)
+
+	If !kPartner || kPartner.IsDead() || kPartner.IsHostileToActor(bimbo) || (SexLab.ValidateActor(kPartner) <= 0)
+		Return False
+	EndIf
+
+	SLH_fctBimboMindFog.showThought(bimbo, "I, like, totally need a cock right now... pretty please?", "You can't help yourself and beg " + kPartner.GetLeveledActorBase().GetName() + " for sex.")
+	debugTrace(" Bimbo compulsion: beg for sex - partner: " + kPartner)
+
+	Return SexLab.QuickStart(bimbo, kPartner) != None
+endFunction
+
+; Unlock the 'Beg for sex' dialogues for a while (dialogues are player only)
+Bool function bimboCompulsionUnlockBegForSex(Actor bimbo)
+	If (bimbo != Game.GetPlayer()) || !SLH_fctBimboBegForSex.openWindow()
+		Return False
+	EndIf
+
+	SLH_fctBimboMindFog.showThought(bimbo, "I, like, totally have to ask the next cutie I talk to for a good fucking... *giggle*", "An irresistible urge makes you want to beg the next person you talk to for sex.")
+	debugTrace(" Bimbo compulsion: beg for sex dialogues unlocked")
+	Return True
+endFunction
+
+; Sheathe weapon and surrender to the aggressor
+Bool function bimboCompulsionSurrender(Actor bimbo)
+	If !bimbo.IsInCombat()
+		Return False
+	EndIf
+
+	If bimbo.IsWeaponDrawn()
+		bimbo.SheatheWeapon()
+	EndIf
+
+	SLH_fctBimboMindFog.showThought(bimbo, "Fighting is, like, so not sexy... maybe they'll fuck me if I give up?", "Your will to fight melts away. You lower your weapon and surrender.")
+
+	Actor kAggressor = findBimboAggressor(bimbo)
+	debugTrace(" Bimbo compulsion: surrender - aggressor: " + kAggressor)
+
+	; Sanguine Debauchery+ surrender hook (sender = new master)
+	If kAggressor
+		kAggressor.SendModEvent("PCSubSurrender")
+	EndIf
+
+	bimbo.SendModEvent("SLHBimboSurrender")
+	Return True
+endFunction
+
+; Short movement debuff
+Bool function bimboCompulsionStopRunning(Actor bimbo)
+	If !(bimbo.IsRunning() || bimbo.IsSprinting())
+		Return False
+	EndIf
+
+	restoreBimboCompulsionSlowdown(bimbo)
+
+	StorageUtil.SetFloatValue(bimbo, "_SLH_fBimboCompulsionSlowdown", BIMBO_COMPULSION_SLOWDOWN_SPEED)
+	bimbo.ModActorValue("SpeedMult", -BIMBO_COMPULSION_SLOWDOWN_SPEED)
+	refreshMovementSpeed(bimbo)
+
+	SLH_fctBimboMindFog.showThought(bimbo, "Running is, like, totally ruining my hair! Slow down...", "Running will ruin your hairdo. You can't help but slow down.")
+	debugTrace(" Bimbo compulsion: stop running")
+
+	Utility.Wait(BIMBO_COMPULSION_SLOWDOWN_SECONDS)
+	restoreBimboCompulsionSlowdown(bimbo)
+	Return True
+endFunction
+
+function restoreBimboCompulsionSlowdown(Actor bimbo)
+	Float fSlowdown = StorageUtil.GetFloatValue(bimbo, "_SLH_fBimboCompulsionSlowdown")
+	If fSlowdown == 0.0
+		Return
+	EndIf
+
+	bimbo.ModActorValue("SpeedMult", fSlowdown)
+	StorageUtil.UnsetFloatValue(bimbo, "_SLH_fBimboCompulsionSlowdown")
+	refreshMovementSpeed(bimbo)
+endFunction
+
+; SpeedMult changes only apply after a carry weight update
+function refreshMovementSpeed(Actor kActor)
+	kActor.ModActorValue("CarryWeight", 0.1)
+	kActor.ModActorValue("CarryWeight", -0.1)
+endFunction
+
+Bool function unequipBimboSlot(Actor bimbo, Int iSlotMask)
+	Armor kItem = bimbo.GetWornForm(iSlotMask) as Armor
+	If !kItem || !canBimboStripItem(kItem)
+		Return False
+	EndIf
+
+	bimbo.UnequipItem(kItem, False, True)
+	Return True
+endFunction
+
+; Never strip items flagged as non-strippable or locked devices
+Bool function canBimboStripItem(Armor kItem)
+	Return !formHasKeywordNamed(kItem, "SexLabNoStrip") && !formHasKeywordNamed(kItem, "zad_Lockable") && !formHasKeywordNamed(kItem, "zad_QuestItem")
+endFunction
+
+Bool function formHasKeywordNamed(Form kForm, String sKeyword)
+	Keyword kKeyword = Keyword.GetKeyword(sKeyword)
+	Return kKeyword && kForm.HasKeyword(kKeyword)
+endFunction
+
+; GetCombatTarget() is unreliable for the player, so fall back to nearby actors targeting the bimbo
+Actor function findBimboAggressor(Actor bimbo)
+	Actor kAggressor = bimbo.GetCombatTarget()
+	If kAggressor && !kAggressor.IsDead()
+		Return kAggressor
+	EndIf
+
+	Int i = 0
+	While i < 10
+		kAggressor = Game.FindRandomActorFromRef(bimbo, BIMBO_COMPULSION_AGGRESSOR_RADIUS)
+		If kAggressor && (kAggressor != bimbo) && !kAggressor.IsDead() && (kAggressor.GetCombatTarget() == bimbo)
+			Return kAggressor
+		EndIf
+		i += 1
+	EndWhile
+
+	Return None
+endFunction
 
 
 ; -------
