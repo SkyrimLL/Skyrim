@@ -1,7 +1,7 @@
 Scriptname SLH_fctBimboMindFog Hidden
 
 ;===========================================================================
-; Bimbo curse - Mind fog (pink brain fog)
+; Bimbo Glow - Mind fog (pink brain fog)
 ; - Gradually drains every skill except Speechcraft, every game hour
 ; - Higher bimbo intensity = faster drain
 ; - Sex clears the fog and restores skills to their unmodified levels
@@ -66,7 +66,7 @@ EndFunction
 ;===========================================================================
 ; Hourly tick. Safe to call frequently: it only acts once a full game hour
 ; has elapsed since the previous tick (and catches up after sleep/wait).
-; fBimboIntensity: 0.0 (start of the curse) to 1.0 (fully transformed)
+; fBimboIntensity: 0.0 (start of the Bimbo Glow) to 1.0 (fully transformed)
 ;===========================================================================
 Function updateFog(Actor kActor, Float fBimboIntensity) Global
 	If !kActor
@@ -151,7 +151,7 @@ Function postponeFog(Actor kActor) Global
 	showThought(kActor, "Mmm... that glow will keep my head nice and clear all day.", "The afterglow of your orgasm keeps the pink fog at bay until tomorrow.")
 EndFunction
 
-; Curse removed: restore skills and forget all fog state
+; Bimbo Glow removed: restore skills and forget all fog state
 Function resetFog(Actor kActor) Global
 	If !kActor
 		Return

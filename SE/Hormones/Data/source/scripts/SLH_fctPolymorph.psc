@@ -108,7 +108,7 @@ Bool function bimboTransformEffectON(actor kActor)
 
     ; Abort if no gender/bimbo option checked in MCM
     If allowBimbo == 0
-        debugTrace(" Bimbo Transform Aborted - Bimbo curse is OFF")
+        debugTrace(" Bimbo Transform Aborted - Bimbo Glow is OFF")
         Return False
     Endif
     If allowHRT == 0 && isActorMale
@@ -337,9 +337,9 @@ Bool function bimboTransformEffectON(actor kActor)
 
     If StorageUtil.GetIntValue(none, "_SLH_debugTraceON") == 1
         Debug.Trace("[SLH_fctPolymorph] Bimbo ON")
-        Debug.Trace("[SLH_fctPolymorph] Bimbo Curse Start - IsBimbo: " + GV_isBimbo.GetValue() as Bool)
-        Debug.Trace("[SLH_fctPolymorph] Bimbo Curse Start - IsHRT: " + GV_isHRT.GetValue() as Bool)
-        Debug.Trace("[SLH_fctPolymorph] Bimbo Curse Start - IsTG: " + GV_isTG.GetValue() as Bool)
+        Debug.Trace("[SLH_fctPolymorph] Bimbo Glow Start - IsBimbo: " + GV_isBimbo.GetValue() as Bool)
+        Debug.Trace("[SLH_fctPolymorph] Bimbo Glow Start - IsHRT: " + GV_isHRT.GetValue() as Bool)
+        Debug.Trace("[SLH_fctPolymorph] Bimbo Glow Start - IsTG: " + GV_isTG.GetValue() as Bool)
     EndIf
 
     Return True
@@ -353,9 +353,9 @@ function bimboTransformEffectOFF(actor kActor)
     GV_allowBimbo.SetValue(allowBimbo as Int)
 
     If StorageUtil.GetIntValue(none, "_SLH_debugTraceON") == 1
-        Debug.Trace("[SLH_fctPolymorph] Bimbo Curse Shutdown - IsBimbo: " + isBimbo)
-        Debug.Trace("[SLH_fctPolymorph] Bimbo Curse Shutdown - IsHRT: " + GV_isHRT.GetValue() as Bool)
-        Debug.Trace("[SLH_fctPolymorph] Bimbo Curse Shutdown - IsTG: " + GV_isTG.GetValue() as Bool)
+        Debug.Trace("[SLH_fctPolymorph] Bimbo Glow Shutdown - IsBimbo: " + isBimbo)
+        Debug.Trace("[SLH_fctPolymorph] Bimbo Glow Shutdown - IsHRT: " + GV_isHRT.GetValue() as Bool)
+        Debug.Trace("[SLH_fctPolymorph] Bimbo Glow Shutdown - IsTG: " + GV_isTG.GetValue() as Bool)
     EndIf
 
     If allowBimbo && isBimbo
@@ -397,7 +397,7 @@ function bimboTransformEffectOFF(actor kActor)
             debugTrace(" Original race - " + ActorOriginalRace)
             If ActorOriginalRace == None
                 ; In case of upgrade while in Bimbo mode
-                Debug.MessageBox("[Transformation cannot continue. Try going back to an earlier version of Hormones and update after being cured from the Bimbo curse.]")
+                Debug.MessageBox("[Transformation cannot continue. Try going back to an earlier version of Hormones and update after being freed from the Bimbo Glow.]")
                 Return
             Endif
 
@@ -507,7 +507,7 @@ Bool function HRTEffectON(actor kActor)
     debugTrace(" HRT Start - IsHRT: " + GV_isHRT.GetValue() as Int)
 
     If (GV_allowHRT.GetValue()==0) 
-        debugTrace(" Sex Change Transform Aborted - HRT curse is OFF")
+        debugTrace(" Sex Change Transform Aborted - Gender Shift is OFF")
         Return False
     Endif
 
@@ -596,7 +596,7 @@ Bool function TGEffectON(actor kActor)
     GV_allowBimbo.SetValue( StorageUtil.GetIntValue(kActor, "_SLH_allowBimbo") as Int)
 
     If (GV_allowTG.GetValue()==0)
-        debugTrace(" Transgender Transform Aborted - Transgender curse is OFF")
+        debugTrace(" Transgender Transform Aborted - Transgender State is OFF")
         Return False
     Endif
 

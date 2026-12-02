@@ -428,7 +428,7 @@ Function maintenanceVersionEvents()
 		PlayerActor.RemoveSpell( _SLH_Undress )
 	EndIf
 
-	; Set Succubus flag if needed for users already infected by curse
+	; Set Succubus flag if needed for users already affected by Succubus Corruption
 	If (GV_isSuccubus.GetValue()==1) && (GV_isSuccubusFinal.GetValue()==0) && (_SLH_QST_Succubus.GetStage()>=50)
 		setSuccubusFinal(TRUE)
 	else
@@ -999,7 +999,7 @@ Event OnUpdate()
 			NextAllowed = 0.0 ;  GameDaysPassed.GetValue() + DaysUntilNextAllowed
 
 		else
-			; Moved random thoughts in main update loop to be enabled outside of bimbo curse
+			; Moved random thoughts in main update loop to be enabled outside of Bimbo Glow
 
 			If (StorageUtil.GetIntValue(PlayerActor, "_SLH_iAllowBimboThoughts") == 1) 
 				fctUtil.tryRandomBimboThoughts("")
@@ -1089,12 +1089,12 @@ Event OnCastSuccubusCurseEvent(String _eventName, String _args, Float _argc = 1.
  	if (kActor == None)
  		kActor = Game.GetPlayer()
  	EndIf
-	debugTrace(" Cast succubus curse event" )	  
+	debugTrace(" Cast Succubus Corruption event" )	  
 	
 	If ( StorageUtil.GetIntValue(PlayerActor, "_SLH_iDaedricInfluence") <5) 
 		; Most likely event was sent at a player start or from mod trying to make player a succubus
-		; Fallback in case curse is called from CCAS
-		; debug.notification("[SLH] Succubus curse event on player start" )	  
+		; Fallback in case corruption is called from CCAS
+		; debug.notification("[SLH] Succubus Corruption event on player start" )	  
 		StorageUtil.SetIntValue(none, "_SLH_iHormonesSleepInit", 1)
 		StorageUtil.SetIntValue(PlayerActor, "_SLH_iDaedricInfluence", 50)
 		; New succubus starts in starvation mode
@@ -1129,7 +1129,7 @@ Event OnCureSuccubusCurseEvent(String _eventName, String _args, Float _argc = 1.
  	if (kActor == None)
  		kActor = Game.GetPlayer()
  	EndIf
-	debugTrace(" Cure succubus curse event" )	  
+	debugTrace(" Cure Succubus Corruption event" )	  
 	
 
  	if (GV_isSuccubusFinal.GetValue()==0)
@@ -1143,7 +1143,7 @@ Event OnCureSuccubusCurseEvent(String _eventName, String _args, Float _argc = 1.
 		setSuccubusFinal(FALSE)
 		setSuccubusState(PlayerActor, FALSE)
 	Else
-		debugTrace(" Cure Succubus Curse event - Aborted. Succubus is locked." )	  
+		debugTrace(" Cure Succubus Corruption event - Aborted. Succubus is locked." )	  
 	Endif
 endEvent
 
@@ -1156,7 +1156,7 @@ Event OnCastBimboCurseEvent(String _eventName, String _args, Float _argc = 1.0, 
  	EndIf
 	fctUtil.checkGender(kActor) 
 	Bool fromMale = fctUtil.isMale(kActor)
-	debugTrace(" Cast Bimbo Curse event" )	  
+	debugTrace(" Cast Bimbo Glow event" )	  
 	; PolymorphBimbo.Cast(PlayerActor,PlayerActor)
 	isBimbo = fctPolymorph.bimboTransformEffectON(kActor)
 
@@ -1180,7 +1180,7 @@ Event OnCureBimboCurseEvent(String _eventName, String _args, Float _argc = 1.0, 
 	fctUtil.checkGender(kActor) 
 	Bool fromMale = fctUtil.isMale(kActor)
  	if (GV_isBimboFinal.GetValue()==0)
-		debugTrace(" Cure Bimbo Curse event" )	  
+		debugTrace(" Cure Bimbo Glow event" )	  
 
 	    GV_isBimboFinal.SetValue(0)
 		fctPolymorph.bimboTransformEffectOFF(kActor)
@@ -1188,7 +1188,7 @@ Event OnCureBimboCurseEvent(String _eventName, String _args, Float _argc = 1.0, 
 			Game.ShowRaceMenu()
 		endif
 	Else
-		debugTrace(" Cure Bimbo Curse event - Aborted. Bimbo is locked." )	  
+		debugTrace(" Cure Bimbo Glow event - Aborted. Bimbo is locked." )	  
 	Endif
 
 endEvent
@@ -1200,7 +1200,7 @@ Event OnCastTGCurseEvent(String _eventName, String _args, Float _argc = 1.0, For
  	if (kActor == None)
  		kActor = Game.GetPlayer()
  	EndIf
-	debugTrace(" Cast TG Curse event" )	  
+	debugTrace(" Cast Transgender State event" )	  
 	fctUtil.checkGender(kActor) 
 	Bool fromMale = fctUtil.isMale(kActor)
 	isTG = fctPolymorph.TGEffectON(kActor)
@@ -1227,7 +1227,7 @@ Event OnCureTGCurseEvent(String _eventName, String _args, Float _argc = 1.0, For
 	fctUtil.checkGender(kActor) 
 	Bool fromMale = fctUtil.isMale(kActor)
  	if (GV_isTGFinal.GetValue()==0)
-		debugTrace(" Cure TG Curse event" )	  
+		debugTrace(" Cure Transgender State event" )	  
 
 	    GV_isTGFinal.SetValue(0)
 		fctPolymorph.TGEffectOFF(kActor)
@@ -1236,7 +1236,7 @@ Event OnCureTGCurseEvent(String _eventName, String _args, Float _argc = 1.0, For
 			Game.ShowRaceMenu()
 		endif
 	Else
-		debugTrace(" Cure TG Curse event - Aborted. TG is locked." )	  
+		debugTrace(" Cure Transgender State event - Aborted. TG is locked." )	  
 	Endif
  	
 endEvent
@@ -1248,7 +1248,7 @@ Event OnCastHRTCurseEvent(String _eventName, String _args, Float _argc = 1.0, Fo
  	if (kActor == None)
  		kActor = Game.GetPlayer()
  	EndIf
-	debugTrace(" Cast HRT Curse event" )	  
+	debugTrace(" Cast Gender Shift event" )	  
 	isHRT = fctPolymorph.HRTEffectON(kActor)
 
 	; PolymorphBimbo.Cast(PlayerActor,PlayerActor)
@@ -1268,13 +1268,13 @@ Event OnCureHRTCurseEvent(String _eventName, String _args, Float _argc = 1.0, Fo
 
 
  	if (GV_isHRTFinal.GetValue()==0)
-		debugTrace(" Cure HRT Curse event" )	  
+		debugTrace(" Cure Gender Shift event" )	  
 
 	    GV_isHRTFinal.SetValue(0)
 		fctPolymorph.HRTEffectOFF(kActor)
 	     Game.ShowRaceMenu()	
 	Else
-		debugTrace(" Cure HRT Curse event - Aborted. HRT is locked." )	  
+		debugTrace(" Cure Gender Shift event - Aborted. HRT is locked." )	  
 	Endif
 
 endEvent
@@ -1290,7 +1290,7 @@ Event OnForceRemoveCurseEvent(String _eventName, String _args, Float _argc = 1.0
 	Bool fromMale = fctUtil.isMale(kActor)
 
  	if (_args == "Succubus") || (_args == "All")
-		debugTrace(" Cure Succubus Curse event" )	
+		debugTrace(" Cure Succubus Corruption event" )	
   
 		StorageUtil.SetIntValue(PlayerActor, "_SLH_iSuccubusLevel", 0)
 		StorageUtil.SetIntValue(PlayerActor, "_SLH_iDaedricInfluence", 0)
@@ -1302,7 +1302,7 @@ Event OnForceRemoveCurseEvent(String _eventName, String _args, Float _argc = 1.0
 	endif
 
  	if (_args == "Bimbo") || (_args == "All")
-		debugTrace(" Cure Bimbo Curse event" )	  
+		debugTrace(" Cure Bimbo Glow event" )	  
 
 		GV_isBimboFinal.SetValue(0)
 		fctPolymorph.bimboTransformEffectOFF(kActor)
@@ -1310,7 +1310,7 @@ Event OnForceRemoveCurseEvent(String _eventName, String _args, Float _argc = 1.0
 
  	if (_args == "TG") || (_args == "All")
 
-		debugTrace(" Cure TG Curse event" )	  
+		debugTrace(" Cure Transgender State event" )	  
 
 		GV_isTGFinal.SetValue(0)
 		fctPolymorph.TGEffectOFF(kActor)
@@ -1319,7 +1319,7 @@ Event OnForceRemoveCurseEvent(String _eventName, String _args, Float _argc = 1.0
 
  	if (_args == "HRT") || (_args == "All")
 
-		debugTrace(" Cure HRT Curse event" )	  
+		debugTrace(" Cure Gender Shift event" )	  
 
 		GV_isHRTFinal.SetValue(0)
 		fctPolymorph.HRTEffectOFF(kActor)
@@ -1930,7 +1930,7 @@ Event OnSexLabEnd(String _eventName, String _args, Float _argc, Form _sender)
 		If (GV_allowBimbo.GetValue()==1) || (GV_allowHRT.GetValue()==1) || (GV_allowTG.GetValue()==1) 
 
 			If fctUtil.hasRace(actors, _SLH_BimboRace)
-				debugTrace(" Sex with Bimbo - risk of bimbo/sex change curse")
+				debugTrace(" Sex with Bimbo - risk of Bimbo Glow/Gender Shift")
 				actor kBimbo = fctUtil.getRaceActor(actors, _SLH_BimboRace)
 				kPervert = None ; Disable pervert when transformation occurs
 
@@ -2117,7 +2117,7 @@ Function doOrgasm(String _args)
 		If (GV_allowBimbo.GetValue()==1) || (GV_allowHRT.GetValue()==1) || (GV_allowTG.GetValue()==1) 
 
 			If fctUtil.hasRace(actors, _SLH_BimboRace)
-				debugTrace(" Sex with Bimbo - risk of bimbo/sex change curse")
+				debugTrace(" Sex with Bimbo - risk of Bimbo Glow/Gender Shift")
 				actor kBimbo = fctUtil.getRaceActor(actors, _SLH_BimboRace)
 				kPervert = None ; Disable pervert when transformation occurs
 
@@ -2463,6 +2463,9 @@ function setHormonesStateDefault(Actor kActor)
 	fctBodyShape.setShapeStateDefault(kActor)
 	fctColor.initColorState(kActor)
 
+	; Sex may have changed since init (e.g. RaceMenu at game start)
+	fctHormones.enforceGenderHormoneBalance(kActor)
+
 	Float fLibido = Utility.RandomInt(15,30) as Float
 	; SLH_Libido.SetValue( fLibido )
 	StorageUtil.SetFloatValue(kActor, "_SLH_fLibido",  fLibido) 
@@ -2804,7 +2807,7 @@ function setHRTState(Actor kActor, Bool bHRTState)
 	StorageUtil.SetIntValue(kActor, "_SLH_iHRT", iHRT as Int)
 endFunction
 
-; Succubus final = curse can no longer be cured. Mirrored on the actor so other scripts (body shape) can read it.
+; Succubus final = corruption can no longer be cured. Mirrored on the actor so other scripts (body shape) can read it.
 function setSuccubusFinal(Bool bSuccubusFinal)
 	GV_isSuccubusFinal.SetValue(bSuccubusFinal as Int)
 	StorageUtil.SetIntValue(PlayerActor, "_SLH_succubusTransformFinal", bSuccubusFinal as Int)

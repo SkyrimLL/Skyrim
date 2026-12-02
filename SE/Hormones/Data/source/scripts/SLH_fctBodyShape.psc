@@ -543,7 +543,7 @@ function alterBodyAfterRest(Actor kActor)
 	Int iLockedBodyType = getLockedBodyType(kActor)
 
 	if (iLockedBodyType != 0)
-		; Permanent curse - body type is forced, sex means gain weight, gain body nodes
+		; Permanent transformation - body type is forced, sex means gain weight, gain body nodes
 		fWeightSwellMod = fGrowthDirection * fWeightSwellMod 
 		fBreastSwellMod = fGrowthDirection * fBreastSwellMod 
 		fButtSwellMod = fGrowthDirection * fButtSwellMod 
@@ -1732,7 +1732,7 @@ Bool function trySuccubusEvent(Actor kActor, float fHoursSleep) ; succubus corru
 				; For now, forcing a sex change to Female + Schlong
 
 			else
-				debugTrace("	 Casting Succubus curse failed - Schlong not small enough")
+				debugTrace("	 Casting Succubus Corruption failed - Schlong not small enough")
 				sMessage = sMessage + " Your cravings for sex fill your mind with irresistible images."
 			endif
 			 
@@ -1849,12 +1849,12 @@ Bool function tryTGEvent(Actor kActor, float fHoursSleep) ; trans gender
 				; No TG option for male yet - will try later with SoS compatible vagina
 				; For now, forcing a sex change to Female + Schlong
 
-				; debugTrace("	 Casting HRT curse")
+				; debugTrace("	 Casting Gender Shift")
 				; kActor.SendModEvent("SLHCastTGCurse", "Bimbo")
 				kActor.SendModEvent("SLHCastTGCurse", "Bimbo")
 
 			else
-				debugTrace("	 Casting Sex change curse failed - Schlong not small enough")
+				debugTrace("	 Casting Gender Shift failed - Schlong not small enough")
 				sMessage = sMessage + " Each night is filled with increasingly androgyne dreams and thoughts of cock turning into a beautiful vagina."
 			endif
 			 
@@ -1901,10 +1901,10 @@ Bool function tryTGEvent(Actor kActor, float fHoursSleep) ; trans gender
 
 				bEventTriggered = True
 				fctHormones.modHormoneLevel(kActor, "Metabolism", -100.0) ; 
-				debugTrace("	 Casting TG curse")
+				debugTrace("	 Casting Transgender State")
 				kActor.SendModEvent("SLHCastTGCurse", "Bimbo")
 			else
-				debugTrace("	 Casting TG curse failed - Breast not small enough")
+				debugTrace("	 Casting Transgender State failed - Breast not small enough")
 				sMessage = sMessage + " Each night is filled with increasingly androgyne dreams and thoughts of flat chest and clit growing into a beautiful cock."
 			endif
 			 
@@ -1988,10 +1988,10 @@ Bool function tryHRTEvent(Actor kActor, float fHoursSleep) ; sex change
 
 				bEventTriggered = True
 				fctHormones.modHormoneLevel(kActor, "Metabolism", -100.0 * fHoursSleep) ; 
-				debugTrace("	 Casting HRT curse")
+				debugTrace("	 Casting Gender Shift")
 				kActor.SendModEvent("SLHCastHRTCurse", "Bimbo")
 			else
-				debugTrace("	 Casting Sex change curse failed - Schlong not small enough")
+				debugTrace("	 Casting Gender Shift failed - Schlong not small enough")
 				sMessage = sMessage + " Each night is filled with increasingly feminine dreams and thoughts of cock turning into a beautiful vagina."
 			endif
 			 
@@ -2039,10 +2039,10 @@ Bool function tryHRTEvent(Actor kActor, float fHoursSleep) ; sex change
 
 				bEventTriggered = True
 				fctHormones.modHormoneLevel(kActor, "Metabolism", -100.0) ; 
-				debugTrace("	 Casting HRT curse")
+				debugTrace("	 Casting Gender Shift")
 				kActor.SendModEvent("SLHCastHRTCurse", "Bimbo")
 			else
-				debugTrace("	 Casting Sex change curse failed - Breast not small enough")
+				debugTrace("	 Casting Gender Shift failed - Breast not small enough")
 				sMessage = sMessage + " Each night is filled with increasingly masculine dreams and thoughts of flat chest and clit growing into a beautiful cock."
 			endif
 			 
@@ -2056,7 +2056,7 @@ Bool function tryHRTEvent(Actor kActor, float fHoursSleep) ; sex change
 	return 	bEventTriggered 
 EndFunction
 
-Bool function tryBimboEvent(Actor kActor, float fHoursSleep) ; bimbo curse
+Bool function tryBimboEvent(Actor kActor, float fHoursSleep) ; Bimbo Glow
 	Bool bEventTriggered = False
 	ActorBase pActorBase = kActor.GetActorBase()
 	String sMessage = ""
@@ -2159,10 +2159,10 @@ Bool function tryBimboEvent(Actor kActor, float fHoursSleep) ; bimbo curse
 
 				bEventTriggered = True
 				fctHormones.modHormoneLevel(kActor, "Metabolism", -100.0) ; 
-				debugTrace("	 Casting Bimbo curse")
+				debugTrace("	 Casting Bimbo Glow")
 				kActor.SendModEvent("SLHCastBimboCurse","Bimbo")
 			else
-				debugTrace("	 Casting Bimbo curse failed - schlong not ready")
+				debugTrace("	 Casting Bimbo Glow failed - schlong not ready")
 				sMessage = sMessage + " Each night is filled with increasingly pink bubbly dreams and thoughts of cock turning into a beautiful pussy."
 
 			endif
@@ -2176,10 +2176,10 @@ Bool function tryBimboEvent(Actor kActor, float fHoursSleep) ; bimbo curse
 				
 				bEventTriggered = True
 				fctHormones.modHormoneLevel(kActor, "Metabolism", -100.0) ; 
-				debugTrace("	 Casting Bimbo curse")
+				debugTrace("	 Casting Bimbo Glow")
 				kActor.SendModEvent("SLHCastBimboCurse","Bimbo")
 			else
-				debugTrace("	 Casting Bimbo curse failed - better luck next time")
+				debugTrace("	 Casting Bimbo Glow failed - better luck next time")
 				sMessage = sMessage + " Each night is filled with increasingly pink bubbly dreams and thoughts of cocks... yummy cocks everywhere!"
 
 			endif
@@ -2683,7 +2683,7 @@ Function SLHSetNodeScale(Actor akActor, string nodeName, float value, bool isFem
 	EndIf
 EndFunction
 
-; Permanent curses override the hormone-driven body type. Returns 0 when no curse lock applies.
+; Permanent transformations override the hormone-driven body type. Returns 0 when no transformation lock applies.
 Int Function getLockedBodyType(Actor kActor)
 	If (StorageUtil.GetIntValue(kActor, "_SLH_succubusTransformFinal") == 1)
 		Return SUCCUBUS

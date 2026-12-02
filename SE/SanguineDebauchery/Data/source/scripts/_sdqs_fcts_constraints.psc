@@ -146,6 +146,42 @@ Function actorCombatShutdown( Actor akAttacker, Actor akActor )
 	; Debug.Notification("[_sdqs_functions] Actor should be calm now")
 EndFunction
 
+; Stops combat around the slave without relying on Death Alternative's da_PacifyNearbyEnemies.
+; Actors that remain hostile through faction relations may re-engage, so this is called again
+; once the slave has joined the master's factions.
+Function pacifyNearbyHostiles( Actor akSlave, Actor akMaster = None, Float afRadius = 3000.0 )
+	If ( !akSlave )
+		Return
+	EndIf
+
+	akSlave.StopCombatAlarm()
+	akSlave.StopCombat()
+
+	If ( akMaster )
+		akMaster.StopCombatAlarm()
+		akMaster.StopCombat()
+	EndIf
+
+	Actor[] kNearbyActors = MiscUtil.ScanCellNPCs(akSlave, afRadius)
+	Actor kNearbyActor
+	Actor kCombatTarget
+	Int iIndex = kNearbyActors.Length
+
+	While ( iIndex > 0 )
+		iIndex -= 1
+		kNearbyActor = kNearbyActors[iIndex]
+
+		If ( kNearbyActor ) && ( kNearbyActor != akSlave ) && ( kNearbyActor != akMaster ) && kNearbyActor.IsInCombat()
+			kCombatTarget = kNearbyActor.GetCombatTarget()
+
+			If ( kCombatTarget == akSlave ) || ( akMaster && kCombatTarget == akMaster ) || kNearbyActor.IsHostileToActor(akSlave)
+				kNearbyActor.StopCombatAlarm()
+				kNearbyActor.StopCombat()
+			EndIf
+		EndIf
+	EndWhile
+EndFunction
+
 
 ; alter game defaults to my defaults
 Function togglePlayerControlsOff( Bool abOff = True, Bool abMove = False, Bool abAct = False, Bool abFight = False )

@@ -1500,7 +1500,8 @@ endfunction
 ;===========================================================================
 ; ------- Bimbo compulsions
 ; Selected bimbo thoughts carry a compulsive action that is triggered when the
-; thought appears (see sCompulsion in bimboRandomThoughts):
+; thought appears (see sCompulsion in bimboRandomThoughts, and sHandsCompulsion
+; in SLH_QST_BimboAlias.randomBimboHandsMessage):
 ; - BIMBO_COMPULSION_STRIP      go topless
 ; - BIMBO_COMPULSION_SEX        beg the nearest valid NPC for sex
 ; - BIMBO_COMPULSION_SURRENDER  sheathe weapon and surrender to the aggressor (combat)

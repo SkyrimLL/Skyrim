@@ -3,7 +3,7 @@ scriptname SLH_QST_ConfigMenu extends SKI_ConfigBase
 ; SCRIPT VERSION ----------------------------------------------------------------------------------
 
 int function GetVersion()
-	return 2021 ; Default version
+	return 2026 ; Default version
 endFunction
 
 ;--------------------------------------
@@ -136,6 +136,7 @@ int			_sexActivityThreshold	= 2
 int			_sexActivityBuffer		= 3
 float 		_baseSwellFactor 		= 10.0
 float 		_baseShrinkFactor 		= 5.0
+bool		_linkFactorsToGrowth	= false
 
 float 		_bellySwellMod 			= 1.0; 0.1 
 float 		_breastSwellMod 		= 1.0; 0.3
@@ -340,6 +341,7 @@ event OnPageReset(string a_page)
 	_sexActivityBuffer = StorageUtil.GetIntValue(PlayerActor, "_SLH_iSexActivityBuffer") 
 	_baseSwellFactor = StorageUtil.GetFloatValue(PlayerActor, "_SLH_fBaseSwellFactor")
 	_baseShrinkFactor = StorageUtil.GetFloatValue(PlayerActor, "_SLH_fBaseShrinkFactor")
+	_linkFactorsToGrowth = StorageUtil.GetIntValue(PlayerActor, "_SLH_iLinkFactorsToGrowth") as Bool
 
 	_breastSwellMod = GV_breastSwellMod.GetValue()   as Float
 	_bellySwellMod = GV_bellySwellMod.GetValue()   as Float 
@@ -502,6 +504,10 @@ event OnPageReset(string a_page)
 		endif
 
  		AddTextOption("$ Current gender: {" +  sPlayerGender   as String +"}", "", OPTION_FLAG_DISABLED)
+ 		AddTextOption("$ Sex Change curse: {" +  GetCurseStatusText(StorageUtil.GetIntValue(PlayerActor, "_SLH_iHRT")) +"}", "", OPTION_FLAG_DISABLED)
+ 		AddTextOption("$ Transgender curse: {" +  GetCurseStatusText(StorageUtil.GetIntValue(PlayerActor, "_SLH_iTG")) +"}", "", OPTION_FLAG_DISABLED)
+
+		
 		AddEmptyOption()
 
  		AddTextOption("$ Arousal = {" + StorageUtil.GetIntValue(PlayerActor, "_SLH_iArousal") as Int +"}", "", OPTION_FLAG_DISABLED)
@@ -540,8 +546,21 @@ event OnPageReset(string a_page)
  
 
 		AddEmptyOption()
-		AddTextOption("$ SwellFactor = {" +  StorageUtil.GetFloatValue(PlayerActor, "_SLH_fSwellFactor")   as Float +"}", "", OPTION_FLAG_DISABLED)
-		AddTextOption("$ BodyType = {" +  StorageUtil.GetIntValue(PlayerActor, "_SLH_iBodyType")   as Int +"}", "", OPTION_FLAG_DISABLED)
+		AddTextOption("$ SwellFactor = {" +  StorageUtil.GetFloatValue(PlayerActor, "_SLH_fSwellFactor")   as Float +"}", "", OPTION_FLAG_DISABLED) 
+
+		Int iBodyType = StorageUtil.GetIntValue(PlayerActor, "_SLH_iBodyType")
+		String sBodyType = "Unknown (" + iBodyType + ")"
+		if (iBodyType == 1)
+			sBodyType = "Slim to Fat"
+		elseif (iBodyType == 2)
+			sBodyType = "Slim to Sexy"
+		elseif (iBodyType == 3)
+			sBodyType = "Slim to Fit"
+		elseif (iBodyType == 4)
+			sBodyType = "Succubus"
+		endif
+
+		AddTextOption("$ BodyType = {" + sBodyType + "}", "", OPTION_FLAG_DISABLED)
 
 		AddEmptyOption()
  		AddTextOption("$ StaminaRate = {" + PlayerActor.GetActorValue("StaminaRate")  as Float +"}", "", OPTION_FLAG_DISABLED)
@@ -622,6 +641,7 @@ event OnPageReset(string a_page)
 		AddToggleOptionST("STATE_CHANGE_OVERRIDE","$SLH_bCHANGE_OVERRIDE", _changeOverrideToggle as Float)
 		AddSliderOptionST("STATE_SWELL_FACTOR","$SLH_sSWELL_FACTOR", _baseSwellFactor as Float,"{0} %")
 		AddSliderOptionST("STATE_SHRINK_FACTOR","$SLH_sSHRINK_FACTOR", _baseShrinkFactor as Float,"{0} %")
+		AddToggleOptionST("STATE_LINK_FACTORS_TO_GROWTH","$SLH_bLINK_FACTORS_TO_GROWTH", _linkFactorsToGrowth as Float)
 
 		AddHeaderOption("$SLH_hClothCompression")
 		AddSliderOptionST("STATE_ARMOR_MOD","$SLH_sARMOR_MOD", _armorMod as Float,"{1}", OPTION_FLAG_DISABLED)
@@ -1473,6 +1493,23 @@ state STATE_SHRINK_FACTOR ; SLIDER
 
 	event OnHighlightST()
 		SetInfoText("$SLH_sSHRINK_FACTOR_DESC")
+	endEvent
+endState
+; AddToggleOptionST("STATE_LINK_FACTORS_TO_GROWTH","Link swell/shrink factors to Growth hormone", _linkFactorsToGrowth)
+state STATE_LINK_FACTORS_TO_GROWTH ; TOGGLE
+	event OnSelectST()
+		Int thisValue = Math.LogicalXor( 1, StorageUtil.GetIntValue(PlayerActor, "_SLH_iLinkFactorsToGrowth") )
+		StorageUtil.SetIntValue(PlayerActor, "_SLH_iLinkFactorsToGrowth", thisValue)
+		SetToggleOptionValueST( thisValue as Bool )
+	endEvent
+
+	event OnDefaultST()
+		StorageUtil.SetIntValue(PlayerActor, "_SLH_iLinkFactorsToGrowth", 0)
+		SetToggleOptionValueST( false )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLH_bLINK_FACTORS_TO_GROWTH_DESC")
 	endEvent
 endState
 ; AddSliderOptionST("STATE_ARMOR_MOD","Armor shrink", _armorMod)
@@ -2575,11 +2612,11 @@ state STATE_SET_SUCCUBUS ; TOGGLE
 		StorageUtil.SetIntValue(PlayerActor, "_SLH_allowSuccubus", GV_allowSuccubus.GetValue() as Int)
 
 		If (StorageUtil.GetIntValue(PlayerActor, "_SLH_iSuccubus") == 0)
-			Debug.MessageBox("Casting the Succubus curse. Leave the menu to view the effects.")
+			Debug.MessageBox("Triggering the Succubus Corruption. Leave the menu to view the effects.")
 			PlayerActor.SendModEvent("SLHCastSuccubusCurse")
 		else
 			; Debug.MessageBox("Unfortunately.. there is no cure for a Succubus")
-			Debug.MessageBox("Curing the Succubus curse. Leave the menu to view the effects.")
+			Debug.MessageBox("Removing the Succubus Corruption. Leave the menu to view the effects.")
 			PlayerActor.SendModEvent("SLHCureSuccubusCurse")
 		EndIf
 		ForcePageReset()
@@ -2649,7 +2686,7 @@ endState
 
 
 
-; AddToggleOptionST("STATE_BIMBO","Sex Change Curse", _allowBimbo)
+; AddToggleOptionST("STATE_BIMBO","Gender Shift", _allowBimbo)
 state STATE_BIMBO ; TOGGLE
 	event OnSelectST()
 		GV_allowBimbo.SetValueInt( Math.LogicalXor( 1, GV_allowBimbo.GetValueInt() ) )
@@ -2679,10 +2716,10 @@ state STATE_SET_BIMBO ; TOGGLE
 		StorageUtil.SetIntValue(PlayerActor, "_SLH_allowBimbo", GV_allowBimbo.GetValue() as Int)
 
 		If (StorageUtil.GetIntValue(PlayerActor, "_SLH_iBimbo") == 0)
-			Debug.MessageBox("Casting the Bimbo curse and forcing curse options if necessary. Leave the menu to view the effects.")
+			Debug.MessageBox("Triggering the Bimbo Glow and forcing transformation options if necessary. Leave the menu to view the effects.")
 			PlayerActor.SendModEvent("SLHCastBimboCurse")
 		else
-			Debug.MessageBox("Curing the Bimbo curse. Leave the menu to view the effects.")
+			Debug.MessageBox("Removing the Bimbo Glow. Leave the menu to view the effects.")
 			PlayerActor.SendModEvent("SLHCureBimboCurse")
 		endIf
 
@@ -2698,7 +2735,7 @@ state STATE_SET_BIMBO ; TOGGLE
 		SetInfoText("$SLH_bSET_BIMBO_DESC")
 	endEvent
 endState
-; AddToggleOptionST("STATE_BIMBO","Sex Change Curse", _allowBimboRace)
+; AddToggleOptionST("STATE_BIMBO","Gender Shift", _allowBimboRace)
 state STATE_BIMBO_RACE ; TOGGLE
 	event OnSelectST()
 		GV_allowBimboRace.SetValueInt( Math.LogicalXor( 1, GV_allowBimboRace.GetValueInt() ) )
@@ -2963,7 +3000,7 @@ state STATE_BIMBO_DROP ; TOGGLE
 		SetInfoText("$SLH_bBIMBO_DROP_DESC")
 	endEvent
 endState
-; AddToggleOptionST("STATE_SEX_CHANGE","Sex Change Curse", _isHRT)
+; AddToggleOptionST("STATE_SEX_CHANGE","Gender Shift", _isHRT)
 state STATE_SEX_CHANGE ; TOGGLE
 	event OnSelectST()
 		GV_allowHRT.SetValueInt( Math.LogicalXor( 1, GV_allowHRT.GetValueInt() ) )
@@ -2991,10 +3028,10 @@ state STATE_SET_SEX_CHANGE ; TOGGLE
 		StorageUtil.SetIntValue(PlayerActor, "_SLH_allowHRT", GV_allowHRT.GetValue() as Int)
 
 		If (StorageUtil.GetIntValue(PlayerActor, "_SLH_iHRT") == 0)
-			Debug.MessageBox("Casting the Sex Change curse and forcing curse options if necessary. Leave the menu to view the effects.")
+			Debug.MessageBox("Triggering the Gender Shift and forcing transformation options if necessary. Leave the menu to view the effects.")
 			PlayerActor.SendModEvent("SLHCastHRTCurse")
 		else
-			Debug.MessageBox("Curing the Sex Change curse. Leave the menu to view the effects.")
+			Debug.MessageBox("Reversing the Gender Shift. Leave the menu to view the effects.")
 			PlayerActor.SendModEvent("SLHCureHRTCurse")
 		endIf
 		ForcePageReset()
@@ -3039,10 +3076,10 @@ state STATE_SET_TG ; TOGGLE
 		StorageUtil.SetIntValue(PlayerActor, "_SLH_allowTG", GV_allowTG.GetValue() as Int)
 
 		If (StorageUtil.GetIntValue(PlayerActor, "_SLH_iTG") == 0)
-			Debug.MessageBox("Casting the Transgender curse and forcing curse options if necessary. Leave the menu to view the effects.")
+			Debug.MessageBox("Triggering the Transgender State and forcing transformation options if necessary. Leave the menu to view the effects.")
 			PlayerActor.SendModEvent("SLHCastTGCurse")
 		else
-			Debug.MessageBox("Curing the Transgender curse. Leave the menu to view the effects.")
+			Debug.MessageBox("Reversing the Transgender State. Leave the menu to view the effects.")
 			PlayerActor.SendModEvent("SLHCureTGCurse")
 		endIf
 		ForcePageReset()
@@ -3590,4 +3627,11 @@ int Function GetCurrentHourOfDay()
 	fCurrentHourOfDay *= 24 ; Convert from fraction of a day to number of hours
 	Return fCurrentHourOfDay as Int
  
+EndFunction
+
+String Function GetCurseStatusText(Int iCurseStatus)
+	if (iCurseStatus != 0)
+		Return "Active"
+	endif
+	Return "Inactive"
 EndFunction

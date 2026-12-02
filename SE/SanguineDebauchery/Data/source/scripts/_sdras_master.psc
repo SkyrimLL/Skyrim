@@ -349,6 +349,12 @@ State waiting
 		If ( Self.GetOwningQuest().IsRunning() ) 
 		  	UpdateMasterSlave()
 
+			If (_sdqs_fcts_slavery.IsEnslavementInitInProgress(kSlave))
+				; Wait for EnslavePlayer to finish before monitoring the slave
+				RegisterForSingleUpdate( fRFSU )
+				Return
+			EndIf
+
 			If(kMaster.IsDisabled() || kMaster.IsDead()) ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
 				debugTrace("[_sdras_master]  waiting - Master dead or disabled - Stop enslavement")
 				debugTrace("     kMaster: " + kMaster)

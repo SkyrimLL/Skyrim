@@ -201,6 +201,25 @@ Function EnslavePlayer(Actor akMaster, Actor akSlave, Bool bLimitedRemoval = Fal
 	Bool bIsArmBound = false
 	Bool bIsLegsBound = false
 
+	kMaster = akMaster
+	kSlave = akSlave
+
+	; Set first so alias monitors, item events and defeat triggers stand down during the sequence
+	StorageUtil.SetFloatValue(kSlave, "_SD_fEnslavementInitRealTime", Utility.GetCurrentRealTime())
+	StorageUtil.SetIntValue(kSlave, "_SD_iEnslavementInitSequenceOn",1)
+
+	; Stop the fight before anything else
+	SendModEvent("dhlp-Suspend")
+	SendModEvent("da_PacifyNearbyEnemies" )
+
+	; Join the master's factions first so the master's allies stay calm once combat is stopped
+	fctFactions.syncActorFactionsByRace( kMaster, kSlave, _SDFLP_allied ) 
+	fctFactions.syncActorFactions( kMaster, kSlave, _SDFLP_allied )
+
+	fctConstraints.pacifyNearbyHostiles( kSlave, kMaster )
+	fctConstraints.actorCombatShutdown( kMaster, kSlave )
+	; fctConstraints.togglePlayerControlsOff( )
+
 	_SDGVP_buyout.SetValue( (_SDGVP_buyout.GetValue() as Int)  - 100 + Utility.RandomInt(0,500) )
 	_SDGVP_demerits_join.SetValue(  - 20 - 10 * (4 - (kMaster.GetAV("morality") as Int) ) )
 	_SDGV_leash_length.SetValue(400)
@@ -209,17 +228,8 @@ Function EnslavePlayer(Actor akMaster, Actor akSlave, Bool bLimitedRemoval = Fal
 
 	fEnslavementStart = GetCurrentGameTime()
 
-	kMaster = akMaster
-	kSlave = akSlave
-
 	kCrimeFaction = kMaster.GetCrimeFaction()
 	akActorBase = kMaster.GetLeveledActorBase() as ActorBase
-
-	StorageUtil.SetIntValue(kSlave, "_SD_iEnslavementInitSequenceOn",1)
-
-	SendModEvent("dhlp-Suspend")
-	SendModEvent("da_PacifyNearbyEnemies" )
-
 
 	debugTrace(" You submit to a new owner.")
 	if (StorageUtil.GetIntValue(kMaster, "_SD_iForcedSlavery")==0)
@@ -228,15 +238,9 @@ Function EnslavePlayer(Actor akMaster, Actor akSlave, Bool bLimitedRemoval = Fal
 		Debug.Notification("Your new owner defeated you.")
 	Endif
 
-	fctConstraints.actorCombatShutdown( kMaster, kSlave )
-	; fctConstraints.togglePlayerControlsOff( )
-
 	; a new slave into a slaver faction
 	; If ( aiValue2 == 1 )
 		; transfer of ownership
-	fctFactions.syncActorFactionsByRace( kMaster, kSlave, _SDFLP_allied ) 
-	fctFactions.syncActorFactions( kMaster, kSlave, _SDFLP_allied )
-
 	; Force enslavement of followers - Sync factions
 
 	; Else
@@ -245,11 +249,25 @@ Function EnslavePlayer(Actor akMaster, Actor akSlave, Bool bLimitedRemoval = Fal
 
 	fctSlavery.StartSlavery( kMaster, kSlave)
 
+	; Commit master/slave relationship early - must stay after StartSlavery, which records the original relationship rank
+	kMaster.AllowPCDialogue( True )
+	kMaster.RestoreAV("health", kMaster.GetBaseAV("health") )
+	kSlave.RestoreAV("health", kSlave.GetBaseAV("health") )
+
+	kMaster.SetAV("Aggression", 1)
+	kMaster.SetAV("Confidence", 3)
+
+	if (kMaster.GetRelationshipRank(kSlave)<0)
+		kMaster.SetRelationshipRank(kSlave, -4 )
+	Else
+		kMaster.SetRelationshipRank(kSlave, 0 )
+	EndIf
+
 	debugTrace(" Your new owner strips you naked.")
 	; Debug.Notification("$Your new owner strips you naked.")
 
 	If ( bLimitedRemoval )
-		StorageUtil.GetIntValue(kSlave, "_SD_iEnableClothingEquip", 1)
+		fctSlavery.UpdateSlavePrivilege(kSlave, "_SD_iEnableClothingEquip", True)
 	EndIf
 	; Utility.Wait(2.0)
 
@@ -290,7 +308,7 @@ Function EnslavePlayer(Actor akMaster, Actor akSlave, Bool bLimitedRemoval = Fal
 		kSlave.EquipItem( kRags.GetBaseObject() ) ;Inte
 	endif
 
-	Utility.Wait(1.0)
+	; No extra wait here - transferInventory already waits for inventory events to settle
 
 	; debugTrace(" You are chained and collared.")
 	Debug.Notification("$You are chained and collared.")
@@ -303,17 +321,17 @@ Function EnslavePlayer(Actor akMaster, Actor akSlave, Bool bLimitedRemoval = Fal
 	bIsArmBound =  fctOutfit.isArmbinderEquipped(kSlave)
 	bIsLegsBound = fctOutfit.isShacklesEquipped(kSlave) 
 
-	if (!fctOutfit.isCollarEquipped(kSlave)) && (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryCollarOn") == 1) && (!bIsCollarded)
+	if (!bIsCollarded) && (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryCollarOn") == 1)
 		fctOutfit.equipDeviceByString ( sDeviceString = "Collar", sOutfitString = "", sDeviceTags = "")
 		fctOutfit.lockDeviceByString( kSlave,  "Collar")
 	EndIf
 
-	if (StorageUtil.GetIntValue(kMaster, "_SD_iForcedSlavery") == 1)
-		if (!fctOutfit.isArmbinderEquipped(kSlave)) && (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryBindingsOn")==1) && (!bIsArmBound)
+	if (StorageUtil.GetIntValue(kMaster, "_SD_iForcedSlavery") == 1) && (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryBindingsOn")==1)
+		if (!bIsArmBound)
 			; fctOutfit.equipDeviceByString ( "Armbinder", "" )
 			PunishSlave(kMaster, kSlave, "WristRestraint")
 		EndIf
-		if (!fctOutfit.isShacklesEquipped(kSlave)) && (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryBindingsOn")==1) && (!bIsLegsBound)
+		if (!bIsLegsBound)
 			; fctOutfit.equipDeviceByString ( "LegCuffs", "" )
 			PunishSlave(kMaster, kSlave, "LegCuffs")
 		EndIf
@@ -328,19 +346,6 @@ Function EnslavePlayer(Actor akMaster, Actor akSlave, Bool bLimitedRemoval = Fal
 	debugTrace(" Your owner inspects you carefully.")
 	; Debug.Notification("$Your owner inspects you carefully.")
 
-	kMaster.AllowPCDialogue( True )
-	kMaster.RestoreAV("health", kMaster.GetBaseAV("health") )
-	kSlave.RestoreAV("health", kSlave.GetBaseAV("health") )
-
-	kMaster.SetAV("Aggression", 1)
-	kMaster.SetAV("Confidence", 3)
-
-	if (kMaster.GetRelationshipRank(kSlave)<0)
-		kMaster.SetRelationshipRank(kSlave, -4 )
-	Else
-		kMaster.SetRelationshipRank(kSlave, 0 )
-	EndIf
-
 	If (StorageUtil.GetIntValue(kMaster, "_SD_iMasterIsCreature") == 0)
 		If ( kCrimeFaction && !kMaster.IsInFaction( _SDFP_bountyhunter ) )
 			iGold = kCrimeFaction.GetCrimeGold()
@@ -354,8 +359,6 @@ Function EnslavePlayer(Actor akMaster, Actor akSlave, Bool bLimitedRemoval = Fal
 	; Debug.Notification("$You are marked as your owner's property.")
 	fctOutfit.sendSlaveTatModEvent(kMaster, "SD+","Slavers Hand (back)" )
 
-	StorageUtil.SetIntValue(kSlave, "_SD_iEnslavementInitSequenceOn",0)
-
 	fctConstraints.UpdateStanceOverrides(bForceRefresh=True) 
 
 	; if (StorageUtil.GetIntValue(kMaster, "_SD_iForcedSlavery") == 1)
@@ -368,6 +371,15 @@ Function EnslavePlayer(Actor akMaster, Actor akSlave, Bool bLimitedRemoval = Fal
 
 	; ScanSlavePunishment(kSlave)
 	UpdateSlaveState(kMaster,kSlave)
+
+	; Second pass for hostiles that re-engaged while the slave was being outfitted
+	fctConstraints.pacifyNearbyHostiles( kSlave, kMaster )
+
+	; Starts the post-enslavement cooldown that blocks chained surrender/enslavement events
+	StorageUtil.SetFloatValue(kSlave, "_SD_fEnslavementDoneRealTime", Utility.GetCurrentRealTime())
+
+	; Cleared last so UpdateSlaveState does not re-equip devices that were just queued above
+	StorageUtil.SetIntValue(kSlave, "_SD_iEnslavementInitSequenceOn",0)
 EndFunction
 
 Function TransferSlave(Actor akOldMaster, Actor akNewMaster, Actor akSlave)
@@ -485,8 +497,8 @@ Function UpdateSlaveState(Actor akMaster, Actor akSlave)
 				; Timer ran out and device still equiped
 				fctOutfit.ClearSinglePunishmentDevice( akSlave, sDeviceName )
 
-			Elseif (fPunishmentDuration > 0.0) && (!fctOutfit.isDeviceEquippedString(  akSlave, sDeviceName ))
-				; Timer still running and device not equiped
+			Elseif (fPunishmentDuration > 0.0) && (StorageUtil.GetIntValue(akSlave, "_SD_iEnslavementInitSequenceOn") != 1) && (!fctOutfit.isDeviceEquippedString(  akSlave, sDeviceName ))
+				; Timer still running and device not equiped (skipped during enslavement - the device was just queued and may still be equipping)
 				fctOutfit.EquipSinglePunishmentDevice( akSlave, sDeviceName )
 			Endif
 
@@ -517,10 +529,12 @@ Function UpdateSlaveState(Actor akMaster, Actor akSlave)
 EndFunction
 
 Bool Function PunishSlave(Actor akMaster, Actor akSlave, String sDevice)
-	ConsoleUtil.PrintMessage("PunishSlave Called: Master = " + akMaster + " at distance " + akSlave.GetDistance(akMaster))
 	Bool punishmentAdded = False
 	Keyword kwDeviceKeyword = fctOutfit.getDeviousKeywordByString(sDevice)
-	ConsoleUtil.PrintMessage("KW: " + kwDeviceKeyword.GetString() + " Punish On = " + StorageUtil.GetIntValue(akSlave, "_SD_iSlaveryPunishmentOn") + " Leash Dist: " + StorageUtil.GetIntValue(kSlave, "_SD_iLeashLength") + " fMasterDistance = " + (akSlave as ObjectReference).GetDistance(akMaster as ObjectReference))
+	If (StorageUtil.GetIntValue(none, "_SD_debugTraceON")==1)
+		debugTrace(" PunishSlave Called: Master = " + akMaster + " at distance " + akSlave.GetDistance(akMaster))
+		debugTrace(" KW: " + kwDeviceKeyword + " Punish On = " + StorageUtil.GetIntValue(akSlave, "_SD_iSlaveryPunishmentOn") + " Leash Dist: " + StorageUtil.GetIntValue(kSlave, "_SD_iLeashLength"))
+	EndIf
 	If (akSlave == Game.GetPlayer()) && (StorageUtil.GetIntValue(akSlave, "_SD_iSlaveryPunishmentOn") == 1)
 		float fMasterDistance = (akSlave as ObjectReference).GetDistance(akMaster as ObjectReference)
 
@@ -530,7 +544,7 @@ Bool Function PunishSlave(Actor akMaster, Actor akSlave, String sDevice)
 			if (!fctOutfit.isDeviceEquippedString(kSlave,sDevice))  
 				; AddSlavePunishment( akSlave, sDevice)
 				fctOutfit.QueueSlavePunishment(akSlave, sDevice, 1.0 + Utility.RandomFloat(1.0, 23.0))
-				ConsoleUtil.PrintMessage("dD Punishment was Queued")
+				debugTrace(" Punish slave: punishment queued - " + sDevice)
 				punishmentAdded = True
 
 			Else
@@ -544,7 +558,11 @@ Bool Function PunishSlave(Actor akMaster, Actor akSlave, String sDevice)
 		debugTrace(" Punish slave: Target is not the player")
 	EndIf
 
-	Int iRandomNum = Utility.RandomInt(0,100)
+	; EnslavePlayer already sends its own force-feed event - skip the random one during the init sequence
+	Int iRandomNum = 0
+	If (StorageUtil.GetIntValue(akSlave, "_SD_iEnslavementInitSequenceOn") != 1)
+		iRandomNum = Utility.RandomInt(0,100)
+	EndIf
 
 	if (iRandomNum>90)
 		akMaster.SendModEvent("SLDForceFeedPlayer","StrongSkooma",1.0)

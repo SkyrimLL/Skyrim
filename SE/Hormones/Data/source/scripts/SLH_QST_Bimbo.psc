@@ -119,7 +119,7 @@ EndFunction
 Function Fragment_12()
 ;BEGIN CODE
 ; TG - M to TG
-Debug.Messagebox("Something is happening to me.. my body is burning and changing with each sex act. I must find someone who knows about this curse and hopefully, find a way to end it before it is too late.")
+Debug.Messagebox("Something is happening to me.. my body is burning and changing with each sex act. I must find someone who knows about this transformation and hopefully, find a way to end it before it is too late.")
 ;END CODE
 EndFunction
 ;END FRAGMENT
@@ -128,7 +128,7 @@ EndFunction
 Function Fragment_21()
 ;BEGIN CODE
 ; TG - F to TG
-Debug.Messagebox("My boobs are shrinking.. and my clit! it grows a little more with each sex act!  I must find someone who knows about this gender bending curse and hopefully, find a way to end it before it is too late.")
+Debug.Messagebox("My boobs are shrinking.. and my clit! it grows a little more with each sex act!  I must find someone who knows about this gender bending transformation and hopefully, find a way to end it before it is too late.")
 ;END CODE
 EndFunction
 ;END FRAGMENT

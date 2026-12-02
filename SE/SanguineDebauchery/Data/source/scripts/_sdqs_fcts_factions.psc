@@ -738,9 +738,13 @@ Function syncActorFactions( Actor akMaster, Actor akSlave, FormList alFactionLis
 	Form nthForm
 	Faction[] MasterFactions = akMaster.GetFactions(-128, 127);The maximum range allowed.
 	String sFactionName
+	Int iDaysPassed = Game.QueryStat("Days Passed")
+	Bool bDebug = (StorageUtil.GetIntValue(none, "_SD_debugTraceON") == 1)
 
 	Debug.Trace("[SD] Checking slave factions for " + akMaster)
-	Debug.Trace("[SD] Master is a part of the following factions: " + MasterFactions)
+	if (bDebug)
+		Debug.Trace("[SD] Master is a part of the following factions: " + MasterFactions)
+	endif
 
 	Int iFormIndex = MasterFactions.Length
 	While ( iFormIndex > 0 )
@@ -749,13 +753,16 @@ Function syncActorFactions( Actor akMaster, Actor akSlave, FormList alFactionLis
 		nthForm = nthFaction as Form
 		If ( nthFaction )
 			; Debug.Notification("	Master Faction: " + nthFaction)
-			Debug.Trace("	Master Faction: " + nthFaction)
+			if (bDebug)
+				Debug.Trace("	Master Faction: " + nthFaction)
+			endif
 			sFactionName = nthForm.GetName()
-			if !akSlave.IsInFaction( nthFaction ) && (StringUtil.Find(sFactionName, "SexLab")== -1) && (StringUtil.Find(sFactionName, "SOS")== -1)&& (StringUtil.Find(sFactionName, "Schlongified")== -1) && (StringUtil.Find(sFactionName, "Dialogue Disable")== -1) && (StringUtil.Find(sFactionName, "zbf")== -1)
+			; Cheap name filters first, then the IsInFaction check
+			if (StringUtil.Find(sFactionName, "SexLab")== -1) && (StringUtil.Find(sFactionName, "SOS")== -1)&& (StringUtil.Find(sFactionName, "Schlongified")== -1) && (StringUtil.Find(sFactionName, "Dialogue Disable")== -1) && (StringUtil.Find(sFactionName, "zbf")== -1) && !akSlave.IsInFaction( nthFaction )
 				; Only add slave to faction he/she is not member of yet
 
 				StorageUtil.FormListAdd( akSlave, "_SD_lSlaveFactions", nthForm )
-				StorageUtil.SetIntValue( nthForm, "_SD_iDaysPassedJoinedFaction",  Game.QueryStat("Days Passed") )
+				StorageUtil.SetIntValue( nthForm, "_SD_iDaysPassedJoinedFaction",  iDaysPassed )
 				; Debug.Notification("[SD] Slave faction joined: " + nthFaction)
 				Debug.Trace("[SD]		- Slave faction joined: " + nthFaction)
 
@@ -764,8 +771,8 @@ Function syncActorFactions( Actor akMaster, Actor akSlave, FormList alFactionLis
 				EndIf
 
 				akSlave.AddToFaction( nthFaction )
-			else
-				Debug.Trace("[SD]			- Slave already in faction: " + nthFaction )
+			elseif (bDebug)
+				Debug.Trace("[SD]			- Slave already in faction or faction excluded: " + nthFaction )
 
 			endif
 		EndIf

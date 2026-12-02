@@ -21,7 +21,7 @@ Bool Function isActive(Actor kActor) Global
 EndFunction
 
 ; Keeps the max stamina penalty in sync with current arousal.
-; The applied penalty is tracked so it can be adjusted or fully removed (e.g. when the curse is cured).
+; The applied penalty is tracked so it can be adjusted or fully removed (e.g. when the corruption is cured).
 Function updateArousalPenalty(Actor kActor, slaFrameworkScr sla) Global
 	if !kActor
 		Return

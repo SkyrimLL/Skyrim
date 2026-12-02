@@ -56,16 +56,13 @@ Function transferInventory(Actor kMaster, Actor kSlave, Bool bLimitedRemoval = F
 		; SexLab.ActorLib.StripActor( SexLab.PlayerRef, DoAnimate= false)
 		; kSlave.RemoveAllItems(akTransferTo = _SDRAP_playerStorageRef, abKeepOwnership = True, abRemoveQuestItems = false)
 
-		; Treat differently Humanoid vs Beast Master
-		filteredRemoveAllItems(kSlave,  None, "Weapon", True )	; send Weapons to default storage (player chest in Dreamworld)
-		filteredRemoveAllItems(kSlave,  None, "Ammo", False )	
-
+		; Treat differently Humanoid vs Beast Master - only humanoid masters take the gold
+		Actor kGoldRecipient = None
 		if (kMaster != None) && (StorageUtil.GetIntValue(kMaster, "_SD_iMasterIsCreature") == 0)
-			filteredRemoveAllItems(kSlave,  kMaster, "Gold", False )  ; send Gold to Master
+			kGoldRecipient = kMaster
 		endif
-		
-		filteredRemoveAllItems(kSlave,  None, "Key", False )		; send Keys to default storage (Crassius Curio)
-		filteredRemoveAllItems(kSlave,  None, "Misc", False )		; send Misc to default storage (player chest in Dreamworld) - to catch lockpicks
+
+		confiscateSlaveInventory(kSlave, kGoldRecipient)
 
 		; Ideas
 		; - Remove only weapons when first enslaved?
@@ -83,6 +80,95 @@ EndFunction
 ; Remove weapons by default
 ; Transfer gold to Master
 ; Display message on type of items removed
+
+; Single inventory pass used on enslavement. Equivalent to the former sequence of
+; filteredRemoveAllItems calls (Weapon + strip, Ammo, Gold, Key, Misc) without rescanning the inventory each time.
+Function confiscateSlaveInventory(Actor kSlave, Actor kGoldRecipient = None)
+	FormList akIgnored = _SDFLP_ignore_items
+	ObjectReference kStorage = _SDRAP_playerStorageRef
+	Bool bDebug = (StorageUtil.GetIntValue(none, "_SD_debugTraceON") == 1)
+	Form kForm
+	Int iType
+
+	stripEquipmentToStorage(kSlave, kStorage)
+
+	; Gold goes to the master - otherwise it is caught below with Misc items and sent to storage
+	if (kGoldRecipient != None)
+		Int iNumGold = kSlave.GetItemCount( Gold )
+		kSlave.RemoveItem(Gold, iNumGold, True)
+		kGoldRecipient.AddItem(Gold, iNumGold, True)
+		debug.notification("Your owner takes away your gold.")
+	endif
+
+	Int iFormIndex = kSlave.GetNumItems()
+
+	if (bDebug)
+		debug.trace("[SD] confiscateSlaveInventory - scanning " + iFormIndex + " items")
+	endif
+
+	While (iFormIndex > 0)
+		iFormIndex -= 1
+		kForm = kSlave.GetNthForm(iFormIndex)
+
+		If (kForm)
+			iType = kForm.GetType()
+
+			If (iType == 45) ; Keys - send to default key storage (Crassius Curio)
+				kSlave.RemoveItem(kForm, kSlave.GetItemCount( kForm ), True, _SDRAP_playerStorageKeys)
+
+			ElseIf (iType == 41) || (iType == 42) || (iType == 32) ; Weapons, Ammo, Misc (lockpicks) - send to default storage
+				If (akIgnored && akIgnored.HasForm( kForm )) || kForm.HasKeywordString("VendorNoSale") || kForm.HasKeywordString("MagicDisallowEnchanting")
+					if (bDebug)
+						debug.trace("[SD] 		confiscateSlaveInventory - keeping : " + kForm.GetName())
+					endif
+				Else
+					if (bDebug)
+						debug.trace("[SD] 		confiscateSlaveInventory - removing : " + kForm.GetName())
+					endif
+					kSlave.RemoveItem(kForm, kSlave.GetItemCount( kForm ), True, kStorage)
+				EndIf
+			EndIf
+		EndIf
+	EndWhile
+EndFunction
+
+; Limited removal of equipped items according to SexLab Consensual settings
+Function stripEquipmentToStorage(Actor kActor, ObjectReference akTransferTo)
+	FormList akIgnored = _SDFLP_ignore_items
+	Bool bDeviousDeviceEquipped = False
+	Form kForm
+
+	Int[] uiTypes = New Int[12]
+	uiTypes[0] = 23; kScrollItem = 23
+	uiTypes[1] = 26; kArmor = 26
+	uiTypes[2] = 27; kBook = 27
+	uiTypes[3] = 30; kIngredient = 30
+	uiTypes[4] = 32; kMisc = 32
+	uiTypes[6] = 41; kWeapon = 41
+	uiTypes[7] = 42; kAmmo = 42
+	uiTypes[8] = 45; kKey = 45
+	uiTypes[9] = 46; kPotion = 46
+	uiTypes[10] = 48; kNote = 48
+	uiTypes[11] = 52; kSoulGem = 52
+
+	form[] slaveEquipment = SexLab.StripActor(kActor, DoAnimate= false)
+
+	Int iFormIndex = slaveEquipment.Length
+
+	While(iFormIndex > 0 )
+		iFormIndex -= 1
+		kForm = slaveEquipment[iFormIndex]
+
+		bDeviousDeviceEquipped =(kActor.isEquipped(kForm) && (!SexLab.IsStrippable(kForm) || kForm.hasKeywordString("zad_Lockable") || kForm.hasKeywordString("zad_deviousplug") || kForm.hasKeywordString("zad_DeviousArmbinder")) )
+
+		If(kForm && akIgnored && akIgnored.HasForm( kForm ) )
+			; continue
+		ElseIf(kForm &&  uiTypes.Find( kForm.GetType() ) > -1 && !kForm.HasKeywordString("VendorNoSale") && !kForm.HasKeywordString("MagicDisallowEnchanting")  && !kForm.HasKeywordString("SOS_Underwear")  && !kForm.HasKeywordString("SOS_Genitals") && !kForm.HasKeywordString("_SLMC_MCDevice") &&(!bDeviousDeviceEquipped || !( kActor.isEquipped(kForm) && kForm.hasKeywordString("zad_DeviousGag")) ) ) 
+			; akContainer.RemoveItem(kForm, akContainer.GetItemCount( kForm ), abSilent, akTransferTo)
+			akTransferTo.AddItem(kForm, kActor.GetItemCount( kForm ))
+		EndIf
+	EndWhile
+EndFunction
 
 
 Function limitedRemoveAllItems(ObjectReference akContainer, ObjectReference akTransferTo = None, Bool abSilent = True, FormList akIgnored = None )
@@ -201,24 +287,7 @@ Function filteredRemoveAllItems(ObjectReference akContainer,  Actor kMaster, Str
 	debug.trace("[SD] filteredRemoveAllItems - filter : " + sFilter)
 
 	if (bStripPlayer)
-		; First - limited removal of equipped items according to SexLab Consensual settings
-		form[] slaveEquipment = SexLab.StripActor(kActor, DoAnimate= false)
-
-		iFormIndex = slaveEquipment.Length
-
-		While(iFormIndex > 0 )
-			iFormIndex -= 1
-			kForm = slaveEquipment[iFormIndex]
-
-			bDeviousDeviceEquipped =(kActor.isEquipped(kForm) && (!SexLab.IsStrippable(kForm) || kForm.hasKeywordString("zad_Lockable") || kForm.hasKeywordString("zad_deviousplug") || kForm.hasKeywordString("zad_DeviousArmbinder")) )
-
-			If(kForm && akIgnored && akIgnored.HasForm( kForm ) )
-				; continue
-			ElseIf(kForm &&  uiTypes.Find( kForm.GetType() ) > -1 && !kForm.HasKeywordString("VendorNoSale") && !kForm.HasKeywordString("MagicDisallowEnchanting")  && !kForm.HasKeywordString("SOS_Underwear")  && !kForm.HasKeywordString("SOS_Genitals") && !kForm.HasKeywordString("_SLMC_MCDevice") &&(!bDeviousDeviceEquipped || !( kActor.isEquipped(kForm) && kForm.hasKeywordString("zad_DeviousGag")) ) ) 
-				; akContainer.RemoveItem(kForm, akContainer.GetItemCount( kForm ), abSilent, akTransferTo)
-				akTransferTo.AddItem(kForm, akContainer.GetItemCount( kForm ))
-			EndIf
-		EndWhile
+		stripEquipmentToStorage(kActor, akTransferTo)
 	endif
 
 	if (kMaster != None)

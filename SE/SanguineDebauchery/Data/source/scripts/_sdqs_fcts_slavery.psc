@@ -2350,3 +2350,14 @@ Function debugTrace(string traceMsg)
 		Debug.Trace("[_sdqs_fcts_slavery]"  + traceMsg)
 	endif
 endFunction 
+
+; Global so callers do not wait on this script's lock while EnslavePlayer is using it.
+; The time window guards against the flag staying stuck if the init sequence was interrupted.
+Bool Function IsEnslavementInitInProgress(Actor akSlave) Global
+	If (StorageUtil.GetIntValue(akSlave, "_SD_iEnslavementInitSequenceOn") != 1)
+		Return False
+	EndIf
+
+	Float fElapsed = Utility.GetCurrentRealTime() - StorageUtil.GetFloatValue(akSlave, "_SD_fEnslavementInitRealTime")
+	Return (fElapsed >= 0.0) && (fElapsed < 60.0)
+EndFunction

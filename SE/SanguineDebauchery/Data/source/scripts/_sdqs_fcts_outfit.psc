@@ -1140,16 +1140,17 @@ Function clearDevicesForEnslavement()
 	; OutfitPart set to -1 to force the use of ManipulateGenericDeviceByKeyword when clearing items
 	Actor kPlayer = Game.GetPlayer()
 
-	If !isDeviceEquippedKeyword( kPlayer,  "_SD_DeviousSanguine", "Collar"  ) 
+	; Only inspect slots that are actually worn - unlocking checks are expensive
+	If isCollarEquipped(kPlayer) && !isDeviceEquippedKeyword( kPlayer,  "_SD_DeviousSanguine", "Collar"  ) 
 		clearDeviceByString(sDeviceString = "Collar")
 	EndIf
 
-	If !isDeviceEquippedKeyword( kPlayer,  "_SD_DeviousSanguine", "Armbinder"  ) && !isDeviceEquippedKeyword( kPlayer,  "_SD_DeviousSpriggan", "ArmCuffs"  ) 
+	If (isCuffsEquipped(kPlayer) || isArmbinderEquipped(kPlayer)) && !isDeviceEquippedKeyword( kPlayer,  "_SD_DeviousSanguine", "Armbinder"  ) && !isDeviceEquippedKeyword( kPlayer,  "_SD_DeviousSpriggan", "ArmCuffs"  ) 
 		clearDeviceByString(sDeviceString = "ArmCuffs" )
 		clearDeviceByString(sDeviceString = "Armbinder" )
 	EndIf
 
-	If !isDeviceEquippedKeyword( kPlayer,  "_SD_DeviousSanguine", "LegCuffs"  ) && !isDeviceEquippedKeyword( kPlayer,  "_SD_DeviousSpriggan", "LegCuffs"   ) 
+	If isShacklesEquipped(kPlayer) && !isDeviceEquippedKeyword( kPlayer,  "_SD_DeviousSanguine", "LegCuffs"  ) && !isDeviceEquippedKeyword( kPlayer,  "_SD_DeviousSpriggan", "LegCuffs"   ) 
 		clearDeviceByString(sDeviceString = "LegCuffs" )
 	EndIf
 
@@ -1373,6 +1374,11 @@ Bool Function isDeviceEquippedKeyword( Actor akActor,  String sKeyword, String s
 	Keyword kKeyword = getDeviousKeywordByString(sDeviceString)
  
  	If (kKeyword != None)
+		; Cheap worn check first - GetWornDeviceFuzzyMatch scans the worn inventory
+		If (!PlayerActor.WornHasKeyword(kKeyword))
+			Return False
+		EndIf
+
 		kForm = libs.GetWornDeviceFuzzyMatch(PlayerActor, kKeyword) as Form
 		If (kForm != None)
 			; debugTrace(" SetOutfit: test part " + iOutfitPart + " for keyword " +  deviousKeyword   )

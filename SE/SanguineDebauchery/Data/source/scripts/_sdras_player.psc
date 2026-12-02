@@ -176,6 +176,21 @@ Actor kSubmitTarget = None
 
 Bool bTaskBugFixed
 
+; Health-threshold defeat fallback (used when no Death Alternative mod handles defeat)
+Actor kLastHostileAggressor = None
+Float fLastHostileHitRealTime = 0.0
+Float fDefeatTriggeredRealTime = 0.0
+Float fDefeatCooldown = 10.0
+Float fAggressorMemory = 10.0
+Bool bDaymoylChecked = False
+Bool bDaymoylInstalled = False
+
+; Enslavement request gate - only the first of a burst of surrender/defeat events goes through
+Bool bEnslaveRequestClaimed = False
+Float fEnslaveRequestRealTime = 0.0
+Float fEnslaveRequestTimeout = 30.0 ; covers the delay before the enslavement quest starts
+Float fEnslaveCompletedCooldown = 30.0 ; quiet period after an enslavement sequence completes
+
 
 Event OnInit()
 	Debug.Trace("_SDRAS_player.OnInit()")
@@ -198,6 +213,9 @@ Function _Maintenance()
 	If (!StorageUtil.HasIntValue(none, "_SD_iSD"))
 		StorageUtil.SetIntValue(none, "_SD_iSD", 1)
 	EndIf
+
+	; Real time restarts with each game session - drop any claim saved from a previous session
+	bEnslaveRequestClaimed = False
 
 	Utility.Wait(3)
 
@@ -328,6 +346,10 @@ Function _Maintenance()
 	EndIf
 
 	fctOutfit.initSlaveryGearByRace (  ) ;Bane TEMP FIX
+
+	; Load order may have changed since last save
+	bDaymoylChecked = False
+	UpdateDefeatSafetyNet()
 
 EndFunction
 
@@ -686,6 +708,16 @@ Event OnSDSubmit(String _eventName, String _args, Float _argc = 1.0, Form _sende
 EndEvent
 
 Function SDSurrender(Actor kActor, String SurrenderMode)
+	If !TryClaimEnslavementRequest()
+		debugTrace(" SDSurrender ignored - an enslavement is already in progress. Requested master: " + kActor)
+		Return
+	EndIf
+
+	_surrender(kActor, SurrenderMode)
+EndFunction
+
+; Assumes the enslavement request gate is already claimed
+Function _surrender(Actor kActor, String SurrenderMode)
  	; Actor kActor = _sender as Actor
 	Actor kNewMaster = StorageUtil.GetFormValue( kPlayer , "_SD_TempAggressor") as Actor
 	Actor kCurrentMaster
@@ -705,6 +737,7 @@ Function SDSurrender(Actor kActor, String SurrenderMode)
 	If (kNewMaster != None)  && (StorageUtil.GetIntValue(kPlayer, "_SD_iChanceSprigganInfection")>0) &&  (fctFactions.checkIfSpriggan (  kNewMaster ) )
 		; if already enslaved, transfer of ownership
 		SendModEvent("da_PacifyNearbyEnemies")
+		fctConstraints.pacifyNearbyHostiles(kPlayer, kNewMaster)
 		StorageUtil.SetFormValue(kPlayer, "_SD_TempAggressor", None)
 
 		_SDKP_spriggan.SendStoryEvent(akRef1 = kNewMaster as ObjectReference, akRef2 = kPlayer, aiValue1 = 0, aiValue2 = 0)
@@ -714,6 +747,7 @@ Function SDSurrender(Actor kActor, String SurrenderMode)
 	ElseIf (kNewMaster != None) && (StorageUtil.GetIntValue(kPlayer, "_SD_iChanceEnslavement")>0) &&  (fctFactions.checkIfSlaver (  kNewMaster ) || fctFactions.checkIfSlaverCreature (  kNewMaster ) )
 		; if already enslaved, transfer of ownership
 		SendModEvent("da_PacifyNearbyEnemies")
+		fctConstraints.pacifyNearbyHostiles(kPlayer, kNewMaster)
 
 		If (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 1)
 			kCurrentMaster = StorageUtil.GetFormValue(kPlayer, "_SD_CurrentOwner") as Actor
@@ -762,12 +796,22 @@ Function SDSurrender(Actor kActor, String SurrenderMode)
 		funct.SanguineRape( kNewMaster, kPlayer)
 	Else
 		Debug.Trace("[_sdras_player] Attempted enslavement to empty master " )
-		_enslaveRadius(200, None)
+		_enslaveRadiusClaimed(200, None)
 	EndIf
 EndFunction
 
 
 Function SDSurrenderOrRape(Actor kActor, String SurrenderMode)
+	If !TryClaimEnslavementRequest()
+		debugTrace(" SDSurrenderOrRape ignored - an enslavement is already in progress. Requested master: " + kActor)
+		Return
+	EndIf
+
+	_surrenderOrRape(kActor, SurrenderMode)
+EndFunction
+
+; Assumes the enslavement request gate is already claimed
+Function _surrenderOrRape(Actor kActor, String SurrenderMode)
  	; Actor kActor = _sender as Actor
 	Actor kNewMaster = StorageUtil.GetFormValue( kPlayer , "_SD_TempAggressor") as Actor
 	Actor kCurrentMaster
@@ -787,6 +831,7 @@ Function SDSurrenderOrRape(Actor kActor, String SurrenderMode)
 	If (kNewMaster != None)  && (StorageUtil.GetIntValue(kPlayer, "_SD_iChanceSprigganInfection")>0) &&  (fctFactions.checkIfSpriggan (  kNewMaster ) )
 		; if already enslaved, transfer of ownership
 		SendModEvent("da_PacifyNearbyEnemies")
+		fctConstraints.pacifyNearbyHostiles(kPlayer, kNewMaster)
 		StorageUtil.SetFormValue(kPlayer, "_SD_TempAggressor", None)
 
 		If (Utility.RandomInt(0,100) <= StorageUtil.GetIntValue(kPlayer, "_SD_iChanceSprigganInfection"))
@@ -799,6 +844,7 @@ Function SDSurrenderOrRape(Actor kActor, String SurrenderMode)
 	ElseIf (kNewMaster != None) && (StorageUtil.GetIntValue(kPlayer, "_SD_iChanceEnslavement")>0) &&  (fctFactions.checkIfSlaver (  kNewMaster ) || fctFactions.checkIfSlaverCreature (  kNewMaster ) )
 		; if already enslaved, transfer of ownership
 		SendModEvent("da_PacifyNearbyEnemies")
+		fctConstraints.pacifyNearbyHostiles(kPlayer, kNewMaster)
 
 		If (Utility.RandomInt(0,100) <= StorageUtil.GetIntValue(kPlayer, "_SD_iChanceEnslavement"))
 
@@ -852,7 +898,7 @@ Function SDSurrenderOrRape(Actor kActor, String SurrenderMode)
 		funct.SanguineRape( kNewMaster, kPlayer)
 	Else
 		Debug.Trace("[_sdras_player] Attempted enslavement to empty master " )
-		_enslaveRadius(200, None)
+		_enslaveRadiusClaimed(200, None)
 	EndIf
 EndFunction
 
@@ -1019,11 +1065,21 @@ Function _routePlayer(Int iScenarioID, Int iStageId, Form _sender)
 EndFunction
 
 Function _enslaveRadius(Float fRadius, Form kIgnoreActor)
+	If !TryClaimEnslavementRequest()
+		debugTrace(" _enslaveRadius ignored - an enslavement is already in progress")
+		Return
+	EndIf
+
+	_enslaveRadiusClaimed(fRadius, kIgnoreActor)
+EndFunction
+
+; Assumes the enslavement request gate is already claimed
+Function _enslaveRadiusClaimed(Float fRadius, Form kIgnoreActor)
 	Actor kPotentialMaster
 	Int iAttempts = 0
 	Bool bMasterFound = false
 
-	While ((iAttempts<5) || (!bMasterFound))
+	While (iAttempts < 5) && (!bMasterFound)
 		fRadius = fRadius + (iAttempts * 50.0)
 		kPotentialMaster = SexLab.FindAvailableActor(kPlayer, fRadius)  
 		if ( ( ((kIgnoreActor!=None) && (kPotentialMaster!=kIgnoreActor)) || (kIgnoreActor==None)) && (kPotentialMaster!=None))
@@ -1036,7 +1092,7 @@ Function _enslaveRadius(Float fRadius, Form kIgnoreActor)
 	Endwhile
 
 	if (bMasterFound)
-		SDSurrender(kPotentialMaster, "" )
+		_surrender(kPotentialMaster, "" )
 	else
 		Debug.Trace("[_sdras_player] No potential master found around player" )
 		SDFree()
@@ -1956,6 +2012,8 @@ State monitor
 		StorageUtil.SetIntValue(kPlayer, "_SD_iChanceSprigganInfection",_SDGVP_config_healthMult.GetValue() as Int )
 		StorageUtil.SetIntValue( kPlayer, "_SD_iFrostfallMortality", _SDGVP_frostfallMortality.GetValueInt( ) as Int)
 
+		UpdateDefeatSafetyNet()
+
 		If ( keys[0] != config._SDUIP_keys[1] || keys[1] != config._SDUIP_keys[6] || keys[2] != config._SDUIP_keys[2] || keys[3] != config._SDUIP_keys[5] )
 			UnregisterForKey( keys[0] )
 			UnregisterForKey( keys[1] )
@@ -2284,61 +2342,57 @@ State monitor
 
 	Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, Bool abPowerAttack, Bool abSneakAttack, Bool abBashAttack, Bool abHitBlocked)
 		Actor akActor = akAggressor as Actor
-		Actor PlayerRef = Game.GetPlayer()
-		Bool bHitByMagic = FALSE  ; True if likely hit by Magic attack.
-		Bool bHitByMelee = FALSE  ; True if likely hit by Melee attack.
-		Bool bHitByRanged = FALSE ; True if likely his by Ranged attack.
 		Bool bCheckForSlaver = FALSE
-		 
+
+		If (akActor == None) || (akActor == kPlayer)
+			Return
+		EndIf
+
+		If akActor.IsHostileToActor(kPlayer)
+			kLastHostileAggressor = akActor
+			fLastHostileHitRealTime = Utility.GetCurrentRealTime()
+		EndIf
+
+		; Defeat check runs first and outside the busy guard so a burst of hits can't skip past the threshold.
+		; This is provided in case no other mod handles enslavement situations, like Death Alternative - Your Money or your life (DAYMOYL)
+		If IsBelowSubmitThreshold() && CanTriggerFallbackDefeat(akActor)
+			TriggerFallbackDefeat(akActor)
+			Return
+		EndIf
+
 		If !bBusy
 			bBusy = True
-			If (akAggressor != None) 
-				IF akActor != PlayerRef && PlayerRef.IsInCombat() && akActor.IsHostileToActor(PlayerRef) && akActor.IsAIEnabled() ; GetEquippedItemType make error Logs if IsAIEnabled == false
-				; The above is really to rule out run of the mill physical traps.
-				 
-					IF ((akActor.GetEquippedItemType(0) == 8) || (akActor.GetEquippedItemType(1) == 8) \
-						|| (akActor.GetEquippedItemType(0) == 9) || (akActor.GetEquippedItemType(1) == 9))  && akProjectile != None
-						; bHitByMagic = TRUE
+			IF kPlayer.IsInCombat() && akActor.IsHostileToActor(kPlayer) && akActor.IsAIEnabled() ; GetEquippedItemType make error Logs if IsAIEnabled == false
+			; The above is really to rule out run of the mill physical traps.
+			 
+				IF ((akActor.GetEquippedItemType(0) == 8) || (akActor.GetEquippedItemType(1) == 8) \
+					|| (akActor.GetEquippedItemType(0) == 9) || (akActor.GetEquippedItemType(1) == 9))  && akProjectile != None
+					; Hit by magic
 
-						If (Utility.RandomInt(0,100)<30) ; throttle checks for slavery way down in case of magick attack
-							bCheckForSlaver = TRUE
-						Endif
-
-					ELSEIF (akActor .GetEquippedItemType(0) != 7) && akProjectile == None
-						; bHitByMelee = TRUE
+					If (Utility.RandomInt(0,100)<30) ; throttle checks for slavery way down in case of magick attack
 						bCheckForSlaver = TRUE
+					Endif
 
-					ELSEIF (akActor .GetEquippedItemType(0) == 7)
-						; bHitByRanged = TRUE
-						bCheckForSlaver = TRUE
-					ENDIF
+				ELSEIF (akActor .GetEquippedItemType(0) != 7) && akProjectile == None
+					; Hit by melee
+					bCheckForSlaver = TRUE
+
+				ELSEIF (akActor .GetEquippedItemType(0) == 7)
+					; Hit by ranged
+					bCheckForSlaver = TRUE
 				ENDIF
+			ENDIF
 
-				If (bCheckForSlaver)
-					if (StorageUtil.GetIntValue( akActor, "_SD_iDateSlaverChecked")==0)
-						fctFactions.checkIfSlaver ( akActor )
-					Endif
-
-					if (StorageUtil.GetIntValue( akActor, "_SD_iDateBeastSlaverChecked")==0)
-						fctFactions.checkIfSlaverCreature ( akActor )
-					Endif
+			If (bCheckForSlaver)
+				if (StorageUtil.GetIntValue( akActor, "_SD_iDateSlaverChecked")==0)
+					fctFactions.checkIfSlaver ( akActor )
 				Endif
 
-				; Basic trigger for enslavement - slider should be by percent health eventually. Right now, simply actual value for tests.
-				; This is provided in case no other mod handles enslavement situaltions, like Death Laternative - Your Money or your life. (DAYMOL)
-				If ((PlayerRef.GetActorValue("Health") <= StorageUtil.GetIntValue(PlayerRef, "_SD_iPercentHealthSubmit") ) && (StorageUtil.GetIntValue(PlayerRef, "_SD_iPercentHealthSubmit")>0))
-					If (!akActor.IsDead())
-						Debug.Notification("$[SD] Surrender to aggressor")
-						StorageUtil.SetIntValue(kPlayer, "_SD_iSurrenderOn", 0)
-						; akActor.SendModEvent("PCSubSurrender")
-						fctOutfit.initSlaveryGearByActor ( akActor )
-						SDSurrenderOrRape(akActor, "" )
-						GoToState("monitor")
-
-					Endif
+				if (StorageUtil.GetIntValue( akActor, "_SD_iDateBeastSlaverChecked")==0)
+					fctFactions.checkIfSlaverCreature ( akActor )
 				Endif
-
 			Endif
+
 			bBusy = False
 		EndIf
 	EndEvent
@@ -2495,6 +2549,156 @@ State surrender
 
 EndState
 
+
+; ---- Health-threshold defeat fallback ----
+; Used when no Death Alternative mod (DAYMOYL) handles defeat. OnHit catches gradual damage;
+; the essential flag turns one-shot kills into bleedout so OnEnterBleedout can still trigger the defeat.
+
+Event OnEnterBleedout()
+	If !OwnsDefeatEssentialFlag()
+		Return
+	EndIf
+
+	If IsDefeatInProgress()
+		RecoverFromBleedout()
+		Return
+	EndIf
+
+	Actor kAggressor = GetRecentHostileAggressor()
+	If CanTriggerFallbackDefeat(kAggressor)
+		debugTrace(" Bleedout caught by defeat safety net - aggressor: " + kAggressor)
+		RecoverFromBleedout()
+		TriggerFallbackDefeat(kAggressor)
+	Else
+		; No one to be defeated by (fall, trap, out of combat) - keep death lethal
+		debugTrace(" Bleedout without recent hostile aggressor - letting player die")
+		ReleaseDefeatSafetyNet()
+		kPlayer.Kill()
+	EndIf
+EndEvent
+
+Int Function GetSubmitHealthPercent()
+	Return StorageUtil.GetIntValue(kPlayer, "_SD_iPercentHealthSubmit")
+EndFunction
+
+Bool Function IsDaymoylInstalled()
+	If !bDaymoylChecked
+		bDaymoylInstalled = (Game.GetModByName("daymoyl.esm") != 255)
+		bDaymoylChecked = True
+	EndIf
+	Return bDaymoylInstalled
+EndFunction
+
+Bool Function IsBelowSubmitThreshold()
+	Int iPercent = GetSubmitHealthPercent()
+	Return (iPercent > 0) && ((kPlayer.GetActorValuePercentage("Health") * 100.0) <= (iPercent as Float))
+EndFunction
+
+; Real time restarts with each game session, so a negative elapsed time means a stale timestamp.
+Bool Function IsWithinRealTime(Float afTimestamp, Float afDuration)
+	If (afTimestamp <= 0.0)
+		Return False
+	EndIf
+	Float fElapsed = Utility.GetCurrentRealTime() - afTimestamp
+	Return (fElapsed >= 0.0) && (fElapsed < afDuration)
+EndFunction
+
+Bool Function IsDefeatInProgress()
+	Return IsEnslavementLocked() || IsWithinRealTime(fDefeatTriggeredRealTime, fDefeatCooldown)
+EndFunction
+
+; ---- Enslavement request gate ----
+; Every surrender/enslavement entry point claims this gate first so that a burst of
+; defeat/surrender events (multiple OnHit threads, chained mod events) only starts one enslavement.
+
+Bool Function IsEnslavementLocked()
+	If _sdqs_fcts_slavery.IsEnslavementInitInProgress(kPlayer)
+		Return True
+	EndIf
+	Return IsWithinRealTime(StorageUtil.GetFloatValue(kPlayer, "_SD_fEnslavementDoneRealTime"), fEnslaveCompletedCooldown)
+EndFunction
+
+Bool Function TryClaimEnslavementRequest()
+	If IsEnslavementLocked()
+		Return False
+	EndIf
+
+	Float fNow = Utility.GetCurrentRealTime()
+	Float fElapsed = fNow - fEnslaveRequestRealTime
+
+	; No external calls between this test and the assignments below, so the
+	; script lock makes the check-and-claim atomic across concurrent event threads.
+	; A small negative elapsed time means another thread claimed just after fNow was read.
+	If bEnslaveRequestClaimed && (fElapsed > -5.0) && (fElapsed < fEnslaveRequestTimeout)
+		Return False
+	EndIf
+	bEnslaveRequestClaimed = True
+	fEnslaveRequestRealTime = fNow
+	Return True
+EndFunction
+
+Actor Function GetRecentHostileAggressor()
+	If IsWithinRealTime(fLastHostileHitRealTime, fAggressorMemory)
+		Return kLastHostileAggressor
+	EndIf
+	Return None
+EndFunction
+
+Bool Function CanTriggerFallbackDefeat(Actor akAggressor)
+	Return (akAggressor != None) && (akAggressor != kPlayer) && !akAggressor.IsDead() && !IsDefeatInProgress()
+EndFunction
+
+Function TriggerFallbackDefeat(Actor akAggressor)
+	If !TryClaimEnslavementRequest()
+		debugTrace(" Fallback defeat ignored - an enslavement is already in progress. Aggressor: " + akAggressor)
+		Return
+	EndIf
+
+	fDefeatTriggeredRealTime = Utility.GetCurrentRealTime()
+	Debug.Notification("$[SD] Surrender to aggressor")
+	StorageUtil.SetIntValue(kPlayer, "_SD_iSurrenderOn", 0)
+	fctOutfit.initSlaveryGearByActor ( akAggressor )
+	_surrenderOrRape(akAggressor, "" )
+	GoToState("monitor")
+EndFunction
+
+Bool Function OwnsDefeatEssentialFlag()
+	Return StorageUtil.GetIntValue(kPlayer, "_SD_iDefeatEssentialSet") == 1
+EndFunction
+
+; Keeps the player essential only while the health fallback is enabled and DAYMOYL is absent.
+; Only clears the essential flag if SD set it, so other mods' essential settings are preserved.
+Function UpdateDefeatSafetyNet()
+	If (kPlayer == None)
+		Return
+	EndIf
+
+	If (GetSubmitHealthPercent() > 0) && !IsDaymoylInstalled()
+		ActorBase kPlayerBase = kPlayer.GetActorBase()
+		If !kPlayerBase.IsEssential()
+			kPlayerBase.SetEssential(True)
+			StorageUtil.SetIntValue(kPlayer, "_SD_iDefeatEssentialSet", 1)
+			debugTrace(" Defeat safety net enabled (player essential)")
+		EndIf
+	ElseIf OwnsDefeatEssentialFlag()
+		ReleaseDefeatSafetyNet()
+	EndIf
+EndFunction
+
+Function ReleaseDefeatSafetyNet()
+	kPlayer.GetActorBase().SetEssential(False)
+	StorageUtil.SetIntValue(kPlayer, "_SD_iDefeatEssentialSet", 0)
+	debugTrace(" Defeat safety net released (player not essential)")
+EndFunction
+
+Function RecoverFromBleedout()
+	Float fTarget = kPlayer.GetBaseActorValue("Health") * (GetSubmitHealthPercent() as Float) / 100.0
+	Float fMissing = fTarget - kPlayer.GetActorValue("Health")
+	If (fMissing < 1.0)
+		fMissing = 1.0
+	EndIf
+	kPlayer.RestoreActorValue("Health", fMissing)
+EndFunction
 
 
 Function SetHandsFreeSlave(Actor kActor)

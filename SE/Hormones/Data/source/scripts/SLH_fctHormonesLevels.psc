@@ -55,6 +55,8 @@ function initHormonesLevels(Actor kActor)
 	; calculate default levels
 	setHormonesLevels( kActor)
 
+	enforceGenderHormoneBalance(kActor)
+
 	; record original state for cooldown
 	StorageUtil.SetFloatValue(kActor, "_SLH_fHormonePigmentationInit", StorageUtil.GetFloatValue(kActor, "_SLH_fHormonePigmentation") ) 	 
 	StorageUtil.SetFloatValue(kActor, "_SLH_fHormoneGrowthInit", StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneGrowth") ) 
@@ -142,6 +144,48 @@ function setHormonesLevels(Actor kActor)
 	; debug.trace("[SLH] fBelly = " + fBelly)
 	; debug.trace("[SLH] fSchlong = " + fSchlong)
 	; debug.trace("[SLH] fWeight = " + fWeight)
+endFunction
+
+; Makes the hormone matching the actor's sex dominant (Male > Female for males, reverse for females).
+; Also applied to the cooldown baselines (*Init) so cooldown does not drift back to the wrong balance.
+function enforceGenderHormoneBalance(Actor kActor)
+	fctUtil.checkGender(kActor)
+
+	if fctUtil.isMale(kActor)
+		ensureHormoneDominance(kActor, "Male", "Female", "")
+		ensureHormoneDominance(kActor, "Male", "Female", "Init")
+	else
+		ensureHormoneDominance(kActor, "Female", "Male", "")
+		ensureHormoneDominance(kActor, "Female", "Male", "Init")
+	endIf
+endFunction
+
+function ensureHormoneDominance(Actor kActor, String sDominant, String sRecessive, String sSuffix)
+	String sDominantKey = "_SLH_fHormone" + sDominant + sSuffix
+	String sRecessiveKey = "_SLH_fHormone" + sRecessive + sSuffix
+	Float fDominant = StorageUtil.GetFloatValue(kActor, sDominantKey)
+	Float fRecessive = StorageUtil.GetFloatValue(kActor, sRecessiveKey)
+
+	if (fDominant > fRecessive)
+		return
+	endIf
+
+	; Swap levels so the sex-matching hormone keeps the higher value
+	Float fTmp = fDominant
+	fDominant = fRecessive
+	fRecessive = fTmp
+
+	if (fDominant == fRecessive)
+		if (fDominant < 100.0)
+			fDominant = fctUtil.fRange(fDominant + 1.0, 0.0, 100.0)
+		else
+			fRecessive = fRecessive - 1.0
+		endIf
+	endIf
+
+	StorageUtil.SetFloatValue(kActor, sDominantKey, fDominant)
+	StorageUtil.SetFloatValue(kActor, sRecessiveKey, fRecessive)
+	debugTrace("    :: Gender hormone balance - " + sDominantKey + " = " + fDominant + " / " + sRecessiveKey + " = " + fRecessive)
 endFunction
 
 Function capHormoneLevels(Actor kActor) 
@@ -358,6 +402,12 @@ Float function updateActorSwellFactor(Actor kActor)
 	Float baseShrinkFactor = StorageUtil.GetFloatValue(kActor, "_SLH_fBaseShrinkFactor") 
 	Float baseSwellFactor = StorageUtil.GetFloatValue(kActor, "_SLH_fBaseSwellFactor") 
 
+	If (StorageUtil.GetIntValue(kActor, "_SLH_iLinkFactorsToGrowth") == 1)
+		baseSwellFactor = getGrowthLinkedSwellFactor(kActor, baseSwellFactor)
+		baseShrinkFactor = getGrowthLinkedShrinkFactor(kActor, baseShrinkFactor)
+		debugTrace("  Factors linked to Growth hormone - swell: " + baseSwellFactor + " - shrink: " + baseShrinkFactor )
+	EndIf
+
 	Int iDaysSinceLastSex = (Game.QueryStat("Days Passed") - iGameDateLastSex ) as Int
 	StorageUtil.SetIntValue(kActor, "_SLH_iDaysSinceLastSex", iDaysSinceLastSex)
 
@@ -395,6 +445,17 @@ Float function updateActorSwellFactor(Actor kActor)
  
 	debugTrace("  Set swell factor to " + fSwellFactor )
 	return fSwellFactor
+EndFunction
+
+; Growth hormone (0-100) scales base factors around a neutral level of 50 (x0 to x2)
+Float function getGrowthLinkedSwellFactor(Actor kActor, Float fBaseSwellFactor)
+	Float fGrowth = fctUtil.fRange( StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneGrowth"), 0.0, 100.0)
+	return fBaseSwellFactor * (fGrowth / 50.0)
+EndFunction
+
+Float function getGrowthLinkedShrinkFactor(Actor kActor, Float fBaseShrinkFactor)
+	Float fGrowth = fctUtil.fRange( StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneGrowth"), 0.0, 100.0)
+	return fBaseShrinkFactor * ((100.0 - fGrowth) / 50.0)
 EndFunction
 
 function setHormoneLevelsRacialMod(Actor kActor)

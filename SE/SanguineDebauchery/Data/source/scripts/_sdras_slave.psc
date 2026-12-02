@@ -433,6 +433,12 @@ State waiting
 		; Debug.Notification( "[SD]: " + GetState())
 		UpdateMasterSlave()
 
+		If (_sdqs_fcts_slavery.IsEnslavementInitInProgress(kSlave))
+			; Wait for EnslavePlayer to finish before monitoring the slave
+			RegisterForSingleUpdate( fRFSU )
+			Return
+		EndIf
+
 		If ( Self.GetOwningQuest().IsRunning() ) && (kMaster) ; && ( kMaster.Is3DLoaded() ); && (StorageUtil.GetIntValue(kSlave, "_SD_iEnslavementInitSequenceOn")==0) ; wait for end of enslavement sequence
 			debugTrace(" Player is Waiting")
 			; fctConstraints.CollarUpdate()
