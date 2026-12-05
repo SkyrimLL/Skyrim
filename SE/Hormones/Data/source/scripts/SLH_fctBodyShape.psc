@@ -512,11 +512,13 @@ function alterBodyAfterRest(Actor kActor)
 		fSuccubusMod = 1.0
 	Endif
 
-	fWeightSwellMod = fWeightSwellMod * fSuccubusMod
-	fBreastSwellMod = fBreastSwellMod * fSuccubusMod
-	fButtSwellMod = fButtSwellMod * fSuccubusMod
-	fBellySwellMod = fBellySwellMod * fSuccubusMod
-	fSchlongSwellMod = fSchlongSwellMod * fSuccubusMod 
+	; Swell mods are amounts - direction comes from fGrowthDirection and the body type below.
+	Bool bWeightIsFat = !isWeightSexy(kActor)
+	fWeightSwellMod = getSwellModAmount(fWeightSwellMod) * fSuccubusMod
+	fBreastSwellMod = getSwellModAmount(fBreastSwellMod) * fSuccubusMod
+	fButtSwellMod = getSwellModAmount(fButtSwellMod) * fSuccubusMod
+	fBellySwellMod = getSwellModAmount(fBellySwellMod) * fSuccubusMod
+	fSchlongSwellMod = getSwellModAmount(fSchlongSwellMod) * fSuccubusMod 
 
 
 	if (iDaysSinceLastSex >= iSexActivityBuffer  )
@@ -589,6 +591,10 @@ function alterBodyAfterRest(Actor kActor)
 	else  
 		; Default - just gain overall weight
 		fWeightSwellMod = fGrowthDirection * fWeightSwellMod 
+		fBreastSwellMod = fGrowthDirection * fBreastSwellMod 
+		fButtSwellMod = fGrowthDirection * fButtSwellMod 
+		fBellySwellMod = fGrowthDirection * fBellySwellMod 
+		fSchlongSwellMod = fGrowthDirection * fSchlongSwellMod  
 		StorageUtil.SetIntValue(kActor, "_SLH_iBodyType", SLIM_TO_FAT) ; slim to fat
 		Debug.Notification("You feel more voluptuous")
 
@@ -631,15 +637,9 @@ function alterBodyAfterRest(Actor kActor)
 		; WEIGHT CHANGE ====================================================
 		fCurrentWeight = pActorBase.GetWeight()
 
-		if (fWeightSwellMod>=0)
-			; (fWeightSwellMod>=0) means More Weight = More muscle
-			fWeightGrowth = 1.0 + ( (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneGrowth") + abs(StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneFemale") - StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMale")) ) / 20.0) * (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMetabolism") / 100.0)
-		else
-			; (fWeightSwellMod<0) means More Weight = More fat
-			fWeightGrowth = -1.0 + ( (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneGrowth") + abs(StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneFemale") - StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMale")) ) / 20.0) * ((100.0 - StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMetabolism")) / 100.0)
-
-		endif
-		fWeight = fCurrentWeight + (fWeightGrowth * ( fSwellFactor/ 100.0 ) * fWeightSwellMod)
+		fWeightGrowth = getWeightGrowthRate(kActor, bWeightIsFat)
+		; fWeightSwellMod carries the direction - use swell factor magnitude only to avoid double negation when shrinking
+		fWeight = fCurrentWeight + (fWeightGrowth * ( Math.abs(fSwellFactor) / 100.0 ) * fWeightSwellMod)
 		fWeight = applyWeightChangeRate(kActor, fCurrentWeight, fWeight)
 		fWeight = fctUtil.fRange( fWeight  , fWeightMin, fWeightMax)
 
@@ -666,7 +666,7 @@ function alterBodyAfterRest(Actor kActor)
 					fBreast = fCurrentBreast
 				Else
 					fBreastGrowth = ( (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneGrowth") + StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneFemale") ) / 200.0) * ((100.0 - StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMetabolism")) / 200.0) ; (fNodeMax + fBreastMin  - fCurrentBreast)  
-					fBreast = fCurrentBreast + 0.1 + ( fBreastGrowth * ( fSwellFactor/ 100.0 ) * fBreastSwellMod )   
+					fBreast = getNodeSwellTarget(fCurrentBreast, fBreastGrowth, fSwellFactor, fBreastSwellMod)
 				EndIf
 
 				debugTrace("  	fCurrentBreast:  " + fCurrentBreast)
@@ -697,7 +697,7 @@ function alterBodyAfterRest(Actor kActor)
 					fBelly = fCurrentBelly
 				Else
 					fBellyGrowth = ( (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneGrowth") + StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMale") ) / 600.0) * ((100.0 - StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMetabolism")) / 200.0) ; (fNodeMax + fBellyMin - fCurrentBelly)  
-					fBelly = fCurrentBelly + 0.1 + ( fBellyGrowth * ( fSwellFactor/ 100.0 ) * fBellySwellMod ) 
+					fBelly = getNodeSwellTarget(fCurrentBelly, fBellyGrowth, fSwellFactor, fBellySwellMod)
 					; debug.notification("[SLH]  		fBellyGrowth:  " + fBellyGrowth)
 					debugTrace("  		fBellyGrowth:  " + fBellyGrowth)
 				EndIf
@@ -724,7 +724,7 @@ function alterBodyAfterRest(Actor kActor)
 					fButtGrowth = ( (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneGrowth") + StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneFemale") ) / 200.0) * ((100.0 - StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMetabolism")) / 200.0) ; (fNodeMax + fButtMin  - fCurrentButt)  
 					; debug.notification("[SLH]  		fButtGrowth:  " + fButtGrowth)
 					debugTrace("  		fButtGrowth:  " + fButtGrowth)
-					fButt = fCurrentButt + 0.1 + ( fButtGrowth * ( fSwellFactor/ 100.0 ) * fButtSwellMod )   
+					fButt = getNodeSwellTarget(fCurrentButt, fButtGrowth, fSwellFactor, fButtSwellMod)
 				EndIf
 
 				debugTrace("  	fCurrentButt:  " + fCurrentButt)
@@ -754,7 +754,7 @@ function alterBodyAfterRest(Actor kActor)
 					fSchlongGrowth = -1.0 * fSchlongGrowth
 				endIf
 
-				fSchlong = fCurrentSchlong + 0.1 + ( fSchlongGrowth*  ( fSwellFactor/ 100.0 ) *  fSchlongSwellMod )
+				fSchlong = getNodeSwellTarget(fCurrentSchlong, fSchlongGrowth, fSwellFactor, fSchlongSwellMod)
 
 				debugTrace("  	fCurrentSchlong:  " + fCurrentSchlong)
 				debugTrace("  		fSchlongSwellMod:  " + fSchlongSwellMod) 
@@ -856,9 +856,7 @@ function alterBodyByPercent(Actor kActor, String sBodyPart, Float modFactor)
 
 	if (GV_useWeight.GetValue() == 1) && (sBodyPart=="Weight")
 		; 2020-03-14 - force positive value of fWeightSwellMod - losing weight always means a decrease here
-		; if (fWeightSwellMod<0)
-		;	fWeightSwellMod = -1.0 * fWeightSwellMod
-		; endif
+		fWeightSwellMod = getSwellModAmount(fWeightSwellMod)
 
 		fCurrentWeight = pActorBase.GetWeight()
 
@@ -1047,6 +1045,62 @@ Bool function detectShapeChange(Actor kActor)
 	EndIf
 
 	return changeDetected
+EndFunction
+
+; Swell mods are amounts of change (0 = no change, 1 = full amount, 2 = double).
+; Legacy saves may hold negative values from the old -2..2 range - only the magnitude is used.
+Float function getSwellModAmount(Float fSwellMod) global
+	Float fAmount = Math.abs(fSwellMod)
+	if (fAmount > 2.0)
+		return 2.0
+	endif
+	return fAmount
+EndFunction
+
+; Body weight behavior: True means more weight = sexier / fitter body, False (default) means more weight = fatter body.
+Bool function isWeightSexy(Actor kActor) global
+	return (StorageUtil.GetIntValue(kActor, "_SLH_iWeightIsSexy") == 1)
+EndFunction
+
+function setWeightSexy(Actor kActor, Bool bSexy) global
+	StorageUtil.SetIntValue(kActor, "_SLH_iWeightIsSexy", bSexy as Int)
+EndFunction
+
+; Daily weight change magnitude (always >= 1.0) driven by Growth hormone and gender hormone imbalance.
+; Sexy / fit gain scales with metabolism, fat gain scales with lack of metabolism.
+Float function getWeightGrowthRate(Actor kActor, Bool bWeightIsFat) global
+	Float fGrowth = StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneGrowth")
+	Float fGenderGap = Math.abs(StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneFemale") - StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMale"))
+	Float fMetabolism = StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMetabolism")
+	Float fMetabolismFactor = fMetabolism / 100.0
+
+	if (bWeightIsFat)
+		fMetabolismFactor = (100.0 - fMetabolism) / 100.0
+	endif
+
+	return 1.0 + ((fGrowth + fGenderGap) / 20.0) * fMetabolismFactor
+EndFunction
+
+; Node change after rest. fSwellMod carries the activity / body type direction, fGrowth may carry a
+; hormonal direction (schlong shrinks when female > male). Swell factor only contributes its magnitude
+; to avoid double negation when shrinking. The base step follows the resulting direction.
+Float function getNodeSwellTarget(Float fCurrent, Float fGrowth, Float fSwellFactor, Float fSwellMod) global
+	Float fDirection = getSign(fSwellMod)
+
+	if (fGrowth < 0.0)
+		fDirection = -1.0 * fDirection
+	endif
+
+	return fCurrent + (0.1 * fDirection) + (fGrowth * (Math.abs(fSwellFactor) / 100.0) * fSwellMod)
+EndFunction
+
+Float function getSign(Float fValue) global
+	if (fValue > 0.0)
+		return 1.0
+	elseif (fValue < 0.0)
+		return -1.0
+	endif
+	return 0.0
 EndFunction
 
 ; Weight gains apply at full rate, losses are dampened so the body gains faster than it loses.
@@ -2269,9 +2323,14 @@ function initShapeConstants(Actor kActor)
 	If (GV_weightMin.GetValue() == GV_weightMax.GetValue())
 		GV_weightMin.SetValue(0.0)
 		GV_weightMax.SetValue(100.0)
-		GV_weightSwellMod.SetValue(-1.5)
+		GV_weightSwellMod.SetValue(1.5)
 	Endif
 
+	GV_breastSwellMod.SetValue(getSwellModAmount(GV_breastSwellMod.GetValue()))
+	GV_bellySwellMod.SetValue(getSwellModAmount(GV_bellySwellMod.GetValue()))
+	GV_buttSwellMod.SetValue(getSwellModAmount(GV_buttSwellMod.GetValue()))
+	GV_schlongSwellMod.SetValue(getSwellModAmount(GV_schlongSwellMod.GetValue()))
+	GV_weightSwellMod.SetValue(getSwellModAmount(GV_weightSwellMod.GetValue()))
 
 
 	StorageUtil.SetFloatValue(kActor, "_SLH_fBreastSwellMod",  GV_breastSwellMod.GetValue() as Float) 

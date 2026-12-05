@@ -343,11 +343,16 @@ event OnPageReset(string a_page)
 	_baseShrinkFactor = StorageUtil.GetFloatValue(PlayerActor, "_SLH_fBaseShrinkFactor")
 	_linkFactorsToGrowth = StorageUtil.GetIntValue(PlayerActor, "_SLH_iLinkFactorsToGrowth") as Bool
 
-	_breastSwellMod = GV_breastSwellMod.GetValue()   as Float
-	_bellySwellMod = GV_bellySwellMod.GetValue()   as Float 
-	_schlongSwellMod = GV_schlongSwellMod.GetValue()   as Float 
-	_buttSwellMod = GV_buttSwellMod.GetValue()   as Float
-	_weightSwellMod = GV_weightSwellMod.GetValue()    as Float    
+	_breastSwellMod = SLH_fctBodyShape.getSwellModAmount(GV_breastSwellMod.GetValue())
+	_bellySwellMod = SLH_fctBodyShape.getSwellModAmount(GV_bellySwellMod.GetValue())
+	_schlongSwellMod = SLH_fctBodyShape.getSwellModAmount(GV_schlongSwellMod.GetValue())
+	_buttSwellMod = SLH_fctBodyShape.getSwellModAmount(GV_buttSwellMod.GetValue())
+	_weightSwellMod = SLH_fctBodyShape.getSwellModAmount(GV_weightSwellMod.GetValue())
+	GV_breastSwellMod.SetValue(_breastSwellMod)
+	GV_bellySwellMod.SetValue(_bellySwellMod)
+	GV_schlongSwellMod.SetValue(_schlongSwellMod)
+	GV_buttSwellMod.SetValue(_buttSwellMod)
+	GV_weightSwellMod.SetValue(_weightSwellMod)
 
 	_armorMod = GV_armorMod.GetValue()    as Float  
 	_clothMod = GV_clothMod.GetValue()    as Float   
@@ -597,13 +602,11 @@ event OnPageReset(string a_page)
 		AddHeaderOption("$SLH_hWeight")
 		AddToggleOptionST("STATE_CHANGE_WEIGHT","$SLH_bCHANGE_WEIGHT", _useWeight as Float)
 		AddSliderOptionST("STATE_WEIGHT_SWELL","$SLH_sWEIGHT_SWELL", _weightSwellMod as Float,"{1}")
+		AddToggleOptionST("STATE_WEIGHT_SEXY","$SLH_bWEIGHT_SEXY", SLH_fctBodyShape.isWeightSexy(PlayerActor))
 		AddSliderOptionST("STATE_WEIGHT_LOSS_RATE","$SLH_sWEIGHT_LOSS_RATE", SLH_fctBodyShape.getWeightLossRate(PlayerActor),"{2}")
 
-		AddTextOption("Positive Modifier: More weight = Muscle, fitness.", "", OPTION_FLAG_DISABLED)
-		AddTextOption("   Use this for Male characters", "", OPTION_FLAG_DISABLED)
-		AddTextOption("   or if weight means large breasts.", "", OPTION_FLAG_DISABLED)
-		AddTextOption("Negative Modifier: More weight = Fat. ", "", OPTION_FLAG_DISABLED)
-		AddTextOption("   Use this if weight means lack of exercise.", "", OPTION_FLAG_DISABLED)
+		AddTextOption("$SLH_xWEIGHT_SEXY_ON", "", OPTION_FLAG_DISABLED)
+		AddTextOption("$SLH_xWEIGHT_SEXY_OFF", "", OPTION_FLAG_DISABLED)
 
 
 		AddHeaderOption("$SLH_hSkin")
@@ -1603,7 +1606,7 @@ state STATE_BREAST_SWELL ; SLIDER
 	event OnSliderOpenST()
 		SetSliderDialogStartValue( GV_breastSwellMod.GetValue()  )
 		SetSliderDialogDefaultValue( 0.3 )
-		SetSliderDialogRange( -2.0, 2.0 )
+		SetSliderDialogRange( 0.0, 2.0 )
 		SetSliderDialogInterval( 0.1 )
 	endEvent
 
@@ -1684,7 +1687,7 @@ state STATE_BELLY_SWELL ; SLIDER
 	event OnSliderOpenST()
 		SetSliderDialogStartValue( GV_bellySwellMod.GetValue()   )
 		SetSliderDialogDefaultValue( 1.0 )
-		SetSliderDialogRange( -2.0, 2.0 )
+		SetSliderDialogRange( 0.0, 2.0 )
 		SetSliderDialogInterval( 0.1 )
 	endEvent
 
@@ -1765,7 +1768,7 @@ state STATE_BUTT_SWELL ; SLIDER
 	event OnSliderOpenST()
 		SetSliderDialogStartValue( GV_buttSwellMod.GetValue()  )
 		SetSliderDialogDefaultValue( 1.0 )
-		SetSliderDialogRange( -2.0, 2.0 )
+		SetSliderDialogRange( 0.0, 2.0 )
 		SetSliderDialogInterval( 0.1 )
 	endEvent
 
@@ -1846,7 +1849,7 @@ state STATE_SCHLONG_SWELL ; SLIDER
 	event OnSliderOpenST()
 		SetSliderDialogStartValue( GV_schlongSwellMod.GetValue()   )
 		SetSliderDialogDefaultValue( 1.0 )
-		SetSliderDialogRange( -2.0, 2.0 )
+		SetSliderDialogRange( 0.0, 2.0 )
 		SetSliderDialogInterval( 0.1 )
 	endEvent
 
@@ -1950,7 +1953,7 @@ state STATE_WEIGHT_SWELL ; SLIDER
 	event OnSliderOpenST()
 		SetSliderDialogStartValue( GV_weightSwellMod.GetValue() )
 		SetSliderDialogDefaultValue( 1.0 ) ; Get starting weight as global variable
-		SetSliderDialogRange( -2.0, 2.0 )
+		SetSliderDialogRange( 0.0, 2.0 )
 		SetSliderDialogInterval( 0.1 )
 	endEvent
 
@@ -1972,6 +1975,23 @@ state STATE_WEIGHT_SWELL ; SLIDER
 		SetInfoText("$SLH_sWEIGHT_SWELL_DESC")
 	endEvent
 endState
+; AddToggleOptionST("STATE_WEIGHT_SEXY","Weight = sexier body", SLH_fctBodyShape.isWeightSexy(PlayerActor))
+state STATE_WEIGHT_SEXY ; TOGGLE
+	event OnSelectST()
+		Bool bSexy = !SLH_fctBodyShape.isWeightSexy(PlayerActor)
+		SLH_fctBodyShape.setWeightSexy(PlayerActor, bSexy)
+		SetToggleOptionValueST( bSexy )
+	endEvent
+
+	event OnDefaultST()
+		SLH_fctBodyShape.setWeightSexy(PlayerActor, False)
+		SetToggleOptionValueST( False )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLH_bWEIGHT_SEXY_DESC")
+	endEvent
+endState
 ; AddSliderOptionST("STATE_WEIGHT_LOSS_RATE","Weight loss rate", SLH_fctBodyShape.getWeightLossRate(PlayerActor))
 state STATE_WEIGHT_LOSS_RATE ; SLIDER
 	event OnSliderOpenST()
@@ -1987,7 +2007,7 @@ state STATE_WEIGHT_LOSS_RATE ; SLIDER
 	endEvent
 
 	event OnDefaultST()
-		float thisValue = SLH_fctBodyShape.getDefaultWeightLossRate()
+		float thisValue = 0.5
 		SLH_fctBodyShape.setWeightLossRate(PlayerActor, thisValue)
 		SetSliderOptionValueST( thisValue, "{2}" )
 	endEvent

@@ -446,6 +446,49 @@ Function confiscateEquippedWeapons(Actor kMaster, Actor kSlave)
 	EndIf
 EndFunction
 
+Function flagConfiscatedTransfer(Actor kSlave)
+	; Each slave -> master transfer flagged here is skipped by the master's gift processing (OnItemAdded)
+	StorageUtil.SetIntValue(kSlave, "_SD_iConfiscationOn", StorageUtil.GetIntValue(kSlave, "_SD_iConfiscationOn") + 1)
+EndFunction
+
+Int Function confiscateAllWeapons(Actor kMaster, Actor kSlave)
+	; Move every weapon carried by the slave (equipped or not) into the Master's inventory.
+	; Ignored items, quest items and unsellable items are kept. Returns the number of weapon stacks taken.
+	FormList akIgnored = _SDFLP_ignore_items
+	Form kUnarmed = Game.GetForm(0x000001F4)
+	Int iTaken = 0
+	Form kForm
+
+	If (kMaster == None) || (kSlave == None)
+		Return 0
+	EndIf
+
+	If (kSlave.IsWeaponDrawn())
+		kSlave.SheatheWeapon()
+		Utility.Wait(1.0)
+	EndIf
+
+	Int iFormIndex = kSlave.GetNumItems()
+
+	While (iFormIndex > 0)
+		iFormIndex -= 1
+		kForm = kSlave.GetNthForm(iFormIndex)
+
+		If (kForm) && (kForm.GetType() == 41) && (kForm != kUnarmed)
+			If (akIgnored && akIgnored.HasForm( kForm )) || kForm.HasKeywordString("VendorNoSale") || kForm.HasKeywordString("MagicDisallowEnchanting")
+				; keep
+			Else
+				kSlave.UnequipItem( kForm, False, True )
+				flagConfiscatedTransfer(kSlave)
+				kSlave.RemoveItem( kForm, kSlave.GetItemCount( kForm ), True, kMaster as ObjectReference )
+				iTaken += 1
+			EndIf
+		EndIf
+	EndWhile
+
+	Return iTaken
+EndFunction
+
 
 Function limitedRemoveAllKeys(ObjectReference akContainer, ObjectReference akTransferTo = None, Bool abSilent = True, FormList akIgnored = None )
 	Int iFormIndex = 0

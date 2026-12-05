@@ -1523,6 +1523,7 @@ Function SlaveryCheckpoint(Actor kMaster, Actor kSlave)
 	ElseIf (kMaster)
 		Debug.Notification("Your owner checks in on you.")
 		iSatisfaction = ModMasterSatisfaction(kMaster, 1, "owner check-in")
+		ConfiscateSlaveWeapons(kMaster, kSlave)
 	EndIf
 
 	debugTrace(" Satisfaction checkpoint - satisfaction: " + iSatisfaction + "%")
@@ -1531,6 +1532,18 @@ Function SlaveryCheckpoint(Actor kMaster, Actor kSlave)
 		CheckpointCreatureMaster(kMaster, kSlave, iSatisfaction, iRandomNum)
 	Else
 		CheckpointHumanoidMaster(kMaster, kSlave, iSatisfaction, iRandomNum)
+	EndIf
+EndFunction
+
+Function ConfiscateSlaveWeapons(Actor kMaster, Actor kSlave)
+	; By default, the master takes away every weapon the slave carries - unless the weapon privilege was granted
+	If (CheckSlavePrivilege(kSlave, "_SD_iEnableWeaponEquip"))
+		Return
+	EndIf
+
+	If (enslavement.fctInventory.confiscateAllWeapons(kMaster, kSlave) > 0)
+		Debug.Notification("Your owner confiscates your weapons.")
+		debugTrace(" Satisfaction checkpoint - weapons confiscated")
 	EndIf
 EndFunction
 
@@ -1641,7 +1654,7 @@ Function TakeFromSlaveInventory(Actor kMaster, Actor kSlave)
 		Int iGoldTaken = (iGoldCarried + 1) / 2
 
 		; Flag the transfer so it is not processed as a gift
-		StorageUtil.SetIntValue(kSlave, "_SD_iConfiscationOn", 1)
+		enslavement.fctInventory.flagConfiscatedTransfer(kSlave)
 		kSlave.RemoveItem(kGold, iGoldTaken, false, kMaster as ObjectReference)
 
 		Debug.Notification("$Your owner confiscates some of your gold.")

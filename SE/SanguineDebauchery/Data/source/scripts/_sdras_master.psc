@@ -313,9 +313,10 @@ Event OnItemAdded(Form akBaseItem, int aiItemCount, ObjectReference akItemRefere
 		endIf
 
 		If (kSourceContainer == kSlave ) 
-			If (StorageUtil.GetIntValue(kSlave, "_SD_iConfiscationOn") == 1)
+			Int iPendingConfiscations = StorageUtil.GetIntValue(kSlave, "_SD_iConfiscationOn")
+			If (iPendingConfiscations > 0)
 				; Item was confiscated by the master - do not process it as a gift
-				StorageUtil.SetIntValue(kSlave, "_SD_iConfiscationOn", 0)
+				StorageUtil.SetIntValue(kSlave, "_SD_iConfiscationOn", iPendingConfiscations - 1)
 			Else
 				fctInventory.ProcessItemAdded(kMaster, kSlave, akBaseItem)
 			EndIf
