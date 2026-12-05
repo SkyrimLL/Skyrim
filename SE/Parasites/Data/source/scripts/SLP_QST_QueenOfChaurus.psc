@@ -449,6 +449,7 @@ StorageUtil.SetFloatValue(kPlayer, "_SLP_chanceChaurusQueenBody", 100.0 )
 
 StorageUtil.SetIntValue(kPlayer, "_SLP_iChaurusQueenStage",  1)
 StorageUtil.SetIntValue(kPlayer, "_SLP_iChaurusQueenDate", Game.QueryStat("Days Passed"))
+SLP_fcts_flares.HoldUntilTomorrow(kPlayer, "ChaurusQueen")
 ;END CODE
 EndFunction
 ;END FRAGMENT
@@ -504,6 +505,7 @@ StorageUtil.SetFloatValue(kPlayer, "_SLP_chanceChaurusQueenBody", 100.0 )
 
 StorageUtil.SetIntValue(kPlayer, "_SLP_iChaurusQueenStage",  1)
 StorageUtil.SetIntValue(kPlayer, "_SLP_iChaurusQueenDate", Game.QueryStat("Days Passed"))
+SLP_fcts_flares.HoldUntilTomorrow(kPlayer, "ChaurusQueen")
 
 
 Setstage(290)

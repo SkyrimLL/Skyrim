@@ -550,6 +550,8 @@ Function _resetParasiteSettings()
 	StorageUtil.SetFloatValue(kPlayer, "_SLP_chanceSprigganRootFeet", 30.0 )
 	StorageUtil.SetIntValue(kPlayer, "_SLP_toggleSprigganRootBody", 0 )
 	StorageUtil.SetFloatValue(kPlayer, "_SLP_chanceSprigganRootBody", 50.0 )
+
+	SLP_fcts_flares.ResetFlareChanceDefaults(kPlayer)
 EndFunction
 
 

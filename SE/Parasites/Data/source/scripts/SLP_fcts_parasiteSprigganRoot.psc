@@ -259,6 +259,7 @@ Bool Function applySprigganRootArms( Actor kActor  )
 
 	StorageUtil.SetIntValue(kActor, "_SLP_toggleSprigganRootArms", 1 )
 	StorageUtil.SetIntValue(kActor, "_SLP_iSprigganRootArmsDate", Game.QueryStat("Days Passed"))
+	SLP_fcts_flares.HoldUntilTomorrow(kActor, "SprigganRoot")
 	StorageUtil.SetIntValue(kActor, "_SLP_iInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iInfections") + 1) 
 	StorageUtil.SetIntValue(kActor, "_SLP_iSprigganRootArmsInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iSprigganRootArmsInfections") + 1)
 
@@ -361,6 +362,7 @@ Bool Function applySprigganRootFeet( Actor kActor  )
 
 	StorageUtil.SetIntValue(kActor, "_SLP_toggleSprigganRootFeet", 1 )
 	StorageUtil.SetIntValue(kActor, "_SLP_iSprigganRootFeetDate", Game.QueryStat("Days Passed"))
+	SLP_fcts_flares.HoldUntilTomorrow(kActor, "SprigganRoot")
 	StorageUtil.SetIntValue(kActor, "_SLP_iInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iInfections") + 1) 
 	StorageUtil.SetIntValue(kActor, "_SLP_iSprigganRootFeetInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iSprigganRootFeetInfections") + 1)
 
@@ -463,6 +465,7 @@ Bool Function applySprigganRootBody( Actor kActor  )
 
 	StorageUtil.SetIntValue(kActor, "_SLP_toggleSprigganRootBody", 1 )
 	StorageUtil.SetIntValue(kActor, "_SLP_iSprigganRootBodyDate", Game.QueryStat("Days Passed"))
+	SLP_fcts_flares.HoldUntilTomorrow(kActor, "SprigganRoot")
 	StorageUtil.SetIntValue(kActor, "_SLP_iInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iInfections") + 1) 
 	StorageUtil.SetIntValue(kActor, "_SLP_iSprigganRootBodyInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iSprigganRootBodyInfections") + 1)
 
@@ -574,6 +577,7 @@ Bool Function applySprigganRootGag( Actor kActor  )
 
 	StorageUtil.SetIntValue(kActor, "_SLP_toggleSprigganRootGag", 1 )
 	StorageUtil.SetIntValue(kActor, "_SLP_iSprigganRootGagDate", Game.QueryStat("Days Passed"))
+	SLP_fcts_flares.HoldUntilTomorrow(kActor, "SprigganRoot")
 	StorageUtil.SetIntValue(kActor, "_SLP_iInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iInfections") + 1)
 	StorageUtil.SetIntValue(kActor, "_SLP_iSprigganRootGagInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iSprigganRootGagInfections") + 1)
 

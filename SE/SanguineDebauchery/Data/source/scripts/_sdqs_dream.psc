@@ -250,86 +250,15 @@ Function positionVictims( Int aiStage )
 	; EndIf
 
 	iPlayerGender  = kDreamer.GetLeveledActorBase().GetSex() as Int
-	kSanguine = none
 
-	; Necessary to catch upgrades without a ref alias already initalized
-	If (kSanguine_svana==None) && (sanguineGenderMenu!=0)
-		_SDRAP_sanguine_svana = _SDRAP_sanguine_f
-	endIf
-
-	If (kSanguine_sam==None) && (sanguineGenderMenu!=1)
-		_SDRAP_sanguine_sam = _SDRAP_sanguine_m
-	endIf
-
-	If (Utility.RandomInt(0,100)>50)
-		If (Utility.RandomInt(0,100)>70) && SamQuest.IsCompleted()
-			kSanguine = _SDRAP_sanguine_sam.GetReference() as Actor
-		Else
-			kSanguine = _SDRAP_sanguine_m.GetReference() as Actor
-		EndIf
-	Else
-		If (Utility.RandomInt(0,100)>70) && HaelgaQuest.IsCompleted() && (kSanguine_svana!=None)
-			kSanguine = _SDRAP_sanguine_svana.GetReference() as Actor
-		Else
-			kSanguine = _SDRAP_sanguine_f.GetReference() as Actor
-		EndIf
-	EndIf
- 
-	If (iPlayerGender  == 0) && (kSanguine == none)
-		; iPlayerGender = 0 - male
-		if (iGenderRestrictions == 1) 
-			If (Utility.RandomInt(0,100)>70) && SamQuest.IsCompleted()
-				kSanguine = _SDRAP_sanguine_sam.GetReference() as Actor
-			Else
-				kSanguine = _SDRAP_sanguine_m.GetReference() as Actor
-			EndIf
-		elseif (iGenderRestrictions == 2)
-			If (Utility.RandomInt(0,100)>70) && HaelgaQuest.IsCompleted() && (kSanguine_svana!=None)
-				kSanguine = _SDRAP_sanguine_svana.GetReference() as Actor
-			Else
-				kSanguine = _SDRAP_sanguine_f.GetReference() as Actor
-			EndIf
-		endif
-			
-	Elseif (kSanguine == none)
-		; iPlayerGender = 1 - female
-		if (iGenderRestrictions == 1)
-			If (Utility.RandomInt(0,100)>70) && HaelgaQuest.IsCompleted() && (kSanguine_svana!=None)
-				kSanguine =  _SDRAP_sanguine_svana.GetReference() as Actor
-			Else
-				kSanguine = _SDRAP_sanguine_f.GetReference() as Actor
-			EndIf
-		
-		elseif (iGenderRestrictions == 2)
-			If (Utility.RandomInt(0,100)>70) && SamQuest.IsCompleted()
-				kSanguine = _SDRAP_sanguine_sam.GetReference() as Actor
-			Else
-				kSanguine = _SDRAP_sanguine_m.GetReference() as Actor
-			EndIf
-		
-		endif
-		
-	EndIf
-
-	iSanguineGender  = kSanguine.GetLeveledActorBase().GetSex() as Int
-
-	If (sanguineGenderMenu == 2)
-		If (iSanguineGender==0) && ( (	StorageUtil.GetStringValue(kDreamer, "_SD_sSanguineGender") == "Female" ) || (	StorageUtil.GetStringValue(kDreamer, "_SD_sSanguineGender") == "Both" ) )
-			kSanguine = _SDRAP_sanguine_f.GetReference() as Actor
-		Endif
-		If (iSanguineGender==1)  && ( (	StorageUtil.GetStringValue(kDreamer, "_SD_sSanguineGender") == "Male" ) || (	StorageUtil.GetStringValue(kDreamer, "_SD_sSanguineGender") == "Both" ) )
-			kSanguine = _SDRAP_sanguine_m.GetReference() as Actor
-		endif
-
-	ElseIf (sanguineGenderMenu == 1)
-		kSanguine = _SDRAP_sanguine_f.GetReference() as Actor
-	Else
-		kSanguine = _SDRAP_sanguine_m.GetReference() as Actor
-	Endif
+	kSanguine = pickSanguineForm(sanguineGenderMenu, iGenderRestrictions, _SDRAP_sanguine.GetReference() as Actor)
 
 	If (kSanguine == none)
-		kSanguine = _SDRAP_sanguine_m.GetReference() as Actor
+		kSanguine = kSanguine_m
 	Endif
+	iSanguineGender  = kSanguine.GetLeveledActorBase().GetSex() as Int
+	Debug.Trace("[_sdqs_dream] Sanguine form selected: " + kSanguine)
+
 	_SDRAP_sanguine.ForceRefTo( kSanguine as ObjectReference )
 
 	Utility.Wait(1.0)
@@ -517,6 +446,81 @@ Function positionVictims( Int aiStage )
 		kSanguine.SendModEvent("PCSubSex") ; Sex
 	EndIf
 
+EndFunction
+
+; Picks Sanguine's form for this visit from every allowed and unlocked form,
+; avoiding the previous form whenever an alternative exists.
+Actor Function pickSanguineForm(Int aiGenderMenu, Int aiGenderRestrictions, Actor akPrevious)
+	Bool bAllowMale = True
+	Bool bAllowFemale = True
+
+	If (aiGenderMenu == 0)
+		bAllowFemale = False
+	ElseIf (aiGenderMenu == 1)
+		bAllowMale = False
+	Else
+		; 1 = same gender as player, 2 = opposite gender, anything else = no restriction
+		If (aiGenderRestrictions == 1)
+			bAllowMale = (iPlayerGender == 0)
+			bAllowFemale = (iPlayerGender == 1)
+		ElseIf (aiGenderRestrictions == 2)
+			bAllowMale = (iPlayerGender == 1)
+			bAllowFemale = (iPlayerGender == 0)
+		EndIf
+
+		String sAllowedGender = StorageUtil.GetStringValue(kDreamer, "_SD_sSanguineGender")
+		If (sAllowedGender == "Male")
+			bAllowFemale = False
+		ElseIf (sAllowedGender == "Female")
+			bAllowMale = False
+		EndIf
+
+		; Restriction and Sanguine gender preference conflict - the explicit preference wins
+		If (!bAllowMale && !bAllowFemale)
+			bAllowMale = (sAllowedGender == "Male")
+			bAllowFemale = (sAllowedGender == "Female")
+		EndIf
+	EndIf
+
+	Actor[] kCandidates = New Actor[4]
+	Int iCount = collectSanguineForms(kCandidates, bAllowMale, bAllowFemale, akPrevious)
+	If (iCount == 0)
+		iCount = collectSanguineForms(kCandidates, bAllowMale, bAllowFemale, None)
+	EndIf
+	If (iCount == 0)
+		Return None
+	EndIf
+
+	Return kCandidates[Utility.RandomInt(0, iCount - 1)]
+EndFunction
+
+Int Function collectSanguineForms(Actor[] akCandidates, Bool abAllowMale, Bool abAllowFemale, Actor akExclude)
+	Int iCount = 0
+	If (abAllowMale)
+		iCount = addSanguineCandidate(akCandidates, iCount, kSanguine_m, akExclude)
+		If (SamQuest.IsCompleted())
+			iCount = addSanguineCandidate(akCandidates, iCount, kSanguine_sam, akExclude)
+		EndIf
+	EndIf
+	If (abAllowFemale)
+		iCount = addSanguineCandidate(akCandidates, iCount, kSanguine_f, akExclude)
+		If (HaelgaQuest.IsCompleted())
+			iCount = addSanguineCandidate(akCandidates, iCount, kSanguine_svana, akExclude)
+		EndIf
+	EndIf
+	Return iCount
+EndFunction
+
+Int Function addSanguineCandidate(Actor[] akCandidates, Int aiCount, Actor akCandidate, Actor akExclude)
+	If (akCandidate == None) || (akCandidate == akExclude) || (aiCount >= akCandidates.Length)
+		Return aiCount
+	EndIf
+	; Older saves may have variant aliases redirected to the base forms - skip duplicates
+	If (akCandidates.Find(akCandidate) >= 0)
+		Return aiCount
+	EndIf
+	akCandidates[aiCount] = akCandidate
+	Return aiCount + 1
 EndFunction
  
 bool Function CheckXPMSERequirements(Actor akActor, bool isFemale)

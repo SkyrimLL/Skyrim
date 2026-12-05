@@ -580,3 +580,56 @@ Function PlayIdleWrapper(actor akActor, idle theIdle)
 	akActor.PlayIdle(theIdle)
 EndFunction
 
+; Forces an actor back to its default idle. Creatures use race-specific graph events
+; (same mapping as sslActorAlias.SendDefaultAnimEvent) since IdleForceDefaultState does not apply to them.
+Function ResetActorIdle(Actor akActor)
+	If (akActor == None) || akActor.IsDead()
+		Return
+	EndIf
+
+	Debug.SendAnimationEvent(akActor, "AnimObjectUnequip")
+
+	If akActor.HasKeywordString("ActorTypeNPC")
+		Debug.SendAnimationEvent(akActor, "IdleForceDefaultState")
+		Return
+	EndIf
+
+	String sRaceKey = sslCreatureAnimationSlots.GetRaceKey(akActor.GetRace())
+
+	If sRaceKey == "Dragons"
+		Debug.SendAnimationEvent(akActor, "FlyStopDefault")
+		Utility.Wait(0.1)
+		Debug.SendAnimationEvent(akActor, "Reset")
+	ElseIf sRaceKey == "Hagravens"
+		Debug.SendAnimationEvent(akActor, "ReturnToDefault")
+		Utility.Wait(0.1)
+		Debug.SendAnimationEvent(akActor, "Reset")
+	ElseIf sRaceKey == "Chaurus" || sRaceKey == "ChaurusReapers"
+		Debug.SendAnimationEvent(akActor, "FNISDefault")
+	ElseIf sRaceKey == "DwarvenSpiders"
+		Debug.SendAnimationEvent(akActor, "ReturnToDefault")
+	ElseIf sRaceKey == "Draugrs" || sRaceKey == "Seekers" || sRaceKey == "DwarvenBallistas" || sRaceKey == "DwarvenSpheres" || sRaceKey == "DwarvenCenturions"
+		Debug.SendAnimationEvent(akActor, "ForceFurnExit")
+	ElseIf sRaceKey == "Trolls"
+		Debug.SendAnimationEvent(akActor, "ReturnToDefault")
+		Utility.Wait(0.1)
+		Debug.SendAnimationEvent(akActor, "ForceFurnExit")
+	ElseIf sRaceKey == "Chickens" || sRaceKey == "Rabbits" || sRaceKey == "Slaughterfishes"
+		Debug.SendAnimationEvent(akActor, "ReturnDefaultState")
+		Utility.Wait(0.1)
+		Debug.SendAnimationEvent(akActor, "ReturnToDefault")
+	ElseIf sRaceKey == "Werewolves" || sRaceKey == "VampireLords"
+		Debug.SendAnimationEvent(akActor, "IdleReturnToDefault")
+	ElseIf sRaceKey != ""
+		Debug.SendAnimationEvent(akActor, "ReturnToDefault")
+	Else
+		; Unknown creature race - send every known reset event
+		Debug.SendAnimationEvent(akActor, "ReturnDefaultState")
+		Debug.SendAnimationEvent(akActor, "ReturnToDefault")
+		Debug.SendAnimationEvent(akActor, "FNISDefault")
+		Debug.SendAnimationEvent(akActor, "IdleReturnToDefault")
+		Debug.SendAnimationEvent(akActor, "ForceFurnExit")
+		Debug.SendAnimationEvent(akActor, "Reset")
+	EndIf
+EndFunction
+

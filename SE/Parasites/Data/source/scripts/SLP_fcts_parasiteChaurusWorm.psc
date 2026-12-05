@@ -118,6 +118,7 @@ Bool Function applyChaurusWorm( Actor kActor  )
 
 	StorageUtil.SetIntValue(kActor, "_SLP_toggleChaurusWorm", 1 )
 	StorageUtil.SetIntValue(kActor, "_SLP_iChaurusWormDate", Game.QueryStat("Days Passed"))
+	SLP_fcts_flares.HoldUntilTomorrow(kActor, "ChaurusWorm")
 	StorageUtil.SetIntValue(kActor, "_SLP_iInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iInfections") + 1)
 	StorageUtil.SetIntValue(kActor, "_SLP_iChaurusWormInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iChaurusWormInfections") + 1)
 
@@ -224,6 +225,7 @@ Bool Function applyChaurusWormVag( Actor kActor  )
 
 	StorageUtil.SetIntValue(kActor, "_SLP_toggleChaurusWormVag", 1 )
 	StorageUtil.SetIntValue(kActor, "_SLP_iChaurusWormVagDate", Game.QueryStat("Days Passed"))
+	SLP_fcts_flares.HoldUntilTomorrow(kActor, "ChaurusWormVag")
 	StorageUtil.SetIntValue(kActor, "_SLP_iInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iInfections") + 1)
 	StorageUtil.SetIntValue(kActor, "_SLP_iChaurusWormVagInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iChaurusWormVagInfections") + 1)
 

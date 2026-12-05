@@ -640,6 +640,7 @@ function alterBodyAfterRest(Actor kActor)
 
 		endif
 		fWeight = fCurrentWeight + (fWeightGrowth * ( fSwellFactor/ 100.0 ) * fWeightSwellMod)
+		fWeight = applyWeightChangeRate(kActor, fCurrentWeight, fWeight)
 		fWeight = fctUtil.fRange( fWeight  , fWeightMin, fWeightMax)
 
 		; debug.notification("[SLH]   Weight growth: " + fWeightGrowth)
@@ -868,6 +869,7 @@ function alterBodyByPercent(Actor kActor, String sBodyPart, Float modFactor)
 
 		; WEIGHT CHANGE ====================================================
 		fWeight = fCurrentWeight + ( (modFactor * fCurrentWeight) / 100.0 ) * fWeightSwellMod
+		fWeight = applyWeightChangeRate(kActor, fCurrentWeight, fWeight)
 		fWeight = fctUtil.fRange( fWeight  , fWeightMin, fWeightMax)
 
 		debugTrace("  Set weight from " + fCurrentWeight + " to " + fWeight )
@@ -1045,6 +1047,32 @@ Bool function detectShapeChange(Actor kActor)
 	EndIf
 
 	return changeDetected
+EndFunction
+
+; Weight gains apply at full rate, losses are dampened so the body gains faster than it loses.
+; Loss rate per actor: 0.0 = no loss, 1.0 = same rate as gains.
+Float function getDefaultWeightLossRate() global
+	return 0.5
+EndFunction
+
+Float function getWeightLossRate(Actor kActor) global
+	return StorageUtil.GetFloatValue(kActor, "_SLH_fWeightLossRate", getDefaultWeightLossRate())
+EndFunction
+
+function setWeightLossRate(Actor kActor, Float fRate) global
+	StorageUtil.SetFloatValue(kActor, "_SLH_fWeightLossRate", fRate)
+EndFunction
+
+Float function applyWeightChangeRate(Actor kActor, Float fCurrentWeight, Float fTargetWeight)
+	Float fDelta = fTargetWeight - fCurrentWeight
+
+	if (fDelta < 0.0)
+		Float fLossRate = getWeightLossRate(kActor)
+		fDelta = fDelta * fLossRate
+		debugTrace("  Weight loss dampened by rate " + fLossRate + " - delta: " + fDelta)
+	endif
+
+	return fCurrentWeight + fDelta
 EndFunction
 
 function alterWeight(Actor kActor, float fNewWeight = 0.0)		

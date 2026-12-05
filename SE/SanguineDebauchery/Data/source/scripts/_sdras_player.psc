@@ -530,9 +530,26 @@ Event OnSexLabEnd(String _eventName, String _args, Float _argc, Form _sender)
 		Endif
 	EndIf
 
-
+	If (funct._hasPlayer(actors))
+		_resetPartnersIdle(actors, PlayerActor)
+	EndIf
 
 EndEvent 
+
+; Some partners (mostly creatures) stay frozen in the last SexLab pose after the scene ends
+Function _resetPartnersIdle(Actor[] akActors, Actor akPlayer)
+	; Let SexLab finish its own cleanup before overriding the idle
+	Utility.Wait(1.0)
+
+	int idx = 0
+	while idx < akActors.Length
+		Actor kPartner = akActors[idx]
+		If (kPartner != None) && (kPartner != akPlayer) && !SexLab.IsActorActive(kPartner)
+			fctConstraints.ResetActorIdle(kPartner)
+		EndIf
+		idx += 1
+	endwhile
+EndFunction
 
 Event OnSexLabOrgasm(String _eventName, String _args, Float _argc, Form _sender)
 	ObjectReference PlayerREF= kPlayer

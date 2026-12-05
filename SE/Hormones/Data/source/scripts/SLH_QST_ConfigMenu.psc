@@ -136,7 +136,7 @@ int			_sexActivityThreshold	= 2
 int			_sexActivityBuffer		= 3
 float 		_baseSwellFactor 		= 10.0
 float 		_baseShrinkFactor 		= 5.0
-bool		_linkFactorsToGrowth	= false
+bool		_linkFactorsToGrowth	= true
 
 float 		_bellySwellMod 			= 1.0; 0.1 
 float 		_breastSwellMod 		= 1.0; 0.3
@@ -597,6 +597,7 @@ event OnPageReset(string a_page)
 		AddHeaderOption("$SLH_hWeight")
 		AddToggleOptionST("STATE_CHANGE_WEIGHT","$SLH_bCHANGE_WEIGHT", _useWeight as Float)
 		AddSliderOptionST("STATE_WEIGHT_SWELL","$SLH_sWEIGHT_SWELL", _weightSwellMod as Float,"{1}")
+		AddSliderOptionST("STATE_WEIGHT_LOSS_RATE","$SLH_sWEIGHT_LOSS_RATE", SLH_fctBodyShape.getWeightLossRate(PlayerActor),"{2}")
 
 		AddTextOption("Positive Modifier: More weight = Muscle, fitness.", "", OPTION_FLAG_DISABLED)
 		AddTextOption("   Use this for Male characters", "", OPTION_FLAG_DISABLED)
@@ -639,9 +640,15 @@ event OnPageReset(string a_page)
 
 		AddHeaderOption("$SLH_hShape")
 		AddToggleOptionST("STATE_CHANGE_OVERRIDE","$SLH_bCHANGE_OVERRIDE", _changeOverrideToggle as Float)
-		AddSliderOptionST("STATE_SWELL_FACTOR","$SLH_sSWELL_FACTOR", _baseSwellFactor as Float,"{0} %")
-		AddSliderOptionST("STATE_SHRINK_FACTOR","$SLH_sSHRINK_FACTOR", _baseShrinkFactor as Float,"{0} %")
 		AddToggleOptionST("STATE_LINK_FACTORS_TO_GROWTH","$SLH_bLINK_FACTORS_TO_GROWTH", _linkFactorsToGrowth as Float)
+
+		if (_useNodes && _linkFactorsToGrowth)
+			AddSliderOptionST("STATE_SWELL_FACTOR","$SLH_sSWELL_FACTOR", _baseSwellFactor as Float,"{0} %")
+			AddSliderOptionST("STATE_SHRINK_FACTOR","$SLH_sSHRINK_FACTOR", _baseShrinkFactor as Float,"{0} %")
+		else
+			AddSliderOptionST("STATE_SWELL_FACTOR","$SLH_sSWELL_FACTOR", _baseSwellFactor as Float,"{0} %", OPTION_FLAG_DISABLED)
+			AddSliderOptionST("STATE_SHRINK_FACTOR","$SLH_sSHRINK_FACTOR", _baseShrinkFactor as Float,"{0} %", OPTION_FLAG_DISABLED)
+		EndIf
 
 		AddHeaderOption("$SLH_hClothCompression")
 		AddSliderOptionST("STATE_ARMOR_MOD","$SLH_sARMOR_MOD", _armorMod as Float,"{1}", OPTION_FLAG_DISABLED)
@@ -1963,6 +1970,30 @@ state STATE_WEIGHT_SWELL ; SLIDER
 
 	event OnHighlightST()
 		SetInfoText("$SLH_sWEIGHT_SWELL_DESC")
+	endEvent
+endState
+; AddSliderOptionST("STATE_WEIGHT_LOSS_RATE","Weight loss rate", SLH_fctBodyShape.getWeightLossRate(PlayerActor))
+state STATE_WEIGHT_LOSS_RATE ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( SLH_fctBodyShape.getWeightLossRate(PlayerActor) )
+		SetSliderDialogDefaultValue( SLH_fctBodyShape.getDefaultWeightLossRate() )
+		SetSliderDialogRange( 0.0, 1.0 )
+		SetSliderDialogInterval( 0.05 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		SLH_fctBodyShape.setWeightLossRate(PlayerActor, value)
+		SetSliderOptionValueST( value, "{2}" )
+	endEvent
+
+	event OnDefaultST()
+		float thisValue = SLH_fctBodyShape.getDefaultWeightLossRate()
+		SLH_fctBodyShape.setWeightLossRate(PlayerActor, thisValue)
+		SetSliderOptionValueST( thisValue, "{2}" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLH_sWEIGHT_LOSS_RATE_DESC")
 	endEvent
 endState
 ; AddToggleOptionST("STATE_CHANGE_COLOR","Change colors", _useColors)

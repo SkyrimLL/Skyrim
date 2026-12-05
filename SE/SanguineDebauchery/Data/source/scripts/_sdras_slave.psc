@@ -144,6 +144,10 @@ Float fLastIngest
 Float fLastEscape
 Float fLastTooFarTime
 Float fLastStandingTalkTime
+Float fLastAutoSurrenderTime
+Float fLastAggressorScanTime
+Float fAutoSurrenderCooldown = 30.0
+Float fAggressorScanPeriod = 2.0
 
 Actor kMaster
 Actor kSlave
@@ -533,6 +537,15 @@ State monitor
 		fMasterDistance = kSlave.GetDistance( kMaster )
 		kCombatTarget = kSlave.GetCombatTarget()
 
+		; Followers' hits are not visible to this alias - periodically scan for slaver faction members fighting the slave or followers
+		If ( _isElapsed( fLastAggressorScanTime, fAggressorScanPeriod ) )
+			fLastAggressorScanTime = GetCurrentRealTime()
+			If ( TryAutoSurrenderToAggressor( fctFactions.findSlaverFactionAggressor( kSlave, kMaster, _SDFP_slaversFaction ) ) )
+				RegisterForSingleUpdate( fRFSU )
+				Return
+			EndIf
+		EndIf
+
 		; Debug.Notification("[_sdras_slave] Distance:" + fDistance + " > " + _SDGVP_escape_radius.GetValue())
 		; Debug.Notification("[_sdras_slave] DefaultStance:" + StorageUtil.GetStringValue(kSlave, "_SD_sDefaultStance"))
 		; Debug.Notification("[_sdras_slave] EnableLeash:" + fctSlavery.CheckSlavePrivilege(kSlave, "_SD_iEnableLeash"))
@@ -902,6 +915,11 @@ State monitor
 
 	Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, Bool abPowerAttack, Bool abSneakAttack, Bool abBashAttack, Bool abHitBlocked)
 		If (!kMaster)
+			Return
+		EndIf
+
+		Actor kAggressor = akAggressor as Actor
+		If ( fctFactions.isSlaverFactionAggressor( kAggressor, kSlave, kSlave, kMaster, _SDFP_slaversFaction ) && TryAutoSurrenderToAggressor( kAggressor ) )
 			Return
 		EndIf
 		
@@ -1916,6 +1934,38 @@ function UpdateSlaveArousal()
 
 Endfunction
 
+
+; Surrender to a hostile slaver faction member so the owner's allies stop fighting the slave and followers.
+Bool Function TryAutoSurrenderToAggressor( Actor akAggressor )
+	If ( !akAggressor ) || ( !kMaster ) || ( !kSlave ) || ( akAggressor == kMaster )
+		Return False
+	EndIf
+
+	If ( Self.GetOwningQuest().GetStage() >= 90 ) || ( StorageUtil.GetIntValue(kSlave, "_SD_iEnslavementInitSequenceOn") == 1 ) || ( StorageUtil.GetIntValue(kSlave, "_SD_iChanceEnslavement") <= 0 )
+		Return False
+	EndIf
+
+	If ( !_isElapsed( fLastAutoSurrenderTime, fAutoSurrenderCooldown ) )
+		Return False
+	EndIf
+
+	; Only actors that can own the slave - otherwise the surrender handler falls back to a rape scene
+	If ( !fctFactions.checkIfSlaver( akAggressor ) && !fctFactions.checkIfSlaverCreature( akAggressor ) )
+		Return False
+	EndIf
+
+	fLastAutoSurrenderTime = GetCurrentRealTime()
+	debugTrace(" Slaver faction member attacking slave or followers - auto surrender to: " + akAggressor)
+	Debug.Notification( "You surrender to your attacker to end the fight." )
+	akAggressor.SendModEvent("PCSubTransfer")
+	Return True
+EndFunction
+
+; Real time resets on game restart, so a timestamp in the future is treated as elapsed.
+Bool Function _isElapsed( Float afLastTime, Float afPeriod )
+	Float fNow = GetCurrentRealTime()
+	Return ( fNow < afLastTime ) || ( (fNow - afLastTime) >= afPeriod )
+EndFunction
 
 Function debugTrace(string traceMsg)
 	if (StorageUtil.GetIntValue(none, "_SD_debugTraceON")==1)

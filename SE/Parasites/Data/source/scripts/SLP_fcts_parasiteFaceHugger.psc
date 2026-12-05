@@ -113,6 +113,7 @@ Bool Function applyFaceHugger( Actor kActor  )
 
 	StorageUtil.SetIntValue(kActor, "_SLP_toggleFaceHugger", 1 )
 	StorageUtil.SetIntValue(kActor, "_SLP_iFaceHuggerDate", Game.QueryStat("Days Passed"))
+	SLP_fcts_flares.HoldUntilTomorrow(kActor, "FaceHugger")
 	StorageUtil.SetIntValue(kActor, "_SLP_iInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iInfections") + 1)
 	StorageUtil.SetIntValue(kActor, "_SLP_iFaceHuggerInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iFaceHuggerInfections") + 1)
 
@@ -205,6 +206,7 @@ Bool Function applyFaceHuggerGag( Actor kActor  )
 
 	StorageUtil.SetIntValue(kActor, "_SLP_toggleFaceHuggerGag", 1 )
 	StorageUtil.SetIntValue(kActor, "_SLP_iFaceHuggerGagDate", Game.QueryStat("Days Passed"))
+	SLP_fcts_flares.HoldUntilTomorrow(kActor, "FaceHuggerGag")
 	StorageUtil.SetIntValue(kActor, "_SLP_iInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iInfections") + 1)
 	StorageUtil.SetIntValue(kActor, "_SLP_iFaceHuggerGagInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iFaceHuggerGagInfections") + 1)
 

@@ -616,19 +616,35 @@ Bool Function checkIfSlaverCreatureBindings ( Actor akActor )
 EndFunction
 
 
-Bool Function checkIfFollower ( Actor akActor )
-	Bool bIsFollower = False
+Form[] _followerFactionsCache
 
-	if (akActor)
-		Int index = 0
-		Int size = _SDFLP_follower_factions.GetSize()
-		While ( !bIsFollower && index < size )
-			bIsFollower = akActor.IsInFaction( _SDFLP_follower_factions.GetAt(index) as Faction )  
-			index += 1
-		EndWhile
+; Resolve the follower faction FormList once; FormList.GetAt does a form lookup per call,
+; which is unsafe to hammer while the engine is spawning actors (e.g. dwemer automatons).
+Form[] Function getFollowerFactions()
+	If ( _followerFactionsCache.Length == 0 ) && _SDFLP_follower_factions
+		_followerFactionsCache = _SDFLP_follower_factions.ToArray()
 	EndIf
-	
-	Return bIsFollower
+
+	Return _followerFactionsCache
+EndFunction
+
+Bool Function checkIfFollower ( Actor akActor )
+	If ( !akActor )
+		Return False
+	EndIf
+
+	Form[] kFactions = getFollowerFactions()
+	Faction kFaction
+	Int index = kFactions.Length
+	While ( index > 0 )
+		index -= 1
+		kFaction = kFactions[index] as Faction
+		If ( kFaction && akActor.IsInFaction( kFaction ) )
+			Return True
+		EndIf
+	EndWhile
+
+	Return False
 EndFunction
 
 ; --------- Faction management
@@ -1000,6 +1016,54 @@ Bool Function isInSlaveFactions( Actor akActor )
 
 		i += 1
 	endwhile
+
+	Return bInSlaveFaction
+EndFunction
+
+; True if akAggressor belongs to the slaver factions (owner's factions or slaver crime faction)
+; and is fighting the slave or one of the slave's followers.
+Bool Function isSlaverFactionAggressor( Actor akAggressor, Actor akVictim, Actor akSlave, Actor akMaster, Faction akSlaverFaction = None )
+	If ( !akAggressor || !akVictim || !akSlave )
+		Return False
+	EndIf
+
+	If ( akAggressor == akSlave ) || ( akAggressor == akMaster ) || akAggressor.IsDead() || akAggressor.IsPlayerTeammate()
+		Return False
+	EndIf
+
+	; Slaver membership first: cheap, and rejects most combatants before any follower checks.
+	Bool bIsSlaver = ( akSlaverFaction && akAggressor.IsInFaction( akSlaverFaction ) ) || ( _SDFP_slaverCrimeFaction && akAggressor.IsInFaction( _SDFP_slaverCrimeFaction ) ) || isInSlaveFactions( akAggressor )
+	If ( !bIsSlaver ) || checkIfFollower( akAggressor )
+		Return False
+	EndIf
+
+	Return ( akVictim == akSlave ) || akVictim.IsPlayerTeammate() || checkIfFollower( akVictim )
+EndFunction
+
+; Returns the first nearby slaver faction member currently fighting the slave or a follower, or None.
+Actor Function findSlaverFactionAggressor( Actor akSlave, Actor akMaster, Faction akSlaverFaction = None, Float afRadius = 2000.0 )
+	If ( !akSlave )
+		Return None
+	EndIf
+
+	Actor[] kNearbyActors = MiscUtil.ScanCellNPCs(akSlave, afRadius)
+	Actor kNearbyActor
+	Int iIndex = kNearbyActors.Length
+
+	While ( iIndex > 0 )
+		iIndex -= 1
+		kNearbyActor = kNearbyActors[iIndex]
+
+		; Skip actors still spawning/activating (no 3D yet) to avoid touching half-initialized refs.
+		If ( kNearbyActor ) && !kNearbyActor.IsDisabled() && kNearbyActor.Is3DLoaded() && kNearbyActor.IsInCombat()
+			Actor kTarget = kNearbyActor.GetCombatTarget()
+			If ( kTarget ) && isSlaverFactionAggressor( kNearbyActor, kTarget, akSlave, akMaster, akSlaverFaction )
+				Return kNearbyActor
+			EndIf
+		EndIf
+	EndWhile
+
+	Return None
 EndFunction
 
 

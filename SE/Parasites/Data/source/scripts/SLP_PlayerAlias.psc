@@ -19,8 +19,6 @@ ReferenceAlias Property SpiderFollowerAlias  Auto
 
 Quest Property KynesBlessingQuest  Auto 
 
-Int   Property MAX_TICKER      = 500 AutoReadOnly
-
 GlobalVariable Property _SLP_GV_numInfections  Auto 
 GlobalVariable Property _SLP_GV_numSpiderEggInfections  Auto 
 GlobalVariable Property _SLP_GV_numChaurusWormInfections  Auto 
@@ -60,11 +58,9 @@ Potion Property SLP_CritterSemen Auto
 int daysPassed
 int iGameDateLastCheck = -1
 int iDaysSinceLastCheck
-int iNextStageTicker = 0
 
 Int iChaurusQueenStage 
 Int	iChaurusQueenDate
-Int iTickerEventFrequency
 
 Event OnInit()
 	_maintenance()
@@ -110,6 +106,7 @@ Function _maintenance()
 	Endif
 
 	fctParasites.maintenance() 
+	SLP_fcts_flares.InitFlareChanceDefaults(PlayerActor)
 
 	; Set Seed Stone ritual to today if missing
 	if (iChaurusQueenStage==1) && (StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusQueenDate")==0)
@@ -280,363 +277,245 @@ Function _maintenance()
 	RegisterForSingleUpdate(10)
 EndFunction
 
-Int Function _getParasiteTickerThreshold(Actor kActor, Int _iNextStageTicker, Int _iParasiteDuration, String sParasite)
-	; Should return a value 0 to 100 to random check for trigger
-	; 100 means 100% chance of success
-	; 1 ticker = 10 seconds realtime
-	; _iParasiteDuration = number of days with the parasite
-	Float fThreshold = 100.0
-	Float fThrottle = (_iNextStageTicker as Float) / 10.0
-	Float flareDelay = (100.0 - StorageUtil.GetFloatValue(kActor, "_SLP_flareDelay" )) as Float
-
-	; Limit contribution of parasite duration to only 50 points to prevent rapid fire from long exposure
-	if (_iParasiteDuration>5)
-		_iParasiteDuration = 5
-	endif
-
-	; when flareDelay = 1.0
-	; threshold below 100 after 200 ticks (+1 tick for 2 real time seconds - 400 s - about 6 minutes)
-	; threshold below 100 immediately 3 days after infection
-
-	if (flareDelay > 0)
-		; ((_iNextStageTicker as Float) / MAX_TICKER) - modulator between 0 and 1.0
-		; ((_iParasiteDuration as Float) * 10.0) - chance of trigger based on day between 10 and 100 +
-		; flareDelay - between 0 and 100 - 0 means high frequency (reversed from slider)
-		; Testing longer delay for threshold to prevent quick ejection of parasites
-		fThreshold = (  0.1 + 200.0 * (  (((_iNextStageTicker as Float) / MAX_TICKER)) * ((_iParasiteDuration as Float) * 10.0) ) / flareDelay ) 
-		debug.trace("[SLP]     _getParasiteTickerThreshold: " + fThreshold)
-		debug.trace("[SLP]     _iNextStageTicker: " + _iNextStageTicker)
-		debug.trace("[SLP]     _iParasiteDuration: " + _iParasiteDuration)
-
-		if (fThreshold<0.0)
-			fThreshold = 0.0
-		endif
-
-		if (fThreshold>100.0)
-			fThreshold = 100.0
-		endif
-
-		if ( ((fThrottle as Int) * 10) == _iNextStageTicker)
-			; debug.notification(".")
-			; debug.notification("[SLP] Check parasite event: " + sParasite )
-			; debug.notification("[SLP] Chance of parasite event: " + fThreshold )
-			debug.trace("[SLP] Check parasite event: " + sParasite + " - Chance of trigger: " + (fThreshold) as Int)
-			debug.trace("[SLP]     _iNextStageTicker: " + _iNextStageTicker)
-			debug.trace("[SLP]     _iParasiteDuration: " + _iParasiteDuration)
-			debug.trace("[SLP]     flareDelay: " + flareDelay)
-			debug.trace("[SLP]     fThreshold: " + fThreshold)
-		else
-			; debug.notification(".")
-		endif
-	else
-		; make sure threshold is never reached when delay = 0 -> no flares
-		fThreshold = -1.0
-	endif
-
-
-
-	return (fThreshold as Int)
-EndFunction
-
 Event OnUpdate()
  	Actor PlayerActor= Game.GetPlayer() as Actor
-	Location kLocation = PlayerActor.GetCurrentLocation()
- 	Int iParasiteDuration
- 	Int iRandomNum = Utility.RandomInt(0,100)
- 	Float fValue
- 	Bool isWeatherRainy = false
 
  	daysPassed = Game.QueryStat("Days Passed")
 
- 	; Initial values
  	if (iGameDateLastCheck == -1)
  		iGameDateLastCheck = daysPassed
-		StorageUtil.SetIntValue(PlayerActor, "_SLP_iNextStageTicker", iNextStageTicker)
-		StorageUtil.SetIntValue(PlayerActor, "_SLP_iNextStageTickerLast", iNextStageTicker)
  	endIf
- 
+
 	iDaysSinceLastCheck = (daysPassed - iGameDateLastCheck ) as Int
 
-	; TO DO: Find out how many times the update runs in a game day and adjust the maximum value accordingly
-	; Reset ticker once it reaches cap
-	if (iNextStageTicker >= MAX_TICKER)
-		iNextStageTicker = 0
-	endif
-
 	If (iDaysSinceLastCheck > 0)
-		; New day
-		debug.trace("[SLP] New day updates")
-		debug.trace("[SLP]    iDaysSinceLastCheck: " + iDaysSinceLastCheck)
-		debug.trace("[SLP]    daysPassed: " + daysPassed)
-
-		StorageUtil.SetIntValue(PlayerActor, "_SLP_iNextStageTickerLast", StorageUtil.GetIntValue(PlayerActor, "_SLP_iNextStageTicker"))
-		debug.trace("[SLP]    _SLP_iNextStageTicker: " + StorageUtil.GetIntValue(PlayerActor, "_SLP_iNextStageTicker"))
-		debug.trace("[SLP]    _SLP_iNextStageTickerLast: " + StorageUtil.GetIntValue(PlayerActor, "_SLP_iNextStageTickerLast"))
-
-		If (fctParasites.isInfectedByString( PlayerActor,  "SpiderPenis" ))
-			iParasiteDuration = daysPassed - StorageUtil.GetIntValue(PlayerActor, "_SLP_iSpiderPenisDate")
-			; Force at least 5 days with the parasite. Increase chance of expelling parasite each day after 5 days
-			If (Utility.RandomInt(0,95) > (100 - (iParasiteDuration / 5) ) )
-				if (fctParasites.tryParasiteNextStage(PlayerActor, "SpiderPenis"))
-					iNextStageTicker = (iNextStageTicker / 2)
-				endif
-			endif
-
-		ElseIf (fctParasites.isInfectedByString( PlayerActor,  "SpiderEgg" ))
-			iParasiteDuration = daysPassed - StorageUtil.GetIntValue(PlayerActor, "_SLP_iSpiderEggDate")
-			debug.trace("[SLP]    Spider egg - iParasiteDuration: " + iParasiteDuration)
-			debug.trace("[SLP]    Spider egg - iParasiteDuration trigger: " + (100 - (iParasiteDuration / 5) ))
-			If (Utility.RandomInt(0,95) > (100 - (iParasiteDuration / 5) ) )
-				if (fctParasites.tryParasiteNextStage(PlayerActor, "SpiderEgg"))
-					iNextStageTicker = (iNextStageTicker / 2)
-				endif
-			endif
-
-		ElseIf (fctParasites.isInfectedByString( PlayerActor,  "ChaurusWorm" ))
-			iParasiteDuration = daysPassed - StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusWormDate")
-			If (Utility.RandomInt(0,95) > (100 - (iParasiteDuration / 5) ) )
-				if (fctParasites.tryParasiteNextStage(PlayerActor, "ChaurusWorm"))
-					iNextStageTicker = (iNextStageTicker / 2)
-				endif
-			endif
-
-		ElseIf (fctParasites.isInfectedByString( PlayerActor,  "ChaurusWormVag" ))
-			iParasiteDuration = daysPassed - StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusWormVagDate")
-			If (Utility.RandomInt(0,95) > (100 - (iParasiteDuration / 5) ) )
-				if (fctParasites.tryParasiteNextStage(PlayerActor, "ChaurusWormVag"))
-					iNextStageTicker = (iNextStageTicker / 2)
-				endif
-			endif
-		Endif
-
-		If (fctParasites.isInfectedByString( PlayerActor,  "TentacleMonster" ))
-			iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(PlayerActor, "_SLP_iTentacleMonsterDate")
-			If (iParasiteDuration < 10)
-				Debug.MessageBox("Your breasts grow under the influence of the tentacles.")
-				fValue = 1.0 + (iParasiteDuration as Float) / 10.0
-				fctParasites.ApplyBodyChange( PlayerActor, "TentacleMonster", "Breast", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_breastMaxTentacleMonster" ) )
-			endif
-			If (iParasiteDuration >= 10) && (StorageUtil.GetIntValue(PlayerActor, "_SLH_iLactating")!=1)
-				StorageUtil.SetIntValue(PlayerActor, "_SLH_iLactating", 1)
-				PlayerActor.SendModEvent("_SLSDDi_UpdateCow")
-			Endif
-		Endif
-		If (fctParasites.isInfectedByString( PlayerActor,  "LivingArmor" ))
-			iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(PlayerActor, "_SLP_iLivingArmorDate")
-			If (iParasiteDuration < 10)
-				Debug.MessageBox("Your breasts grow under the influence of the tentacles.")
-				fValue = 1.0 + (iParasiteDuration as Float) / 10.0
-				fctParasites.ApplyBodyChange( PlayerActor, "LivingArmor", "Breast", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_breastMaxLivingArmor" ) )
-			endif
-			If (iParasiteDuration >= 10) && (StorageUtil.GetIntValue(PlayerActor, "_SLH_iLactating")!=1)
-				StorageUtil.SetIntValue(PlayerActor, "_SLH_iLactating", 1)
-				PlayerActor.SendModEvent("_SLSDDi_UpdateCow")
-			Endif
-		Endif
-
-		If (fctParasites.isInfectedByString( PlayerActor,  "FaceHugger" )) || (fctParasites.isInfectedByString( PlayerActor,  "FaceHuggerGag" ))
-			iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(PlayerActor, "_SLP_iFaceHuggerDate")
-			If (iParasiteDuration < 5)
-				Debug.MessageBox("Your belly grows as the critter fills it with thick fluids.")
-				fValue = 1.5 + (iParasiteDuration as Float) / 5.0
-				fctParasites.ApplyBodyChange( PlayerActor, "FaceHugger", "Belly", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxFaceHugger" ) )
-				PlayerActor.AddItem(SLP_CritterSemen, 2)
-				PlayerActor.EquipItem(SLP_CritterSemen, true,true)
-				PlayerActor.EquipItem(SLP_CritterSemen, true,true)
-
-			ElseIf (iParasiteDuration >= 5)
-				Debug.MessageBox("Your belly suddenly expells copious amounts of thick fluids.")
-				StorageUtil.SetIntValue(PlayerActor, "_SLP_iFaceHuggerDate", Game.QueryStat("Days Passed"))
-				fValue = 1.0
-				fctParasites.ApplyBodyChange( PlayerActor, "FaceHugger", "Belly", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxFaceHugger" ) )
-				SexLab.AddCum(PlayerActor,  Vaginal = true,  Oral = false,  Anal = true)
-			endif
-		Endif
-
-		If (fctParasites.isInfectedByString( PlayerActor,  "Barnacles" ))
-			iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(PlayerActor, "_SLP_iBarnaclesDate")
-			If  (iRandomNum < (iParasiteDuration * 10) ) && (!kLocation.IsSameLocation(SLP_BlackreachLocation)) && (!kLocation.HasKeyword(SLP_FalmerHiveLocType)) && (!kLocation.HasKeyword(SLP_CaveLocType)) && (!kLocation.HasKeyword(SLP_DwarvenRuinLocType))
-
-	  			fctParasites.tryParasiteNextStage(PlayerActor, "Barnacles")
-			endIf
-		endif
-
-		; Enable Chaurus Queen flares only if player is not Queen and not infected by Spriggan root
-		if (iChaurusQueenStage>=1) && (iChaurusQueenStage<5)  
-			;StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusQueenDate")==0
-			iParasiteDuration = daysPassed - StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusQueenDate")
-			If (iParasiteDuration >= 2)
-			 	fctParasites.tryParasiteNextStage(PlayerActor, "ChaurusQueen")
-			Endif
-		endif
-
-		iNextStageTicker = iNextStageTicker + (iNextStageTicker / 2)
-
-		StorageUtil.SetIntValue(PlayerActor, "_SLP_iNextStageTicker", iNextStageTicker)
-
-		iGameDateLastCheck = daysPassed
-
+		_dailyUpdate(PlayerActor)
 	else
-		; updates during the day
-		iChaurusQueenStage = StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusQueenStage")
-		iChaurusQueenDate = StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusQueenDate")
-
-		; Enable Chaurus Queen flares only if player is not Queen and not infected by Spriggan root
-		if (iChaurusQueenStage>=1) && (iChaurusQueenStage<=5)
-			;StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusQueenDate")==0
-			iParasiteDuration = daysPassed - StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusQueenDate")
-			If (Utility.RandomInt(0,100) <= _getParasiteTickerThreshold(PlayerActor, iNextStageTicker, iParasiteDuration, "ChaurusQueen") )
-			 	if (fctParasites.tryParasiteNextStage(PlayerActor, "ChaurusQueen"))
-			 		; next stage happened - reset counter
-			 		iNextStageTicker = (iNextStageTicker / 2)
-			 	endif
-			 endif
-		endif
-
-		If (iChaurusQueenStage>=5) 
-			; player is Queen and in combat, apply or remove claws automatically
-			if (PlayerActor.IsInCombat()) && (StorageUtil.GetIntValue(PlayerActor, "_SLP_toggleChaurusQueenWeapon")== 0)
-				If (fctParasites.isInfectedByString( PlayerActor,  "ChaurusQueenArmor" ))
-					fctParasites.extendChaurusWeapon( PlayerActor,  "ChaurusBlade") 
-					
-				elseIf (fctParasites.isInfectedByString( PlayerActor,  "ChaurusQueenBody" ))
-					fctParasites.extendChaurusWeapon( PlayerActor,  "ChaurusClaw") 
-				endif
-			elseif  (!PlayerActor.IsInCombat()) && (StorageUtil.GetIntValue(PlayerActor, "_SLP_toggleChaurusQueenWeapon")== 1)
-				If (fctParasites.isInfectedByString( PlayerActor,  "ChaurusQueenArmor" ))
-					fctParasites.retractChaurusWeapon( PlayerActor,  "ChaurusBlade")
-					
-				elseIf (fctParasites.isInfectedByString( PlayerActor,  "ChaurusQueenBody" ))
-					fctParasites.retractChaurusWeapon( PlayerActor,  "ChaurusClaw")
-				endif
-			Endif
-		endif
-
-
-		; Chance of Living Armor infection when swimming
-		if (PlayerActor.IsSwimming()) 
-			; debug.notification("Player is swimming...")
-			if (StorageUtil.GetIntValue(PlayerActor, "_SLP_lastSwimDate")!= daysPassed)
-				; Use date later to trigger 'dry tentacles' effect 
-				StorageUtil.SetIntValue(PlayerActor, "_SLP_lastSwimDate", daysPassed)
-			endif
-
-			if (!PlayerActor.IsInCombat())
-				if (fctParasites.tryPlayerLivingArmor())
-					iNextStageTicker = (iNextStageTicker / 2)
-				Endif
-			endif
-
-			; Heal while swimming
-			if (fctParasites.isInfectedByString( PlayerActor,  "SprigganRoot" )) || (fctParasites.isInfectedByString( PlayerActor,  "LivingArmor" ))
-				Float playersHealth = PlayerActor.GetActorValuePercentage("health")
-				if (playersHealth < 0.8)  
-				  	; Debug.Trace("The player has over half their health left")
-					;_SDSP_heal.RemoteCast(kPlayer, kPlayer, kPlayer)
-					PlayerActor.resethealthandlimbs()
-				endIf
-			endif
-		endif
-
-		if (iNextStageTicker>0)
-
-			; Chance of Spriggan Root growth when player is wet
-			; Spriggan growth is stopped by Seed Stone
-			if (fctParasites.isInfectedByString( PlayerActor,  "SprigganRoot" )) 
-				Weather currentWeather = Weather.GetCurrentWeather()
-				if (currentWeather.GetClassification() == 2)
-				    isWeatherRainy = true
-				endIf
-
-				if (PlayerActor.IsSwimming() || isWeatherRainy) 
-					; debug.notification("Player is wet...")
-					if (StorageUtil.GetIntValue(PlayerActor, "_SLP_lastWetDate")!= daysPassed)
-						StorageUtil.SetIntValue(PlayerActor, "_SLP_lastWetDate", daysPassed)
-					endif
-
-					iParasiteDuration = daysPassed - StorageUtil.GetIntValue(PlayerActor, "_SLP_iSprigganRootArmsDate")
-					If (Utility.RandomInt(0,100) <= _getParasiteTickerThreshold(PlayerActor, iNextStageTicker, iParasiteDuration, "SprigganRoot") )
-						if (fctParasites.tryParasiteNextStage(PlayerActor, "SprigganRoot"))
-							; Debug.Notification("[SLP] Next stage ticker RESET!")
-							iNextStageTicker = (iNextStageTicker / 2)
-						Endif
-					endif
-				endif
-			endif
- 
-			If (fctParasites.isInfectedByString( PlayerActor,  "SpiderPenis" ))
-				iParasiteDuration = daysPassed - StorageUtil.GetIntValue(PlayerActor, "_SLP_iSpiderPenisDate")
-				If (Utility.RandomInt(0,100) <= _getParasiteTickerThreshold(PlayerActor, iNextStageTicker, iParasiteDuration, "SpiderPenis") )
-					if (fctParasites.tryParasiteNextStage(PlayerActor, "SpiderPenis"))
-						iNextStageTicker = (iNextStageTicker / 2)
-					endif
-				endif
-
-			ElseIf (fctParasites.isInfectedByString( PlayerActor,  "SpiderEgg" ))
-				iParasiteDuration = daysPassed - StorageUtil.GetIntValue(PlayerActor, "_SLP_iSpiderEggDate")
-				If (Utility.RandomInt(0,100) <= _getParasiteTickerThreshold(PlayerActor, iNextStageTicker, iParasiteDuration, "SpiderEgg") )
-					if (fctParasites.tryParasiteNextStage(PlayerActor, "SpiderEgg"))
-						iNextStageTicker = (iNextStageTicker / 2)
-					endif
-
-				endif
-
-			ElseIf (fctParasites.isInfectedByString( PlayerActor,  "ChaurusWorm" )) 
-				iParasiteDuration = daysPassed - StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusWormDate")
-				If (Utility.RandomInt(0,100) <= _getParasiteTickerThreshold(PlayerActor, iNextStageTicker, iParasiteDuration, "ChaurusWorm") )
-					if (fctParasites.tryParasiteNextStage(PlayerActor, "ChaurusWorm"))
-						iNextStageTicker = (iNextStageTicker / 2)
-					endif
-				endif
-
-			ElseIf (fctParasites.isInfectedByString( PlayerActor,  "ChaurusWormVag" ))
-				iParasiteDuration = daysPassed - StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusWormVagDate")
-				If (Utility.RandomInt(0,100) <= _getParasiteTickerThreshold(PlayerActor, iNextStageTicker, iParasiteDuration, "ChaurusWormVag") )
-					if (fctParasites.tryParasiteNextStage(PlayerActor, "ChaurusWormVag"))
-						iNextStageTicker = (iNextStageTicker / 2)
-					endif
-				endif 
-
-			ElseIf (fctParasites.isInfectedByString( PlayerActor,  "FaceHugger" ))
-				iParasiteDuration = daysPassed - StorageUtil.GetIntValue(PlayerActor, "_SLP_iFaceHuggerDate")
-				If (Utility.RandomInt(0,100) <= _getParasiteTickerThreshold(PlayerActor, iNextStageTicker, iParasiteDuration, "FaceHugger") )
-					if (fctParasites.tryParasiteNextStage(PlayerActor, "FaceHugger"))
-						iNextStageTicker = (iNextStageTicker / 2)
-					endif
-				endif 
-
-			ElseIf (fctParasites.isInfectedByString( PlayerActor,  "FaceHuggerGag" ))
-				iParasiteDuration = daysPassed - StorageUtil.GetIntValue(PlayerActor, "_SLP_iFaceHuggerGagDate")
-				If (Utility.RandomInt(0,100) <= _getParasiteTickerThreshold(PlayerActor, iNextStageTicker, iParasiteDuration, "FaceHuggerGag") )
-					if (fctParasites.tryParasiteNextStage(PlayerActor, "FaceHuggerGag"))
-						iNextStageTicker = (iNextStageTicker / 2)
-					endif
-				endif 
-
-			ElseIf (fctParasites.isInfectedByString( PlayerActor,  "TentacleMonster" ))
-				iParasiteDuration = daysPassed - StorageUtil.GetIntValue(PlayerActor, "_SLP_iTentacleMonsterDate")
-				If (Utility.RandomInt(0,100) <= _getParasiteTickerThreshold(PlayerActor, iNextStageTicker, iParasiteDuration, "TentacleMonster") )
-					if (fctParasites.tryParasiteNextStage(PlayerActor, "TentacleMonster"))
-						iNextStageTicker = (iNextStageTicker / 2)
-					endif
-				endif
-			Endif
-
-		endif
-
-		If (StorageUtil.GetFloatValue(PlayerActor, "_SLP_thoughtsDelay" ) > 0.0) 
-			fctParasites.tryRandomParasiteThoughts("")
-		endif
-
-		iNextStageTicker = iNextStageTicker + 1
-		StorageUtil.SetIntValue(PlayerActor, "_SLP_iNextStageTicker", iNextStageTicker)
- 
+		_realTimeUpdate(PlayerActor)
 	endIf
+
+	If (SLP_fcts_flares.ConsumeHourTick(PlayerActor))
+		_hourlyUpdate(PlayerActor)
+	EndIf
 
 	iGameDateLastCheck = daysPassed  
 
 	RegisterForSingleUpdate(10)
 EndEvent
+
+; Fires an event for a parasite, then holds off that parasite until the next day and all other parasites until the next hour
+Bool Function _tryParasiteEvent(Actor kActor, String sParasite)
+	if (SLP_fcts_flares.IsHourLocked(kActor))
+		debug.trace("[SLP] Parasite event skipped (another event already fired this hour): " + sParasite)
+		Return False
+	endif
+
+	if (fctParasites.tryParasiteNextStage(kActor, sParasite))
+		SLP_fcts_flares.HoldUntilTomorrow(kActor, sParasite)
+		SLP_fcts_flares.LockCurrentHour(kActor)
+		Return True
+	endif
+	Return False
+EndFunction
+
+Int Function _getParasiteDuration(Actor kActor, String sParasite)
+	String sDateKey = "_SLP_i" + sParasite + "Date"
+	if (sParasite == "SprigganRoot")
+		sDateKey = "_SLP_iSprigganRootArmsDate"
+	endif
+	Return daysPassed - StorageUtil.GetIntValue(kActor, sDateKey)
+EndFunction
+
+Bool Function _isPlayerWet(Actor kActor)
+	Weather currentWeather = Weather.GetCurrentWeather()
+	Return kActor.IsSwimming() || ((currentWeather != None) && (currentWeather.GetClassification() == 2))
+EndFunction
+
+Bool Function _isFlareEligible(Actor kActor, String sParasite)
+	if (sParasite == "ChaurusQueen")
+		iChaurusQueenStage = StorageUtil.GetIntValue(kActor, "_SLP_iChaurusQueenStage")
+		Return (iChaurusQueenStage>=1) && (iChaurusQueenStage<=5)
+
+	elseif (sParasite == "SprigganRoot")
+		; Spriggan growth only happens when the host is wet
+		Return fctParasites.isInfectedByString( kActor,  "SprigganRoot" ) && _isPlayerWet(kActor)
+	endif
+
+	Return fctParasites.isInfectedByString( kActor,  sParasite )
+EndFunction
+
+Function _hourlyUpdate(Actor PlayerActor)
+	debug.trace("[SLP] Hourly updates")
+
+	If (StorageUtil.GetFloatValue(PlayerActor, "_SLP_thoughtsDelay" ) > 0.0) 
+		fctParasites.parasiteRandomThoughts(PlayerActor)
+	endif
+
+	String[] sParasites = SLP_fcts_flares.GetFlareParasites()
+	; Random starting point so the same parasite doesn't always win the hour
+	Int iOffset = Utility.RandomInt(0, sParasites.Length - 1)
+	Int i = 0
+	While (i < sParasites.Length) && (!SLP_fcts_flares.IsHourLocked(PlayerActor))
+		String sParasite = sParasites[(i + iOffset) % sParasites.Length]
+		If (_isFlareEligible(PlayerActor, sParasite))
+			If (SLP_fcts_flares.RollHourlyFlare(PlayerActor, sParasite, _getParasiteDuration(PlayerActor, sParasite)))
+				_tryParasiteEvent(PlayerActor, sParasite)
+			EndIf
+		EndIf
+		i += 1
+	EndWhile
+EndFunction
+
+Function _dailyUpdate(Actor PlayerActor)
+	Location kLocation = PlayerActor.GetCurrentLocation()
+ 	Int iParasiteDuration
+ 	Int iRandomNum = Utility.RandomInt(0,100)
+ 	Float fValue
+
+	debug.trace("[SLP] New day updates")
+	debug.trace("[SLP]    iDaysSinceLastCheck: " + iDaysSinceLastCheck)
+	debug.trace("[SLP]    daysPassed: " + daysPassed)
+
+	If (fctParasites.isInfectedByString( PlayerActor,  "SpiderPenis" ))
+		iParasiteDuration = _getParasiteDuration(PlayerActor, "SpiderPenis")
+		; Force at least 5 days with the parasite. Increase chance of expelling parasite each day after 5 days
+		If (Utility.RandomInt(0,95) > (100 - (iParasiteDuration / 5) ) )
+			_tryParasiteEvent(PlayerActor, "SpiderPenis")
+		endif
+
+	ElseIf (fctParasites.isInfectedByString( PlayerActor,  "SpiderEgg" ))
+		iParasiteDuration = _getParasiteDuration(PlayerActor, "SpiderEgg")
+		debug.trace("[SLP]    Spider egg - iParasiteDuration: " + iParasiteDuration)
+		debug.trace("[SLP]    Spider egg - iParasiteDuration trigger: " + (100 - (iParasiteDuration / 5) ))
+		If (Utility.RandomInt(0,95) > (100 - (iParasiteDuration / 5) ) )
+			_tryParasiteEvent(PlayerActor, "SpiderEgg")
+		endif
+
+	ElseIf (fctParasites.isInfectedByString( PlayerActor,  "ChaurusWorm" ))
+		iParasiteDuration = _getParasiteDuration(PlayerActor, "ChaurusWorm")
+		If (Utility.RandomInt(0,95) > (100 - (iParasiteDuration / 5) ) )
+			_tryParasiteEvent(PlayerActor, "ChaurusWorm")
+		endif
+
+	ElseIf (fctParasites.isInfectedByString( PlayerActor,  "ChaurusWormVag" ))
+		iParasiteDuration = _getParasiteDuration(PlayerActor, "ChaurusWormVag")
+		If (Utility.RandomInt(0,95) > (100 - (iParasiteDuration / 5) ) )
+			_tryParasiteEvent(PlayerActor, "ChaurusWormVag")
+		endif
+	Endif
+
+	If (fctParasites.isInfectedByString( PlayerActor,  "TentacleMonster" ))
+		iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(PlayerActor, "_SLP_iTentacleMonsterDate")
+		If (iParasiteDuration < 10)
+			Debug.MessageBox("Your breasts grow under the influence of the tentacles.")
+			fValue = 1.0 + (iParasiteDuration as Float) / 10.0
+			fctParasites.ApplyBodyChange( PlayerActor, "TentacleMonster", "Breast", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_breastMaxTentacleMonster" ) )
+		endif
+		If (iParasiteDuration >= 10) && (StorageUtil.GetIntValue(PlayerActor, "_SLH_iLactating")!=1)
+			StorageUtil.SetIntValue(PlayerActor, "_SLH_iLactating", 1)
+			PlayerActor.SendModEvent("_SLSDDi_UpdateCow")
+		Endif
+	Endif
+	If (fctParasites.isInfectedByString( PlayerActor,  "LivingArmor" ))
+		iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(PlayerActor, "_SLP_iLivingArmorDate")
+		If (iParasiteDuration < 10)
+			Debug.MessageBox("Your breasts grow under the influence of the tentacles.")
+			fValue = 1.0 + (iParasiteDuration as Float) / 10.0
+			fctParasites.ApplyBodyChange( PlayerActor, "LivingArmor", "Breast", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_breastMaxLivingArmor" ) )
+		endif
+		If (iParasiteDuration >= 10) && (StorageUtil.GetIntValue(PlayerActor, "_SLH_iLactating")!=1)
+			StorageUtil.SetIntValue(PlayerActor, "_SLH_iLactating", 1)
+			PlayerActor.SendModEvent("_SLSDDi_UpdateCow")
+		Endif
+	Endif
+
+	If (fctParasites.isInfectedByString( PlayerActor,  "FaceHugger" )) || (fctParasites.isInfectedByString( PlayerActor,  "FaceHuggerGag" ))
+		iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(PlayerActor, "_SLP_iFaceHuggerDate")
+		If (iParasiteDuration < 5)
+			Debug.MessageBox("Your belly grows as the critter fills it with thick fluids.")
+			fValue = 1.5 + (iParasiteDuration as Float) / 5.0
+			fctParasites.ApplyBodyChange( PlayerActor, "FaceHugger", "Belly", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxFaceHugger" ) )
+			PlayerActor.AddItem(SLP_CritterSemen, 2)
+			PlayerActor.EquipItem(SLP_CritterSemen, true,true)
+			PlayerActor.EquipItem(SLP_CritterSemen, true,true)
+
+		ElseIf (iParasiteDuration >= 5)
+			Debug.MessageBox("Your belly suddenly expells copious amounts of thick fluids.")
+			StorageUtil.SetIntValue(PlayerActor, "_SLP_iFaceHuggerDate", Game.QueryStat("Days Passed"))
+			fValue = 1.0
+			fctParasites.ApplyBodyChange( PlayerActor, "FaceHugger", "Belly", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxFaceHugger" ) )
+			SexLab.AddCum(PlayerActor,  Vaginal = true,  Oral = false,  Anal = true)
+		endif
+	Endif
+
+	If (fctParasites.isInfectedByString( PlayerActor,  "Barnacles" ))
+		iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(PlayerActor, "_SLP_iBarnaclesDate")
+		If  (iRandomNum < (iParasiteDuration * 10) ) && (!kLocation.IsSameLocation(SLP_BlackreachLocation)) && (!kLocation.HasKeyword(SLP_FalmerHiveLocType)) && (!kLocation.HasKeyword(SLP_CaveLocType)) && (!kLocation.HasKeyword(SLP_DwarvenRuinLocType))
+
+		  			_tryParasiteEvent(PlayerActor, "Barnacles")
+		endIf
+	endif
+
+	; Enable Chaurus Queen flares only if player is not Queen and not infected by Spriggan root
+	iChaurusQueenStage = StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusQueenStage")
+	if (iChaurusQueenStage>=1) && (iChaurusQueenStage<5)  
+		iParasiteDuration = _getParasiteDuration(PlayerActor, "ChaurusQueen")
+		If (iParasiteDuration >= 2)
+		 	_tryParasiteEvent(PlayerActor, "ChaurusQueen")
+		Endif
+	endif
+EndFunction
+
+; Checks that need to react quickly (combat, swimming, weather)
+Function _realTimeUpdate(Actor PlayerActor)
+	iChaurusQueenStage = StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusQueenStage")
+	iChaurusQueenDate = StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusQueenDate")
+
+	If (iChaurusQueenStage>=5) 
+		; player is Queen and in combat, apply or remove claws automatically
+		if (PlayerActor.IsInCombat()) && (StorageUtil.GetIntValue(PlayerActor, "_SLP_toggleChaurusQueenWeapon")== 0)
+			If (fctParasites.isInfectedByString( PlayerActor,  "ChaurusQueenArmor" ))
+				fctParasites.extendChaurusWeapon( PlayerActor,  "ChaurusBlade") 
+				
+			elseIf (fctParasites.isInfectedByString( PlayerActor,  "ChaurusQueenBody" ))
+				fctParasites.extendChaurusWeapon( PlayerActor,  "ChaurusClaw") 
+			endif
+		elseif  (!PlayerActor.IsInCombat()) && (StorageUtil.GetIntValue(PlayerActor, "_SLP_toggleChaurusQueenWeapon")== 1)
+			If (fctParasites.isInfectedByString( PlayerActor,  "ChaurusQueenArmor" ))
+				fctParasites.retractChaurusWeapon( PlayerActor,  "ChaurusBlade")
+				
+			elseIf (fctParasites.isInfectedByString( PlayerActor,  "ChaurusQueenBody" ))
+				fctParasites.retractChaurusWeapon( PlayerActor,  "ChaurusClaw")
+			endif
+		Endif
+	endif
+
+	; Chance of Living Armor infection when swimming
+	if (PlayerActor.IsSwimming()) 
+		if (StorageUtil.GetIntValue(PlayerActor, "_SLP_lastSwimDate")!= daysPassed)
+			; Use date later to trigger 'dry tentacles' effect 
+			StorageUtil.SetIntValue(PlayerActor, "_SLP_lastSwimDate", daysPassed)
+		endif
+
+		if (!PlayerActor.IsInCombat())
+			fctParasites.tryPlayerLivingArmor()
+		endif
+
+		; Heal while swimming
+		if (fctParasites.isInfectedByString( PlayerActor,  "SprigganRoot" )) || (fctParasites.isInfectedByString( PlayerActor,  "LivingArmor" ))
+			Float playersHealth = PlayerActor.GetActorValuePercentage("health")
+			if (playersHealth < 0.8)  
+				PlayerActor.resethealthandlimbs()
+			endIf
+		endif
+	endif
+
+	if (fctParasites.isInfectedByString( PlayerActor,  "SprigganRoot" )) && _isPlayerWet(PlayerActor)
+		if (StorageUtil.GetIntValue(PlayerActor, "_SLP_lastWetDate")!= daysPassed)
+			StorageUtil.SetIntValue(PlayerActor, "_SLP_lastWetDate", daysPassed)
+		endif
+	endif
+EndFunction
 
 
 Event OnSexLabStart(int threadID, bool HasPlayer)
@@ -742,14 +621,12 @@ Event OnSexLabEnd(int threadID, bool HasPlayer)
 				if (Utility.RandomInt(1,100)<= (fChanceChaurusWorm as Int) )
 					; PlayerActor.SendModEvent("SLPInfectChaurusWorm")
 					if (fctParasites.infectParasiteByString(PlayerActor, "ChaurusWorm"))
-						iNextStageTicker = (iNextStageTicker / 2)
 						Debug.MessageBox("You moan helplessly as a thick worm forces itself inside your guts.")
 					Endif
 				Endif
 				if (Utility.RandomInt(1,100)<= (fChanceChaurusWormVag as Int) )
 					; PlayerActor.SendModEvent("SLPInfectChaurusWormVag")
 					if (fctParasites.infectParasiteByString(PlayerActor, "ChaurusWormVag"))
-						iNextStageTicker = (iNextStageTicker / 2)
 						Debug.MessageBox("You shudder deeply as a squirming worm forces itself inside your womb.")
 					Endif
 				Endif
@@ -770,14 +647,12 @@ Event OnSexLabEnd(int threadID, bool HasPlayer)
 
 				if (Utility.RandomInt(1,100)<= (fChanceSpiderPenis as Int) )
 					if (fctParasites.infectParasiteByString(PlayerActor, "SpiderPenis"))
-						iNextStageTicker = (iNextStageTicker / 2)
 						kSexPartner = _firstNotPlayer(actors)
 						SpiderFollowerAlias.ForceRefTo(kSexPartner)
 						Debug.MessageBox("You gasp as the spider fills your womb with a string of slimy eggs. Unfortunately, the penis of the spider remains firmly lodged inside you after the act.")
 					Endif
 				elseif (Utility.RandomInt(1,100)<= (fChanceSpiderEgg as Int) )
 					if (fctParasites.infectParasiteByString(PlayerActor, "SpiderEgg"))
-						iNextStageTicker = (iNextStageTicker / 2)
 						Debug.MessageBox("You gasp as the spider fills your womb with a string of slimy eggs.")
 					Endif
 				endif

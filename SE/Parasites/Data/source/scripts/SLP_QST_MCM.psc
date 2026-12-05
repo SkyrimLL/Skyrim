@@ -96,6 +96,9 @@ bool		_autoRemoveDragonWings = false
 float		_flareDelay = -1.0
 float		_thoughtsDelay = -1.0
 
+String[]	_flareParasites
+Int[]		_flareChanceOIDs
+
 bool		_toggleRefreshAll = false
 bool		_toggleClearAll = false
 
@@ -268,6 +271,8 @@ event OnPageReset(string a_page)
 		AddHeaderOption("$ Events control")
 		AddSliderOptionST("STATE_FLARE_DELAY","$Flare Frequency", _flareDelay ,"{1}")
 		AddSliderOptionST("STATE_THOUGHTS_DELAY","$Thoughts Frequency", _thoughtsDelay ,"{1}")
+
+		_addFlareChanceOptions()
 
 		AddHeaderOption("$ Chance of infection")
 		AddSliderOptionST("STATE_SPIDEREGG_CHANCE","$Spider Eggs (Vaginal plug)", _chanceSpiderEgg,"{0} %")
@@ -1777,7 +1782,7 @@ state STATE_THOUGHTS_DELAY ; SLIDER
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("$Controls frequency of 'thoughts' or comments about Parasites effects. This comes on top of messages from parasites devices. High values means more frequent. Use 0 to turn off.")
+		SetInfoText("$Parasite thoughts are shown once every in-game hour while this is above 0. Use 0 to turn them off.")
 	endEvent
 endState
 
@@ -1970,6 +1975,84 @@ state STATE_RESET ; TOGGLE
 endState
 
 
+; ------- Per-parasite hourly flare chance sliders
+
+String Function _getFlareLabel(String sParasite)
+	If (sParasite == "SpiderEgg")
+		Return "$Spider Eggs (Vaginal plug)"
+	ElseIf (sParasite == "SpiderPenis")
+		Return "$Spider Penis (Vaginal plug)"
+	ElseIf (sParasite == "ChaurusWorm")
+		Return "$Chaurus Worm (Anal plug)"
+	ElseIf (sParasite == "ChaurusWormVag")
+		Return "$Vaginal Chaurus Worm (Vaginal plug)"
+	ElseIf (sParasite == "TentacleMonster")
+		Return "$Tentacle Monster (Harness)"
+	ElseIf (sParasite == "FaceHugger")
+		Return "$Hip Hugger (Belt)"
+	ElseIf (sParasite == "FaceHuggerGag")
+		Return "$Face Hugger (Gag)"
+	ElseIf (sParasite == "SprigganRoot")
+		Return "$Spriggan Roots (when wet)"
+	ElseIf (sParasite == "ChaurusQueen")
+		Return "$Chaurus Queen"
+	EndIf
+	Return sParasite
+EndFunction
+
+Function _addFlareChanceOptions()
+	_flareParasites = SLP_fcts_flares.GetFlareParasites()
+	_flareChanceOIDs = Utility.CreateIntArray(_flareParasites.Length)
+
+	AddHeaderOption("$ Flare chance per hour")
+	Int i = 0
+	While (i < _flareParasites.Length)
+		_flareChanceOIDs[i] = AddSliderOption(_getFlareLabel(_flareParasites[i]), StorageUtil.GetFloatValue(kPlayer, SLP_fcts_flares.FlareChanceKey(_flareParasites[i])), "{1} %")
+		i += 1
+	EndWhile
+EndFunction
+
+Int Function _getFlareOptionIndex(Int a_option)
+	If (_flareChanceOIDs)
+		Return _flareChanceOIDs.Find(a_option)
+	EndIf
+	Return -1
+EndFunction
+
+event OnOptionSliderOpen(int a_option)
+	Int i = _getFlareOptionIndex(a_option)
+	If (i >= 0)
+		SetSliderDialogStartValue( StorageUtil.GetFloatValue(kPlayer, SLP_fcts_flares.FlareChanceKey(_flareParasites[i])) )
+		SetSliderDialogDefaultValue( SLP_fcts_flares.GetDefaultFlareChance(_flareParasites[i]) )
+		SetSliderDialogRange( 0.0, 100.0 )
+		SetSliderDialogInterval( 0.5 )
+	EndIf
+endEvent
+
+event OnOptionSliderAccept(int a_option, float a_value)
+	Int i = _getFlareOptionIndex(a_option)
+	If (i >= 0)
+		StorageUtil.SetFloatValue(kPlayer, SLP_fcts_flares.FlareChanceKey(_flareParasites[i]), a_value )
+		SetSliderOptionValue(a_option, a_value, "{1} %")
+	EndIf
+endEvent
+
+event OnOptionDefault(int a_option)
+	Int i = _getFlareOptionIndex(a_option)
+	If (i >= 0)
+		Float fDefault = SLP_fcts_flares.GetDefaultFlareChance(_flareParasites[i])
+		StorageUtil.SetFloatValue(kPlayer, SLP_fcts_flares.FlareChanceKey(_flareParasites[i]), fDefault )
+		SetSliderOptionValue(a_option, fDefault, "{1} %")
+	EndIf
+endEvent
+
+event OnOptionHighlight(int a_option)
+	If (_getFlareOptionIndex(a_option) >= 0)
+		SetInfoText("$Chance of a flare each in-game hour, multiplied by the number of days with the parasite and by Flare Frequency (5 = x1). Once a flare happens, that parasite stays quiet until the next day. Use 0 to turn off flares for this parasite.")
+	EndIf
+endEvent
+
+
 Function _setParasiteSettings()
 
 	if (_chanceSpiderEgg==-1.0)
@@ -2068,6 +2151,8 @@ Function _setParasiteSettings()
 		StorageUtil.SetFloatValue(kPlayer, "_SLP_flareDelay", 5.0 ) 
 		_flareDelay = 5.0
 	Endif
+
+	SLP_fcts_flares.InitFlareChanceDefaults(kPlayer)
 
 
 

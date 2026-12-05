@@ -103,6 +103,7 @@ Bool Function applyTentacleMonster( Actor kActor  )
 
 	StorageUtil.SetIntValue(kActor, "_SLP_toggleTentacleMonster", 1 )
 	StorageUtil.SetIntValue(kActor, "_SLP_iTentacleMonsterDate", Game.QueryStat("Days Passed"))
+	SLP_fcts_flares.HoldUntilTomorrow(kActor, "TentacleMonster")
 	StorageUtil.SetIntValue(kActor, "_SLP_iInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iInfections") + 1)
 	StorageUtil.SetIntValue(kActor, "_SLP_iTentacleMonsterInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iTentacleMonsterInfections") + 1)
 

@@ -1332,7 +1332,31 @@ Float Function GetSatCheckpointHours()
 	Return fHours
 EndFunction
 
+Int Function GetSatMaxGainPerCheckpoint()
+	Return StorageUtil.GetIntValue(none, "_SD_iSatMaxGainPerCheckpoint", 20)
+EndFunction
+
+Function ResetSatisfactionGainPeriod(Actor kMaster)
+	StorageUtil.SetIntValue(kMaster, "_SD_iSatGainThisPeriod", 0)
+EndFunction
+
+Int Function ClampSatisfactionGain(Actor kMaster, Int iModValue)
+	; Prevents spamming gifts/actions: positive satisfaction gains are capped per checkpoint period
+	Int iGainSoFar = StorageUtil.GetIntValue(kMaster, "_SD_iSatGainThisPeriod")
+	Int iRemaining = GetSatMaxGainPerCheckpoint() - iGainSoFar
+
+	If (iRemaining <= 0)
+		Return 0
+	ElseIf (iModValue > iRemaining)
+		iModValue = iRemaining
+	EndIf
+
+	StorageUtil.SetIntValue(kMaster, "_SD_iSatGainThisPeriod", iGainSoFar + iModValue)
+	Return iModValue
+EndFunction
+
 Function InitMasterSatisfaction(Actor kMaster, Actor kSlave)
+	ResetSatisfactionGainPeriod(kMaster)
 	StorageUtil.SetIntValue(kMaster, "_SD_iSatisfaction", Utility.RandomInt(20, 50))
 	StorageUtil.SetIntValue(kMaster, "_SD_iHappyDays", 0)
 	StorageUtil.SetIntValue(kMaster, "_SD_iUnhappyDays", 0)
@@ -1365,6 +1389,14 @@ Int Function ModMasterSatisfaction(Actor kMaster, Int iModValue, String sReason 
 		iModValue = iModValue / 2
 	ElseIf (iModValue > 0) && (iPersonality == 6) ; Perfectionist - hard to please
 		iModValue = iModValue / 2
+	EndIf
+
+	If (iModValue > 0)
+		Int iRequested = iModValue
+		iModValue = ClampSatisfactionGain(kMaster, iModValue)
+		If (iModValue < iRequested)
+			debugTrace(" Satisfaction gain capped for this period: " + iModValue + " of " + iRequested + " (" + sReason + ")")
+		EndIf
 	EndIf
 
 	iSatisfaction = funct.intWithinRange(iSatisfaction + iModValue, 0, 100)
@@ -1494,6 +1526,7 @@ Function SlaveryCheckpoint(Actor kMaster, Actor kSlave)
 	Int iRandomNum = Utility.RandomInt(0, 100)
 
 	StorageUtil.SetFloatValue(kSlave, "_SD_fLastCheckpointTime", Utility.GetCurrentGameTime())
+	ResetSatisfactionGainPeriod(kMaster)
 
 	Debug.Notification("Satisfaction checkpoint.")
 
@@ -1514,6 +1547,45 @@ Function SlaveryCheckpoint(Actor kMaster, Actor kSlave)
 
 	debugTrace(" Satisfaction checkpoint - satisfaction: " + iSatisfaction + "%")
 
+	If (IsCreatureMaster(kMaster))
+		CheckpointCreatureMaster(kMaster, kSlave, iSatisfaction, iRandomNum)
+	Else
+		CheckpointHumanoidMaster(kMaster, kSlave, iSatisfaction, iRandomNum)
+	EndIf
+EndFunction
+
+Bool Function IsCreatureMaster(Actor kMaster)
+	; Falmer and beast masters cannot talk, hand out tasks, force-feed drinks or handle gold
+	Return (StorageUtil.GetIntValue(kMaster, "_SD_iMasterIsCreature") == 1) || fctFactions.checkIfFalmer(kMaster)
+EndFunction
+
+Function CheckpointCreatureMaster(Actor kMaster, Actor kSlave, Int iSatisfaction, Int iRandomNum)
+	If (iSatisfaction < GetSatUnhappyThreshold())
+		; Unhappy master - whipping only if allowed by the master race settings, rough use otherwise
+		Debug.Notification("$Your owner growls at you.")
+		If (iRandomNum > 50) && (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryWhippingSceneOn") == 1)
+			kMaster.SendModEvent("PCSubWhip")
+		Else
+			funct.SanguineRape(kMaster, kSlave, "Rough")
+		EndIf
+
+	ElseIf (iSatisfaction > GetSatHappyThreshold())
+		; Happy master - sex
+		funct.SanguineRape(kMaster, kSlave, "Sex")
+
+	Else
+		; Master is neither happy nor unhappy - creatures mostly claim or inspect their slave
+		If (iRandomNum > 60)
+			funct.SanguineRape(kMaster, kSlave, "Sex")
+		ElseIf (iRandomNum > 30)
+			Debug.Notification("Your owner circles around you, sniffing you.")
+		Else
+			debugTrace(" Satisfaction checkpoint - creature master ignores you")
+		EndIf
+	EndIf
+EndFunction
+
+Function CheckpointHumanoidMaster(Actor kMaster, Actor kSlave, Int iSatisfaction, Int iRandomNum)
 	If (iSatisfaction < GetSatUnhappyThreshold())
 		; Unhappy master - punishment
 		If (iRandomNum > 50)

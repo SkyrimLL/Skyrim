@@ -37,6 +37,7 @@ _SLP_WhiterunSanctuaryPlayerAltarEffect.Disable()
 
 StorageUtil.SetIntValue(kPlayer, "_SLP_iChaurusQueenStage",  1)
 StorageUtil.SetIntValue(kPlayer, "_SLP_iChaurusQueenDate", Game.QueryStat("Days Passed"))
+SLP_fcts_flares.HoldUntilTomorrow(kPlayer, "ChaurusQueen")
 ;END CODE
 EndFunction
 ;END FRAGMENT
