@@ -277,7 +277,7 @@ Event OnLocationChange(Location akOldLoc, Location akNewLoc)
 		SendModEvent("PCSubFree") ; Self.GetOwningQuest().Stop()
 		Wait( fRFSU * 5.0 )
 	EndIf
-	If !kMaster || !kSlave || kMaster.IsDisabled() || kMaster.IsDead() ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
+	If !kMaster || !kSlave || _sdqs_fcts_slavery.IsActorDisabled(kMaster) || kMaster.IsDead() ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
 		debugTrace(" OnLocationChange safeguard - Master dead or disabled - Stop enslavement")
 		Debug.Notification( "$Your owner is either dead or left you...")
 
@@ -585,7 +585,7 @@ State monitor
 			SendModEvent("PCSubFree")
 			; Self.GetOwningQuest().Stop()
 
-		ElseIf !kMaster || !kSlave || kMaster.IsDisabled() || kMaster.IsDead() ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
+		ElseIf !kMaster || !kSlave || _sdqs_fcts_slavery.IsActorDisabled(kMaster) || kMaster.IsDead() ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
 			debugTrace(" monitor: Master dead or disabled - Stop enslavement")
 			Debug.Notification( "$Your owner is either dead or left you...")
 
@@ -786,37 +786,8 @@ State monitor
 					SexLab.ActorLib.StripActor(kSlave, VictimRef = kSlave, DoAnimate= false)
 
 
-					If (fctSlavery.ModMasterTrust( kMaster, -1)<0) || (StorageUtil.GetIntValue( kSlave , "_SD_iDom") > StorageUtil.GetIntValue( kSlave, "_SD_iSub") )
-
-						Int iRandomNum = Utility.RandomInt(0,100)
-
-						if (iRandomNum > 90) && (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryPunishmentSceneOn")==1)
-							; Punishment
-							; 
-							If (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryPunishmentOn")==1)
-								enslavement.PunishSlave(kMaster,kSlave,"Bra")
-							endif
-							; _SDKP_sex.SendStoryEvent(akRef1 = kMaster, akRef2 = kSlave, aiValue1 = 3, aiValue2 = RandomInt( 0, _SDGVP_punishments.GetValueInt() ) )
-							; kMaster.SendModEvent("PCSubPunish")
-							funct.SanguinePunishment( kMaster )
-
-						ElseIf (iRandomNum > 80) && (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryWhipSceneOn")==1)
-							; Whipping
-							; 
-							If (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryPunishmentOn")==1)
-								enslavement.PunishSlave(kMaster,kSlave, "Belt")
-							endif
-							; _SDKP_sex.SendStoryEvent(akRef1 = kMaster, akRef2 = kSlave, aiValue1 = 5 )
-							; kMaster.SendModEvent("PCSubWhip")
-							funct.SanguineWhip( kMaster )
-
-						ElseIf (iRandomNum > 70)
-							; Sex
-							; _SDKP_sex.SendStoryEvent(akRef1 = kMaster, akRef2 = kSlave, aiValue1 = 0, aiValue2 = RandomInt( 0, _SDGVP_positions.GetValueInt() ) )
-							kMaster.SendModEvent("PCSubSex", "Rough")
-						EndIf
- 
-					EndIf
+					; Disobedience lowers satisfaction - the punishment itself is handed out at the next timed checkpoint
+					fctSlavery.ModMasterTrust( kMaster, -1, "wearing clothes")
 				EndIf
 
 				If (StorageUtil.GetStringValue(kSlave, "_SD_sDefaultStance") != "Crawling")
@@ -842,10 +813,12 @@ State monitor
 					EndIf
 				Endif
 
-				Weapon krHand = kSlave.GetEquippedWeapon()
-				Weapon klHand = kSlave.GetEquippedWeapon( True )
+				; Ignore the engine Unarmed weapon and weapon-drawn states without an actual weapon
+				; (Devious Devices bound animations report both while the hands are empty)
+				Weapon krHand = enslavement.fctInventory.getRealEquippedWeapon( kSlave )
+				Weapon klHand = enslavement.fctInventory.getRealEquippedWeapon( kSlave, True )
 
-				If (fMasterDistance < fKneelingDistance)  && (!fctOutfit.isWristRestraintEquipped(kSlave)) && ((StorageUtil.GetIntValue(kSlave, "_SD_iEnableWeaponEquip") == 0)   || (StorageUtil.GetIntValue(kSlave, "_SD_iHandsFree") == 0)  || (StorageUtil.GetIntValue(kSlave, "_SD_iEnableAction") == 0)) && (kSlave.IsWeaponDrawn() || krHand || klHand)
+				If (fMasterDistance < fKneelingDistance)  && (!fctOutfit.isWristRestraintEquipped(kSlave)) && ((StorageUtil.GetIntValue(kSlave, "_SD_iEnableWeaponEquip") == 0)   || (StorageUtil.GetIntValue(kSlave, "_SD_iHandsFree") == 0)  || (StorageUtil.GetIntValue(kSlave, "_SD_iEnableAction") == 0)) && (krHand || klHand)
 
 					; Drop current weapon 
 					if(kSlave.IsWeaponDrawn())
@@ -868,33 +841,12 @@ State monitor
 					; Debug.Trace("[SD] _SD_iHandsFree: " + StorageUtil.GetIntValue(kSlave, "_SD_iHandsFree"))
 					; Debug.Trace("[SD] _SD_iEnableAction: " + StorageUtil.GetIntValue(kSlave, "_SD_iEnableAction"))
 
-					If (fctSlavery.ModMasterTrust( kMaster, -1)<0)
-
-						Int iRandomNum = Utility.RandomInt(0,100)
-
-						if (iRandomNum > 70) && (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryPunishmentSceneOn")==1)
-							; Punishment
-							; 
-							if (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryPunishmentOn")==1)
-								enslavement.PunishSlave(kMaster,kSlave, "Gag")
-							endif
-							; _SDKP_sex.SendStoryEvent(akRef1 = kMaster, akRef2 = kSlave, aiValue1 = 3, aiValue2 = RandomInt( 0, _SDGVP_punishments.GetValueInt() ) )
-							; kMaster.SendModEvent("PCSubPunish")
-							funct.SanguinePunishment( kMaster )
-
-						ElseIf (iRandomNum > 50) && (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryWhipSceneOn")==1)
-							; Whipping
-							; enslavement.PunishSlave(kMaster,kSlave, "Yoke")
-							; _SDKP_sex.SendStoryEvent(akRef1 = kMaster, akRef2 = kSlave, aiValue1 = 5 )
-							; kMaster.SendModEvent("PCSubWhip")
-							funct.SanguineWhip( kMaster )
-						
-						else
-							kMaster.SendModEvent("PCSubSex","Rough")
-
-						EndIf
-
-					Endif
+					; Only an actual weapon counts as disobedience - drawn fists or animation-driven
+					; weapon-drawn states would otherwise trigger on every monitor tick.
+					; The punishment itself is handed out at the next timed checkpoint.
+					If ( krHand || klHand )
+						fctSlavery.ModMasterTrust( kMaster, -1, "holding a weapon")
+					EndIf
 				EndIf
 
 			ElseIf ( GetCurrentRealTime() - fOutOfCellTime > fCalcOOCLimit )
@@ -1079,7 +1031,7 @@ State escape_shock
 			SendModEvent("PCSubFree")
 			; Self.GetOwningQuest().Stop()
 
-		ElseIf !kMaster || !kSlave || kMaster.IsDisabled() || kMaster.IsDead() ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
+		ElseIf !kMaster || !kSlave || _sdqs_fcts_slavery.IsActorDisabled(kMaster) || kMaster.IsDead() ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
 			debugTrace(" escape_shock: Master dead or disabled - Stop enslavement")
 			Debug.Notification( "$Your owner is either dead or left you...")
 
@@ -1223,7 +1175,7 @@ State escape_choke
 
 		UpdateMasterSlave()
 
-		If !kMaster || !kSlave || kMaster.IsDisabled() || kMaster.IsDead() ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
+		If !kMaster || !kSlave || _sdqs_fcts_slavery.IsActorDisabled(kMaster) || kMaster.IsDead() ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
 			debugTrace(" escape_choke: Master dead or disabled - Stop enslavement")
 			Debug.Notification( "$Your owner is either dead or left you...")
 
@@ -1429,7 +1381,7 @@ State caged
 
 		UpdateMasterSlave()
 
-		If !kMaster || !kSlave || kMaster.IsDisabled() || kMaster.IsDead() ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
+		If !kMaster || !kSlave || _sdqs_fcts_slavery.IsActorDisabled(kMaster) || kMaster.IsDead() ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
 			debugTrace(" caged: Master dead or disabled - Stop enslavement")
 			Debug.Notification( "$Your owner is either dead or left you...")
 
@@ -1556,7 +1508,6 @@ Function _slaveStatusTicker()
 				; Count how many actions add to distrust. For every 5 actions, drecrease 1 allowace point
 				If (StorageUtil.GetIntValue(kMaster, "_SD_iEnslavedTrustToken") >=5)
 					; Debug.Notification( "[SD] Cash in trust tokens: " + StorageUtil.GetIntValue(kMaster, "_SD_iEnslavedTrustToken"))
-					fctSlavery.ModMasterTrust( kMaster, -1 - (StorageUtil.GetIntValue(kMaster, "_SD_iEnslavedTrustToken") / 5) )
 					fctSlavery.ModMasterSatisfaction( kMaster, -1 - (StorageUtil.GetIntValue(kMaster, "_SD_iEnslavedTrustToken") / 5), "disobedience" )
 					StorageUtil.SetIntValue(kMaster, "_SD_iEnslavedTrustToken", 0) ; cash tokens in
 				endif

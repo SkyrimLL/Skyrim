@@ -580,13 +580,53 @@ Function PlayIdleWrapper(actor akActor, idle theIdle)
 	akActor.PlayIdle(theIdle)
 EndFunction
 
-; Forces an actor back to its default idle. Creatures use race-specific graph events
-; (same mapping as sslActorAlias.SendDefaultAnimEvent) since IdleForceDefaultState does not apply to them.
+; Forces an actor back to its default idle. Creatures also get their 3D reloaded (disable/enable),
+; since graph events alone do not release some of them from a lingering SexLab pose.
 Function ResetActorIdle(Actor akActor)
 	If (akActor == None) || akActor.IsDead()
 		Return
 	EndIf
 
+	_sendDefaultIdleEvents(akActor)
+
+	If akActor.HasKeywordString("ActorTypeNPC")
+		Return
+	EndIf
+
+	akActor.StopTranslation()
+	akActor.SetVehicle(None)
+	akActor.SetRestrained(False)
+	akActor.SetDontMove(False)
+
+	If akActor.Is3DLoaded()
+		Reload3D(akActor)
+	EndIf
+
+	akActor.EvaluatePackage()
+EndFunction
+
+; Disable/Enable while flagged so _sdqs_fcts_slavery.IsActorDisabled() does not treat a
+; briefly disabled master as gone and free the player.
+Function Reload3D(Actor akActor)
+	StorageUtil.SetFloatValue(akActor, "_SD_fRefreshing3DRealTime", Utility.GetCurrentRealTime())
+	StorageUtil.SetIntValue(akActor, "_SD_iRefreshing3D", 1)
+
+	akActor.Disable()
+	Utility.Wait(0.1)
+	akActor.Enable()
+
+	Int iTries = 0
+	While !akActor.Is3DLoaded() && (iTries < 30)
+		Utility.Wait(0.1)
+		iTries += 1
+	EndWhile
+
+	StorageUtil.UnsetIntValue(akActor, "_SD_iRefreshing3D")
+	StorageUtil.UnsetFloatValue(akActor, "_SD_fRefreshing3DRealTime")
+EndFunction
+
+; Creature events mirror sslActorAlias.SendDefaultAnimEvent since IdleForceDefaultState does not apply to them.
+Function _sendDefaultIdleEvents(Actor akActor)
 	Debug.SendAnimationEvent(akActor, "AnimObjectUnequip")
 
 	If akActor.HasKeywordString("ActorTypeNPC")

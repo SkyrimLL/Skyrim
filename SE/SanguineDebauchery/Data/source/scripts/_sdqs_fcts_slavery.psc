@@ -1133,45 +1133,25 @@ Int Function ModMasterTrustTokens(Actor kMaster, int iModValue)
 
 EndFunction
 
-Int Function ModMasterTrust(Actor kMaster, int iModValue)
+Int Function ModMasterTrust(Actor kMaster, int iModValue, String sReason = "trust")
+	; Legacy adapter - trust is derived from satisfaction (trust = (satisfaction - 50) / 2)
+	; in SyncSatisfactionLegacyValues, so 1 trust point maps to 2 satisfaction points.
 	Actor kPlayer = Game.GetPlayer()
-	Int iSlaveryLevel = StorageUtil.GetIntValue(kPlayer, "_SD_iSlaveryLevel")
-	Int iTrust = StorageUtil.GetIntValue(kMaster, "_SD_iTrust")  
-	Int iMaxTrust = 50
-	Int iMinTrust = -50
 
-	If (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 0)
+	If (kMaster == None) || (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 0)
 		; Catch calls when slave has been released
-		Return iTrust
+		Return StorageUtil.GetIntValue(kMaster, "_SD_iTrust")
 	Endif
 
 	; double penalty if player is not in same cell as master
-	If (kPlayer.GetParentCell() != kMaster.GetParentCell())
+	If (iModValue < 0) && (kPlayer.GetParentCell() != kMaster.GetParentCell())
 		iModValue = iModValue * 2
 	Endif
 
-	debugTrace(" Trust pool before update: " + iTrust)
+	ModMasterSatisfaction(kMaster, iModValue * 2, sReason)
 
-	iTrust = iTrust + iModValue
-
-	If (StorageUtil.GetIntValue(kMaster, "_SD_iOverallDisposition")>2)
-		iMaxTrust = 10 + iSlaveryLevel * 10
-		iMinTrust = -10
-	else
-		iMaxTrust = 10  
-		iMinTrust = -10 - (6 - iSlaveryLevel) * 10
-	endif
-
-	if (iTrust>iMaxTrust) ; 2 days * 24 hours = 48 points
-		iTrust = iMaxTrust
-	elseif (iTrust<iMinTrust)
-		iTrust = iMinTrust
-	EndIf
-
-	StorageUtil.SetIntValue(kMaster, "_SD_iTrust", iTrust)
-	; Debug.Notification("[SD] Slave allowance points: " + iTrust)
-
-	debugTrace(" Trust pool after update: " + iTrust + "(Min:" + iMinTrust + " / Max:" + iMaxTrust + ")")
+	Int iTrust = StorageUtil.GetIntValue(kMaster, "_SD_iTrust")
+	debugTrace(" Trust after update: " + iTrust + " (" + iModValue + " - " + sReason + ")")
 
 	Return iTrust
 EndFunction
@@ -2432,4 +2412,19 @@ Bool Function IsEnslavementInitInProgress(Actor akSlave) Global
 
 	Float fElapsed = Utility.GetCurrentRealTime() - StorageUtil.GetFloatValue(akSlave, "_SD_fEnslavementInitRealTime")
 	Return (fElapsed >= 0.0) && (fElapsed < 60.0)
+EndFunction
+
+; Treats an actor as still present while another mod briefly disables/enables it to reload its 3D
+; (set via _SD_iRefreshing3D + _SD_fRefreshing3DRealTime). The time window guards against a stuck flag.
+Bool Function IsActorDisabled(Actor akActor) Global
+	If !akActor.IsDisabled()
+		Return False
+	EndIf
+
+	If (StorageUtil.GetIntValue(akActor, "_SD_iRefreshing3D") != 1)
+		Return True
+	EndIf
+
+	Float fElapsed = Utility.GetCurrentRealTime() - StorageUtil.GetFloatValue(akActor, "_SD_fRefreshing3DRealTime")
+	Return !((fElapsed >= 0.0) && (fElapsed < 10.0))
 EndFunction

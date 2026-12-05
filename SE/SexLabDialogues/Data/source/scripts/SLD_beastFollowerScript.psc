@@ -48,6 +48,12 @@ event onActivate(objectReference AkActivator)
 
 	; Debug.Messagebox("You catch their attention.")
 
+	; Manual recovery for creatures left frozen in a SexLab pose
+	Debug.Trace("[SLD] 	Debug - Actor sexlab status: " + fctDialogue.SexLab.IsActorActive(kActor))
+	If !fctDialogue.SexLab.IsActorActive(kActor)
+		SLD_ActorIdleReset.ResetActorIdle(kActor)
+	EndIf
+
 	Int IButton = _SLD_beastMenu.Show()
 
 	If IButton == 0 ; Show the thing.

@@ -355,7 +355,7 @@ State waiting
 				Return
 			EndIf
 
-			If(kMaster.IsDisabled() || kMaster.IsDead()) ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
+			If(_sdqs_fcts_slavery.IsActorDisabled(kMaster) || kMaster.IsDead()) ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
 				debugTrace("[_sdras_master]  waiting - Master dead or disabled - Stop enslavement")
 				debugTrace("     kMaster: " + kMaster)
 				debugTrace("     kSlave: " + kSlave)
@@ -425,7 +425,7 @@ State monitor
 			GoToState("monitor")
 		endif
 
-		If ( Self.GetOwningQuest().IsRunning() ) &&  (!kSlave || kMaster.IsDisabled() || kMaster.IsDead()) ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
+		If ( Self.GetOwningQuest().IsRunning() ) &&  (!kSlave || _sdqs_fcts_slavery.IsActorDisabled(kMaster) || kMaster.IsDead()) ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
 			debugTrace(" monitor - Master dead or disabled - Stop enslavement")
 			Debug.Notification( "$Your owner is either dead or left you...")
 
@@ -470,7 +470,7 @@ State monitor
 			StorageUtil.SetIntValue(kMaster, "_SD_iDaysPassedOutside",  Game.QueryStat("Days Passed"))
 		EndIf
 
-		If ( Self.GetOwningQuest().IsRunning() ) &&  (!kMaster || !kSlave || kMaster.IsDisabled() || kMaster.IsDead()) ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
+		If ( Self.GetOwningQuest().IsRunning() ) &&  (!kMaster || !kSlave || _sdqs_fcts_slavery.IsActorDisabled(kMaster) || kMaster.IsDead()) ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
 			debugTrace(" monitor 2 - Master dead or disabled - Stop enslavement")
 			Debug.Notification( "$Your owner is either dead or left you...")
 
@@ -515,7 +515,7 @@ State monitor
 			; Combat state
 			GoToState("combat")
 
-		ElseIf (   kSlave.IsWeaponDrawn() && ( bSlaveDetectedByMaster || bSlaveDetectedByTarget ))
+		ElseIf (   kSlave.IsWeaponDrawn() && fctInventory.hasRealWeaponEquipped(kSlave) && ( bSlaveDetectedByMaster || bSlaveDetectedByTarget ))
 			; Slave is drawing a weapon in front of master
 
 			If (!fctSlavery.CheckSlavePrivilege(kSlave, "_SD_iEnableFight"))  
@@ -841,7 +841,7 @@ State search
 		; EndWhile
 		UpdateMasterSlave()
 		
-		If ( Self.GetOwningQuest().IsRunning() ) &&  (!kMaster || !kSlave || kMaster.IsDisabled() || kMaster.IsDead()) ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
+		If ( Self.GetOwningQuest().IsRunning() ) &&  (!kMaster || !kSlave || _sdqs_fcts_slavery.IsActorDisabled(kMaster) || kMaster.IsDead()) ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
 			debugTrace(" search - Master dead or disabled - Stop enslavement")
 			Debug.Notification( "$Your owner is either dead or left you...")
 
@@ -895,7 +895,7 @@ State combat
 		; EndWhile
 		UpdateMasterSlave()
 
-		If ( Self.GetOwningQuest().IsRunning() ) && (!kMaster || !kSlave || kMaster.IsDisabled() || kMaster.IsDead()) ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
+		If ( Self.GetOwningQuest().IsRunning() ) && (!kMaster || !kSlave || _sdqs_fcts_slavery.IsActorDisabled(kMaster) || kMaster.IsDead()) ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
 			debugTrace(" combat - Master dead or disabled - Stop enslavement")
 			Debug.Notification( "$Your owner is either dead or left you...")
 
@@ -932,7 +932,7 @@ State caged
 	;	EndWhile
 		UpdateMasterSlave()
 
-		If ( Self.GetOwningQuest().IsRunning() ) && (!kMaster || !kSlave || kMaster.IsDisabled() || kMaster.IsDead()) ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
+		If ( Self.GetOwningQuest().IsRunning() ) && (!kMaster || !kSlave || _sdqs_fcts_slavery.IsActorDisabled(kMaster) || kMaster.IsDead()) ; || ( kMaster.IsEssential() && (kMaster.IsBleedingOut()) || (kMaster.IsUnconscious()) ) )
 			debugTrace(" caged - Master dead or disabled - Stop enslavement")
 			Debug.Notification( "$Your owner is either dead or left you...")
 

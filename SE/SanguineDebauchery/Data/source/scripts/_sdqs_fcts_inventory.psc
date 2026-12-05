@@ -405,14 +405,31 @@ Function filteredRemoveAllItems(ObjectReference akContainer,  Actor kMaster, Str
 EndFunction
 
 
+Weapon Function getRealEquippedWeapon(Actor kActor, Bool abLeftHand = False)
+	; GetEquippedWeapon() can return the engine's Unarmed weapon (0x000001F4) when nothing is
+	; equipped - e.g. while Devious Devices bound animations are active. It cannot be unequipped
+	; or confiscated, so treat it as no weapon.
+	Weapon kWeapon = kActor.GetEquippedWeapon( abLeftHand )
+
+	If (kWeapon == None) || (kWeapon == Game.GetForm(0x000001F4) as Weapon)
+		Return None
+	EndIf
+
+	Return kWeapon
+EndFunction
+
+Bool Function hasRealWeaponEquipped(Actor kActor)
+	Return (getRealEquippedWeapon(kActor) != None) || (getRealEquippedWeapon(kActor, True) != None)
+EndFunction
+
 Function confiscateEquippedWeapons(Actor kMaster, Actor kSlave)
 	; Take equipped weapons away from the slave and move them into the Master's inventory.
 	; Simply unequipping them leaves the weapons in the slave's inventory, which makes the
 	; Master's weapon detection loop forever (unequip / re-equip cycle).
 	; Weapons are sent to the default storage if there is no Master to receive them.
 
-	Weapon krHand = kSlave.GetEquippedWeapon()
-	Weapon klHand = kSlave.GetEquippedWeapon( True )
+	Weapon krHand = getRealEquippedWeapon( kSlave )
+	Weapon klHand = getRealEquippedWeapon( kSlave, True )
 	ObjectReference akTransferTo = _SDRAP_playerStorageRef
 
 	if (kMaster != None)
@@ -523,12 +540,10 @@ Function ProcessGoldEarned(Actor kMaster, Actor kSlave, Float fGoldAmount, Bool 
 			; _SDQP_enslavement.ModObjectiveGlobal( afModValue = fGoldAmount,  aModGlobal = _SDGVP_buyoutEarned, aiObjectiveID = 6, afTargetValue = _SDGVP_buyout.GetValue() as Float)
 			
 			if (fGoldAmount>100)
-				fctSlavery.ModMasterTrust( kMaster, 2)
 				if (bGiftSatisfaction)
 					fctSlavery.ModMasterSatisfaction( kMaster, 5, "generous gift")
 				endif
 			else
-				fctSlavery.ModMasterTrust( kMaster, 1)
 				if (bGiftSatisfaction)
 					fctSlavery.ModMasterSatisfaction( kMaster, 2, "gift")
 				endif
@@ -596,7 +611,6 @@ Function ProcessItemAdded(Actor kMaster, Actor kSlave, Form akBaseItem)
 	If(akBaseItem.HasKeyword( _SDKP_food ) || akBaseItem.HasKeyword( _SDKP_food_raw ) || (iuType == 46) ) ; food or potion
 		; Master receives Food
 		fctSlavery.UpdateSlaveStatus( kSlave, "_SD_iGoalFood", modValue = 1)
-		fctSlavery.ModMasterTrust( kMaster, 1)
 		fctSlavery.ModMasterSatisfaction( kMaster, 2, "food")
 		fctSlavery.ModSlaveryTask( kSlave, "Bring food", 1)
 
@@ -627,10 +641,8 @@ Function ProcessItemAdded(Actor kMaster, Actor kSlave, Form akBaseItem)
 		Endif
 
 		if (fGoldEarned>100)
-			fctSlavery.ModMasterTrust( kMaster, 2)
 			fctSlavery.ModMasterSatisfaction( kMaster, 2, "valuable gift")
 		else
-			fctSlavery.ModMasterTrust( kMaster, 1)
 			fctSlavery.ModMasterSatisfaction( kMaster, 1, "gift")
 		endif
 

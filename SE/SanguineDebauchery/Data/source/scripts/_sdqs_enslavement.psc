@@ -559,8 +559,9 @@ Bool Function PunishSlave(Actor akMaster, Actor akSlave, String sDevice)
 	EndIf
 
 	; EnslavePlayer already sends its own force-feed event - skip the random one during the init sequence
+	; Creature masters cannot force-feed drinks
 	Int iRandomNum = 0
-	If (StorageUtil.GetIntValue(akSlave, "_SD_iEnslavementInitSequenceOn") != 1)
+	If (StorageUtil.GetIntValue(akSlave, "_SD_iEnslavementInitSequenceOn") != 1) && (!fctSlavery.IsCreatureMaster(akMaster))
 		iRandomNum = Utility.RandomInt(0,100)
 	EndIf
 
