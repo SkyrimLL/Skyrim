@@ -1012,7 +1012,11 @@ Bool Function tryParasiteNextStage(Actor kActor, String sParasite)
 					; SeedFlare.RemoteCast(kActor as ObjectReference, kActor,kActor as ObjectReference)		
 					SeedFlare.Cast(kActor as ObjectReference, kActor as ObjectReference)	
 					debugTrace("[SLP]    Effect - cure Barnacles")
-					debug.Notification("The Seed inside you flushes the barnacles away from your skin.")
+					If (kActor == PlayerActor)
+						debug.MessageBox("The Seed inside you flushes the barnacles away from your skin.")
+					Else
+						debug.Notification("The Seed inside you flushes the barnacles away from your skin.")
+					EndIf
 					fctParasiteBarnacles.cureBarnacles( kActor  )
 					bSuccess = True
 
@@ -1048,7 +1052,11 @@ Bool Function tryParasiteNextStage(Actor kActor, String sParasite)
 						
 					elseIf (fctParasiteChaurusQueen.isInfectedByString( kActor,  "ChaurusQueenVag" )) && (Utility.RandomInt(0,100)<40)
 						debugTrace("[SLP]    Effect - cure Chaurus Queen Vag")
-						debug.Notification("The tentacle receeds to the Seed inside your womb.")
+						If (kActor == PlayerActor)
+							debug.MessageBox("The tentacle receeds to the Seed inside your womb.")
+						Else
+							debug.Notification("The tentacle receeds to the Seed inside your womb.")
+						EndIf
 						fctParasiteChaurusQueen.cureChaurusQueenVag( kActor  )
 						bSuccess = True
 
@@ -1068,7 +1076,11 @@ Bool Function tryParasiteNextStage(Actor kActor, String sParasite)
 						
 					elseIf (fctParasiteChaurusQueen.isInfectedByString( kActor,  "ChaurusQueenSkin" )) && (Utility.RandomInt(0,100)<40)
 						debugTrace("[SLP]    Effect - cure Chaurus Queen Skin")
-						debug.Notification("The feelers in your breasts receed inside.")
+						If (kActor == PlayerActor)
+							debug.MessageBox("The feelers in your breasts receed inside.")
+						Else
+							debug.Notification("The feelers in your breasts receed inside.")
+						EndIf
 						fctParasiteChaurusQueen.cureChaurusQueenSkin( kActor  )
 						bSuccess = True
 						
@@ -1418,6 +1430,11 @@ Bool Function tryPlayerLivingArmor()
 			fChanceLivingArmor = (fChanceLivingArmor / 5)
 		endif
 
+		; Called from the 10s swim poll - roll at most once per in-game hour
+		if (fChanceLivingArmor > 0.0) && (!SLP_fcts_flares.ConsumeHourlyRoll(PlayerActor, "LivingArmorInfection"))
+			Return False
+		endif
+
 		if (Utility.RandomInt(1,100)<= (fChanceLivingArmor as Int) )
 			; PlayerActor.SendModEvent("SLPInfectChaurusWorm")
 			if (fctParasiteLivingArmor.infectLivingArmor( PlayerActor ))
@@ -1708,7 +1725,7 @@ function parasiteRandomThoughts(actor kParasiteHost)
 
 	if (isInfectedByString( kParasiteHost,  "ChaurusWorm" )) || (isInfectedByString( kParasiteHost,  "ChaurusWormVag" ))
 		playWetSound(kParasiteHost)
-		; fctParasiteChaurusWorm.parasiteRandomThoughts(kParasiteHost, SexLab.ValidateActor( kParasiteHost))
+		fctParasiteChaurusWorm.parasiteRandomThoughts(kParasiteHost, SexLab.ValidateActor( kParasiteHost))
 	Endif
 
 	if (isInfectedByString( kParasiteHost,  "Barnacles" ))
@@ -1716,6 +1733,43 @@ function parasiteRandomThoughts(actor kParasiteHost)
 		fctParasiteBarnacles.parasiteRandomThoughts(kParasiteHost, SexLab.ValidateActor( kParasiteHost))
 
 	Endif
+
+	if (isInfectedByString( kParasiteHost,  "FaceHugger" )) || (isInfectedByString( kParasiteHost,  "FaceHuggerGag" ))
+		playWetSound(kParasiteHost)
+		fctParasiteFaceHugger.parasiteRandomThoughts(kParasiteHost, SexLab.ValidateActor( kParasiteHost))
+	Endif
+
+	if (isInfectedByString( kParasiteHost,  "LivingArmor" ))
+		playWetSound(kParasiteHost)
+		fctParasiteLivingArmor.parasiteRandomThoughts(kParasiteHost, SexLab.ValidateActor( kParasiteHost))
+	Endif
+
+	if (isInfectedByString( kParasiteHost,  "TentacleMonster" ))
+		playWetSound(kParasiteHost)
+		fctParasiteTentacleMonster.parasiteRandomThoughts(kParasiteHost, SexLab.ValidateActor( kParasiteHost))
+	Endif
+
+	if (isInfectedByString( kParasiteHost,  "SprigganRoot" )) || (isInfectedByString( kParasiteHost,  "SprigganRootGag" )) || (isInfectedByString( kParasiteHost,  "SprigganRootArms" )) || (isInfectedByString( kParasiteHost,  "SprigganRootFeet" )) || (isInfectedByString( kParasiteHost,  "SprigganRootBody" ))
+		playRandomSound(kParasiteHost)
+		fctParasiteSprigganRoot.parasiteRandomThoughts(kParasiteHost, SexLab.ValidateActor( kParasiteHost))
+	Endif
+
+	if (isInfectedByString( kParasiteHost,  "ChaurusQueenVag" )) || (isInfectedByString( kParasiteHost,  "ChaurusQueenGag" )) || (isInfectedByString( kParasiteHost,  "ChaurusQueenSkin" )) || (isInfectedByString( kParasiteHost,  "ChaurusQueenArmor" )) || (isInfectedByString( kParasiteHost,  "ChaurusQueenBody" ))
+		playWetSound(kParasiteHost)
+		fctParasiteChaurusQueen.parasiteRandomThoughts(kParasiteHost, SexLab.ValidateActor( kParasiteHost))
+	Endif
+
+	; Estrus encounters are transient, so only reminisce on the day of the last encounter
+	if (hadRecentEstrusEncounter(kParasiteHost))
+		playWetSound(kParasiteHost)
+		fctParasiteEstrus.parasiteRandomThoughts(kParasiteHost, SexLab.ValidateActor( kParasiteHost))
+	Endif
+endfunction
+
+Bool function hadRecentEstrusEncounter(actor kParasiteHost)
+	Int iDaysPassed = Game.QueryStat("Days Passed")
+
+	Return (StorageUtil.HasIntValue(kParasiteHost, "_SLP_iEstrusTentaclesDate") && (StorageUtil.GetIntValue(kParasiteHost, "_SLP_iEstrusTentaclesDate") == iDaysPassed)) || (StorageUtil.HasIntValue(kParasiteHost, "_SLP_iEstrusSlimeDate") && (StorageUtil.GetIntValue(kParasiteHost, "_SLP_iEstrusSlimeDate") == iDaysPassed)) || (StorageUtil.HasIntValue(kParasiteHost, "_SLP_iEstrusChaurusEggDate") && (StorageUtil.GetIntValue(kParasiteHost, "_SLP_iEstrusChaurusEggDate") == iDaysPassed))
 endfunction
 
 ; -------------------------------------------------------

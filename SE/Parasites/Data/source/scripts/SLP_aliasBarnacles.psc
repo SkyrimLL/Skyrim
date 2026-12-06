@@ -1,4 +1,4 @@
-Scriptname SLP_aliasBarnacles extends ReferenceAlias  
+Scriptname SLP_aliasBarnacles extends SLP_aliasThrottledHit  
 
 ; Effect
 ; Chance of poison gas if hit
@@ -45,9 +45,10 @@ Event OnCombatStateChanged(Actor akTarget, int aeCombatState)
 
 EndEvent
 
-Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
+Bool Function HandleHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
 	Actor kPlayer = Game.GetPlayer()
 	Actor kAgressor = akAggressor as Actor
+	Bool bFlared = False
 
 
 	If (akAggressor != None) && (kAgressor != kPlayer)
@@ -55,7 +56,7 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 		; Debug.Notification("." )
 		if (!(fctParasites.isInfectedByString(kPlayer, "Barnacles"  )))
 			Debug.Trace("[SLP_aliasBarnacles] Defense failed - not infected" )
-			return
+			return False
 		endif
 
 		If (Utility.RandomInt(0,100)>80)  
@@ -63,8 +64,10 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 			Debug.Notification("The spores release a poisonous cloud." )
 
 			MassParalysis.Cast(kPlayer as ObjectReference ,  kPlayer as ObjectReference ) 
+			bFlared = True
 			
 		endif
 	EndIf
 
-EndEvent
+	Return bFlared
+EndFunction

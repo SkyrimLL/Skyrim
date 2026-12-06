@@ -33,7 +33,19 @@ Bool Function Filter(actor akActor, int chanceMod=0)
 		libs.Log("Player is in a sexlab scene. Not starting new vibration effect.")
 		return false
 	EndIf
-	return (HasKeywords(akActor) && (akActor.WornHasKeyword(_SLPKP_Parasite)) && Parent.Filter(akActor, GetChanceModified(akActor, chanceMod)))
+	if !(HasKeywords(akActor) && (akActor.WornHasKeyword(_SLPKP_Parasite)) && Parent.Filter(akActor, GetChanceModified(akActor, chanceMod)))
+		return false
+	EndIf
+	; Living Armor tentacle events fire at most once per in-game hour
+	if SelectsLivingArmor(akActor)
+		return SLP_fcts_flares.ConsumeHourlyRoll(akActor, "LivingArmorEvent")
+	EndIf
+	return true
+EndFunction
+
+; Mirrors the branch order in Execute()
+bool Function SelectsLivingArmor(actor akActor)
+	return akActor.WornHasKeyword(_SLPKP_LivingArmor) && !akActor.WornHasKeyword(_SLPKP_SpiderEgg) && !akActor.WornHasKeyword(_SLPKP_SpiderPenis) && !akActor.WornHasKeyword(_SLPKP_ChaurusWorm) && !akActor.WornHasKeyword(_SLPKP_ChaurusWormVag) && !akActor.WornHasKeyword(_SLPKP_TentacleMonster)
 EndFunction
 
 bool Function HasKeywords(actor akActor)

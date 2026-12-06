@@ -206,3 +206,118 @@ EndFunction
 Bool Function ActorHasKeywordByString(actor akActor, String deviousKeyword = "")
 	return libs.ActorHasKeyword(akActor, getDeviousKeywordByString( deviousKeyword ))
 EndFunction
+
+; ------- Parasite thoughts
+
+function parasiteRandomThoughts(actor kParasiteHost, Int iSexLabValidateActor = 1)
+	Int rollMessage 
+	Int rollFirstPerson 
+	String ParasiteMessage = ""
+	Float fHormoneParasite = StorageUtil.GetFloatValue(kParasiteHost, "_SLH_fHormonePheromones" ) 	 
+
+	rollMessage = Utility.RandomInt(0,140)
+	rollFirstPerson = Utility.RandomInt(0,100)
+
+	If (StorageUtil.GetFloatValue(kParasiteHost, "_SLP_thoughtsDelay")==0)
+		Return
+	Endif
+
+	If (rollFirstPerson <= (fHormoneParasite as Int))
+		; First person thought
+		if kParasiteHost.IsOnMount() 
+			if (rollMessage >= 120)
+				ParasiteMessage = "The tentacles keep slithering between my legs as I ride!"
+			elseif (rollMessage >= 20)
+				ParasiteMessage = "The armor tightens around my waist with every stride!"
+			else
+				ParasiteMessage = "Riding makes the armor squeeze my breasts!"
+			endIf
+
+		elseif (iSexLabValidateActor <= 0)
+			if (rollMessage >= 120)
+				ParasiteMessage = "The armor's tentacles are joining in!"
+			elseif (rollMessage >= 90)
+				ParasiteMessage = "The armor pulses with every thrust!"
+			else
+				ParasiteMessage = "The tentacles are caressing me all over!"
+			endIf
+
+		elseif	kParasiteHost.IsRunning() || kParasiteHost.IsSprinting() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The armor keeps rubbing all over my skin as I run."
+			elseif (rollMessage >= 50)
+				ParasiteMessage = "Running makes the tentacles squeeze me tighter!"
+			else
+				ParasiteMessage = "The armor's slime is making me so slippery..."
+			endIf
+
+		elseif	kParasiteHost.IsInCombat() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The armor hardens to protect me!"
+			elseif (rollMessage >= 70)
+				ParasiteMessage = "The tentacles lash out at my enemies!"
+			else
+				ParasiteMessage = "This armor protects me better than steel!"
+			endIf
+
+		else
+			if (rollMessage >= 118)
+				ParasiteMessage = "The armor keeps caressing my skin."
+			elseif (rollMessage >= 6)
+				ParasiteMessage = "The tentacles keep exploring my body..."
+			else
+				ParasiteMessage = "This armor is never going to let me go, is it?"
+			endIf
+		endIf
+
+	else
+		; Third person thought
+		if kParasiteHost.IsOnMount() 
+			if (rollMessage >= 120)
+				ParasiteMessage = "The tentacles slither between your legs as you ride."
+			elseif (rollMessage >= 20)
+				ParasiteMessage = "The armor tightens around your waist with every stride!"
+			else
+				ParasiteMessage = "Riding makes the armor squeeze your breasts!"
+			endIf
+
+		elseif (iSexLabValidateActor <= 0)
+			if (rollMessage >= 120)
+				ParasiteMessage = "The armor's tentacles join in!"
+			elseif (rollMessage >= 90)
+				ParasiteMessage = "The armor pulses with every thrust."
+			else
+				ParasiteMessage = "The tentacles caress you all over."
+			endIf
+
+		elseif	kParasiteHost.IsRunning() || kParasiteHost.IsSprinting() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The armor rubs all over your skin as you run."
+			elseif (rollMessage >= 50)
+				ParasiteMessage = "Running makes the tentacles squeeze you tighter!"
+			else
+				ParasiteMessage = "The armor's slime makes you so slippery..."
+			endIf
+
+		elseif	kParasiteHost.IsInCombat() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The armor hardens to protect you!"
+			elseif (rollMessage >= 70)
+				ParasiteMessage = "The tentacles lash out at your enemies!"
+			else
+				ParasiteMessage = "The armor shrugs off blows better than steel."
+			endIf
+
+		else
+			if (rollMessage >= 118)
+				ParasiteMessage = "The armor keeps caressing your skin."
+			elseif (rollMessage >= 6)
+				ParasiteMessage = "The tentacles keep exploring your body..."
+			else
+				ParasiteMessage = "The armor has no intention of letting you go."
+			endIf
+		endIf
+	endIf
+
+	Debug.Notification(ParasiteMessage) ;temp messages
+endfunction

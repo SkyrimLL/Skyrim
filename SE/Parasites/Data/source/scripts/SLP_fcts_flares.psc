@@ -85,6 +85,19 @@ Bool Function ConsumeHourTick(Actor kActor) Global
 	Return (iLastHour != -1)
 EndFunction
 
+; Returns true at most once per in-game hour for sKey. Throttles rolls made from frequent polls or events.
+Bool Function ConsumeHourlyRoll(Actor kActor, String sKey) Global
+	Int iCurrentHour = GetCurrentGameHour()
+	String sStorageKey = "_SLP_iLastHourlyRoll" + sKey
+
+	If (StorageUtil.GetIntValue(kActor, sStorageKey, -1) == iCurrentHour)
+		Return False
+	EndIf
+
+	StorageUtil.SetIntValue(kActor, sStorageKey, iCurrentHour)
+	Return True
+EndFunction
+
 ; ------- Daily hold-off
 
 Bool Function IsOnHold(Actor kActor, String sParasite) Global

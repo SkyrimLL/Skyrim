@@ -1,4 +1,4 @@
-Scriptname SLP_aliasFaceHugger extends ReferenceAlias  
+Scriptname SLP_aliasFaceHugger extends SLP_aliasThrottledHit  
 
 ; Effect
 ; Chance of removal if hit
@@ -45,9 +45,10 @@ Event OnCombatStateChanged(Actor akTarget, int aeCombatState)
 
 EndEvent
 
-Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
+Bool Function HandleHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
 	Actor kPlayer = Game.GetPlayer()
 	Actor kAgressor = akAggressor as Actor
+	Bool bFlared = False
 
 
 
@@ -57,7 +58,7 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 		; Debug.Notification("." )
 		if (!(fctParasites.isInfectedByString(kPlayer, "FaceHugger"  ))) && (!(fctParasites.isInfectedByString(kPlayer, "FaceHuggerGag"  ))) 
 			Debug.Trace("[SLP_aliasFaceHugger] Defense failed - not infected" )
-			return
+			return False
 		endif
 
 		Sound.SetInstanceVolume(CritterFX.Play(kPlayer), 1.0)
@@ -67,14 +68,17 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 			Debug.Trace("[SLP_aliasFaceHugger] Cure Face or Hip Hugger" )
  
 			if (fctParasites.isInfectedByString( kPlayer,  "FaceHugger" ))
-				Debug.Notification("The creature releases its grip around your hips under the violence of the attack." ) 
+				Debug.MessageBox("Startled by the violence of the attack, the creature releases its grip around your hips and scurries away, leaving your body on its own terms." ) 
  				fctParasites.cureParasiteByString(kPlayer, "FaceHugger")
+				bFlared = True
 
 			elseif (fctParasites.isInfectedByString( kPlayer,  "FaceHuggerGag" ))
-				Debug.Notification("The creature releases its grip around your face under the violence of the attack." )
+				Debug.MessageBox("Startled by the violence of the attack, the creature releases its grip around your face and scurries away, leaving your body on its own terms." )
  				fctParasites.cureParasiteByString(kPlayer, "FaceHuggerGag")
+				bFlared = True
 			endif			
 		endif
 	EndIf
 
-EndEvent
+	Return bFlared
+EndFunction

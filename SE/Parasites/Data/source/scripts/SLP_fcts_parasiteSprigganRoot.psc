@@ -169,6 +169,9 @@ Bool Function infectSprigganRoot( Actor kActor  )
  	isInfected = infectSprigganRootArms(  kActor  )
 
 	if (iChaurusQueenStage>=1) && (isInfectedByString(  kActor, "SprigganRoot"  ))
+		If (kActor == PlayerActor) && (isInfectedByString(kActor, "ChaurusQueenGag") || isInfectedByString(kActor, "ChaurusQueenSkin") || isInfectedByString(kActor, "ChaurusQueenArmor") || isInfectedByString(kActor, "ChaurusQueenBody"))
+			Debug.MessageBox("The Spriggan spores choke the Chaurus growths covering your body, forcing them to wither and fall away.")
+		EndIf
 		PlayerActor.SendModEvent("SLPCureChaurusQueenGag")
 		PlayerActor.SendModEvent("SLPCureChaurusQueenSkin")
 		PlayerActor.SendModEvent("SLPCureChaurusQueenArmor")
@@ -661,3 +664,117 @@ Bool Function ActorHasKeywordByString(actor akActor, String deviousKeyword = "")
 	return libs.ActorHasKeyword(akActor, getDeviousKeywordByString( deviousKeyword ))
 EndFunction
 
+; ------- Parasite thoughts
+
+function parasiteRandomThoughts(actor kParasiteHost, Int iSexLabValidateActor = 1)
+	Int rollMessage 
+	Int rollFirstPerson 
+	String ParasiteMessage = ""
+	Float fHormoneParasite = StorageUtil.GetFloatValue(kParasiteHost, "_SLH_fHormonePheromones" ) 	 
+
+	rollMessage = Utility.RandomInt(0,140)
+	rollFirstPerson = Utility.RandomInt(0,100)
+
+	If (StorageUtil.GetFloatValue(kParasiteHost, "_SLP_thoughtsDelay")==0)
+		Return
+	Endif
+
+	If (rollFirstPerson <= (fHormoneParasite as Int))
+		; First person thought
+		if kParasiteHost.IsOnMount() 
+			if (rollMessage >= 120)
+				ParasiteMessage = "The roots creak and tighten as I ride!"
+			elseif (rollMessage >= 20)
+				ParasiteMessage = "Riding makes the roots dig into my skin!"
+			else
+				ParasiteMessage = "I can feel the sap flowing in the roots with every stride..."
+			endIf
+
+		elseif (iSexLabValidateActor <= 0)
+			if (rollMessage >= 120)
+				ParasiteMessage = "The roots are drinking in my pleasure!"
+			elseif (rollMessage >= 90)
+				ParasiteMessage = "The sap is flowing so warm under my skin!"
+			else
+				ParasiteMessage = "The roots are blooming from the sex!"
+			endIf
+
+		elseif	kParasiteHost.IsRunning() || kParasiteHost.IsSprinting() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The roots stretch and creak as I run."
+			elseif (rollMessage >= 50)
+				ParasiteMessage = "Running makes the sap rush through the roots!"
+			else
+				ParasiteMessage = "I feel like the forest itself is running with me..."
+			endIf
+
+		elseif	kParasiteHost.IsInCombat() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The roots harden into bark to shield me!"
+			elseif (rollMessage >= 70)
+				ParasiteMessage = "The forest's anger flows through the roots!"
+			else
+				ParasiteMessage = "The roots are humming with the spriggan's power!"
+			endIf
+
+		else
+			if (rollMessage >= 118)
+				ParasiteMessage = "Little buds are sprouting along the roots!"
+			elseif (rollMessage >= 6)
+				ParasiteMessage = "The roots keep creeping further across my skin..."
+			else
+				ParasiteMessage = "I can feel the roots pulling me back to the forest..."
+			endIf
+		endIf
+
+	else
+		; Third person thought
+		if kParasiteHost.IsOnMount() 
+			if (rollMessage >= 120)
+				ParasiteMessage = "The roots creak and tighten as you ride."
+			elseif (rollMessage >= 20)
+				ParasiteMessage = "Riding makes the roots dig into your skin!"
+			else
+				ParasiteMessage = "Sap flows through the roots with every stride..."
+			endIf
+
+		elseif (iSexLabValidateActor <= 0)
+			if (rollMessage >= 120)
+				ParasiteMessage = "The roots drink in your pleasure."
+			elseif (rollMessage >= 90)
+				ParasiteMessage = "Warm sap flows under your skin."
+			else
+				ParasiteMessage = "The roots bloom from the sex!"
+			endIf
+
+		elseif	kParasiteHost.IsRunning() || kParasiteHost.IsSprinting() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The roots stretch and creak as you run."
+			elseif (rollMessage >= 50)
+				ParasiteMessage = "Running makes the sap rush through the roots!"
+			else
+				ParasiteMessage = "The forest itself seems to run with you..."
+			endIf
+
+		elseif	kParasiteHost.IsInCombat() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The roots harden into bark to shield you!"
+			elseif (rollMessage >= 70)
+				ParasiteMessage = "The forest's anger flows through the roots!"
+			else
+				ParasiteMessage = "The roots hum with the spriggan's power!"
+			endIf
+
+		else
+			if (rollMessage >= 118)
+				ParasiteMessage = "Little buds sprout along the roots."
+			elseif (rollMessage >= 6)
+				ParasiteMessage = "The roots keep creeping further across your skin..."
+			else
+				ParasiteMessage = "The roots pull you back toward the forest..."
+			endIf
+		endIf
+	endIf
+
+	Debug.Notification(ParasiteMessage) ;temp messages
+endfunction

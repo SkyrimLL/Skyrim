@@ -366,7 +366,8 @@ event OnPageReset(string a_page)
 		StorageUtil.SetFloatValue(none, "_SLH_fHornyGrab", 30.0)
 	Endif
 
-	_hornyBegON  = SLH_fctBimboBegForSex.getUserPreference()
+	SLH_fctBimboBegForSex.refresh()
+	_hornyBegON  = SLH_fctBimboBegForSex.isBegForSexEnabled()
 	_hornyBegArousal  = GV_hornyBegArousal.GetValue()    as Float
 	_hornyGrab  = StorageUtil.GetFloatValue(none, "_SLH_fHornyGrab")
 	_bimboClumsinessDrop  = GV_bimboClumsinessDrop.GetValue()    as Int
@@ -790,7 +791,11 @@ event OnPageReset(string a_page)
 		
 		AddHeaderOption("$SLH_hSexLabAroused")
 		AddSliderOptionST("STATE_AROUSAL_MAX","$SLH_sAROUSAL_MAX", _arousalModMax as Float,"{1}")
-		AddToggleOptionST("STATE_HORNY_BEG","$SLH_bHORNY_BEG", _hornyBegON   as Bool)
+		If SLH_fctBimboBegForSex.isCompulsionInControl()
+			AddToggleOptionST("STATE_HORNY_BEG","$SLH_bHORNY_BEG_CONTROLLED", _hornyBegON, OPTION_FLAG_DISABLED)
+		Else
+			AddToggleOptionST("STATE_HORNY_BEG","$SLH_bHORNY_BEG", _hornyBegON)
+		EndIf
 		AddSliderOptionST("STATE_BEG_TRIGGER","$SLH_sBEG_TRIGGER", _hornyBegArousal  as Float,"{1}")
 		AddSliderOptionST("STATE_GRAB_TRIGGER","$SLH_sGRAB_TRIGGER", _hornyGrab  as Float,"{1}")
 		AddToggleOptionST("STATE_EXHIBITIONIST","$SLH_bEXHIBITIONIST", _allowExhibitionist as Float)
@@ -2864,12 +2869,14 @@ state STATE_BIMBO_COMPULSION ; TOGGLE
 		StorageUtil.SetIntValue(none, SLH_fctUtil.bimboCompulsionConfigKey(), bEnabled as Int)
 		SLH_fctBimboBegForSex.onCompulsionsToggled(bEnabled)
 		SetToggleOptionValueST( bEnabled )
+		ForcePageReset()
 	endEvent
 
 	event OnDefaultST()
 		StorageUtil.SetIntValue(none, SLH_fctUtil.bimboCompulsionConfigKey(), 0)
 		SLH_fctBimboBegForSex.onCompulsionsToggled(false)
 		SetToggleOptionValueST( false )
+		ForcePageReset()
 	endEvent
 
 	event OnHighlightST()
@@ -2967,6 +2974,10 @@ endState
 ; AddToggleOptionST("STATE_HORNY_BEG","Beg for sex", _hornyBegON   as Bool)
 state STATE_HORNY_BEG ; TOGGLE
 	event OnSelectST()
+		If SLH_fctBimboBegForSex.isCompulsionInControl()
+			ForcePageReset()
+			Return
+		EndIf
 		Bool bEnabled = !SLH_fctBimboBegForSex.getUserPreference()
 		SLH_fctBimboBegForSex.setUserPreference(bEnabled)
 		SetToggleOptionValueST( bEnabled )
@@ -2974,13 +2985,21 @@ state STATE_HORNY_BEG ; TOGGLE
 	endEvent
 
 	event OnDefaultST()
+		If SLH_fctBimboBegForSex.isCompulsionInControl()
+			ForcePageReset()
+			Return
+		EndIf
 		SLH_fctBimboBegForSex.setUserPreference(false)
 		SetToggleOptionValueST( false )
 		ForcePageReset()
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("$SLH_bHORNY_BEG_DESC")
+		If SLH_fctBimboBegForSex.isCompulsionInControl()
+			SetInfoText("$SLH_bHORNY_BEG_CONTROLLED_DESC")
+		Else
+			SetInfoText("$SLH_bHORNY_BEG_DESC")
+		EndIf
 	endEvent
 endState
 ; AddSliderOptionST("STATE_BEG_TRIGGER","Beg arousal trigger", _hornyBegArousal  as Float,"{1}")

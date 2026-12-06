@@ -986,3 +986,118 @@ EndFunction
 Bool Function ActorHasKeywordByString(actor akActor, String deviousKeyword = "")
 	return libs.ActorHasKeyword(akActor, getDeviousKeywordByString( deviousKeyword ))
 EndFunction
+
+; ------- Parasite thoughts
+
+function parasiteRandomThoughts(actor kParasiteHost, Int iSexLabValidateActor = 1)
+	Int rollMessage 
+	Int rollFirstPerson 
+	String ParasiteMessage = ""
+	Float fHormoneParasite = StorageUtil.GetFloatValue(kParasiteHost, "_SLH_fHormonePheromones" ) 	 
+
+	rollMessage = Utility.RandomInt(0,140)
+	rollFirstPerson = Utility.RandomInt(0,100)
+
+	If (StorageUtil.GetFloatValue(kParasiteHost, "_SLP_thoughtsDelay")==0)
+		Return
+	Endif
+
+	If (rollFirstPerson <= (fHormoneParasite as Int))
+		; First person thought
+		if kParasiteHost.IsOnMount() 
+			if (rollMessage >= 120)
+				ParasiteMessage = "The chitin plates are rubbing me raw from riding!"
+			elseif (rollMessage >= 20)
+				ParasiteMessage = "Riding makes the Queen's seed churn inside me!"
+			else
+				ParasiteMessage = "My chaurus skin creaks with every stride..."
+			endIf
+
+		elseif (iSexLabValidateActor <= 0)
+			if (rollMessage >= 120)
+				ParasiteMessage = "The brood hums inside me with every thrust!"
+			elseif (rollMessage >= 90)
+				ParasiteMessage = "My chitin is getting so slick and warm!"
+			else
+				ParasiteMessage = "I can feel the brood stirring from the sex!"
+			endIf
+
+		elseif	kParasiteHost.IsRunning() || kParasiteHost.IsSprinting() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "My chitin shell clicks with every step."
+			elseif (rollMessage >= 50)
+				ParasiteMessage = "Running makes the seed pulse inside me!"
+			else
+				ParasiteMessage = "The brood wants me to run faster..."
+			endIf
+
+		elseif	kParasiteHost.IsInCombat() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "My chitin hardens against every blow!"
+			elseif (rollMessage >= 70)
+				ParasiteMessage = "I can feel the brood urging me to kill!"
+			else
+				ParasiteMessage = "The Queen's venom burns in my veins!"
+			endIf
+
+		else
+			if (rollMessage >= 118)
+				ParasiteMessage = "My skin feels more like chitin every day."
+			elseif (rollMessage >= 6)
+				ParasiteMessage = "I can hear the brood whispering to me..."
+			else
+				ParasiteMessage = "I wonder what the Queen has in store for me..."
+			endIf
+		endIf
+
+	else
+		; Third person thought
+		if kParasiteHost.IsOnMount() 
+			if (rollMessage >= 120)
+				ParasiteMessage = "The chitin plates rub you raw as you ride."
+			elseif (rollMessage >= 20)
+				ParasiteMessage = "Riding makes the Queen's seed churn inside you!"
+			else
+				ParasiteMessage = "Your chaurus skin creaks with every stride..."
+			endIf
+
+		elseif (iSexLabValidateActor <= 0)
+			if (rollMessage >= 120)
+				ParasiteMessage = "The brood hums inside you with every thrust!"
+			elseif (rollMessage >= 90)
+				ParasiteMessage = "Your chitin is getting slick and warm."
+			else
+				ParasiteMessage = "The brood stirs from the sex..."
+			endIf
+
+		elseif	kParasiteHost.IsRunning() || kParasiteHost.IsSprinting() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "Your chitin shell clicks with every step."
+			elseif (rollMessage >= 50)
+				ParasiteMessage = "Running makes the seed pulse inside you."
+			else
+				ParasiteMessage = "The brood urges you to run faster..."
+			endIf
+
+		elseif	kParasiteHost.IsInCombat() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "Your chitin hardens against every blow!"
+			elseif (rollMessage >= 70)
+				ParasiteMessage = "The brood urges you to kill!"
+			else
+				ParasiteMessage = "The Queen's venom burns in your veins!"
+			endIf
+
+		else
+			if (rollMessage >= 118)
+				ParasiteMessage = "Your skin feels more like chitin every day."
+			elseif (rollMessage >= 6)
+				ParasiteMessage = "The brood whispers to you..."
+			else
+				ParasiteMessage = "The Queen surely has plans for you..."
+			endIf
+		endIf
+	endIf
+
+	Debug.Notification(ParasiteMessage) ;temp messages
+endfunction

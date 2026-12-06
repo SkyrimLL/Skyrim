@@ -432,3 +432,118 @@ EndFunction
 Bool Function ActorHasKeywordByString(actor akActor, String deviousKeyword = "")
 	return libs.ActorHasKeyword(akActor, getDeviousKeywordByString( deviousKeyword ))
 EndFunction
+
+; ------- Parasite thoughts
+
+function parasiteRandomThoughts(actor kParasiteHost, Int iSexLabValidateActor = 1)
+	Int rollMessage 
+	Int rollFirstPerson 
+	String ParasiteMessage = ""
+	Float fHormoneParasite = StorageUtil.GetFloatValue(kParasiteHost, "_SLH_fHormonePheromones" ) 	 
+
+	rollMessage = Utility.RandomInt(0,140)
+	rollFirstPerson = Utility.RandomInt(0,100)
+
+	If (StorageUtil.GetFloatValue(kParasiteHost, "_SLP_thoughtsDelay")==0)
+		Return
+	Endif
+
+	If (rollFirstPerson <= (fHormoneParasite as Int))
+		; First person thought
+		if kParasiteHost.IsOnMount() 
+			if (rollMessage >= 120)
+				ParasiteMessage = "I'm still sore from those tentacles, riding is torture!"
+			elseif (rollMessage >= 20)
+				ParasiteMessage = "Every stride reminds me of those tentacles..."
+			else
+				ParasiteMessage = "I'm still dripping slime on the saddle!"
+			endIf
+
+		elseif (iSexLabValidateActor <= 0)
+			if (rollMessage >= 120)
+				ParasiteMessage = "This reminds me of those tentacles..."
+			elseif (rollMessage >= 90)
+				ParasiteMessage = "It's not quite as filling as those tentacles!"
+			else
+				ParasiteMessage = "I keep thinking about those tentacles..."
+			endIf
+
+		elseif	kParasiteHost.IsRunning() || kParasiteHost.IsSprinting() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "I'm still dripping slime as I run."
+			elseif (rollMessage >= 50)
+				ParasiteMessage = "Running makes me remember those tentacles..."
+			else
+				ParasiteMessage = "My legs are still shaking from those tentacles..."
+			endIf
+
+		elseif	kParasiteHost.IsInCombat() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "I hope those tentacles don't come back now!"
+			elseif (rollMessage >= 70)
+				ParasiteMessage = "Nothing compares to the grip of those tentacles."
+			else
+				ParasiteMessage = "Watch out for more tentacles!"
+			endIf
+
+		else
+			if (rollMessage >= 118)
+				ParasiteMessage = "I can still feel the slime all over me."
+			elseif (rollMessage >= 6)
+				ParasiteMessage = "I can't stop thinking about those tentacles..."
+			else
+				ParasiteMessage = "What if the tentacles come back?"
+			endIf
+		endIf
+
+	else
+		; Third person thought
+		if kParasiteHost.IsOnMount() 
+			if (rollMessage >= 120)
+				ParasiteMessage = "You are still sore from the tentacles, riding is torture!"
+			elseif (rollMessage >= 20)
+				ParasiteMessage = "Every stride reminds you of the tentacles..."
+			else
+				ParasiteMessage = "You are still dripping slime on the saddle."
+			endIf
+
+		elseif (iSexLabValidateActor <= 0)
+			if (rollMessage >= 120)
+				ParasiteMessage = "This reminds you of the tentacles..."
+			elseif (rollMessage >= 90)
+				ParasiteMessage = "It's not quite as filling as the tentacles."
+			else
+				ParasiteMessage = "You can't stop thinking about the tentacles..."
+			endIf
+
+		elseif	kParasiteHost.IsRunning() || kParasiteHost.IsSprinting() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "You are still dripping slime as you run."
+			elseif (rollMessage >= 50)
+				ParasiteMessage = "Running reminds you of the tentacles..."
+			else
+				ParasiteMessage = "Your legs are still shaking from the tentacles..."
+			endIf
+
+		elseif	kParasiteHost.IsInCombat() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "More tentacles could burst out at any moment!"
+			elseif (rollMessage >= 70)
+				ParasiteMessage = "Nothing compares to the grip of the tentacles."
+			else
+				ParasiteMessage = "You keep an eye out for more tentacles."
+			endIf
+
+		else
+			if (rollMessage >= 118)
+				ParasiteMessage = "You can still feel the slime all over you."
+			elseif (rollMessage >= 6)
+				ParasiteMessage = "You can't stop thinking about the tentacles..."
+			else
+				ParasiteMessage = "The tentacles might come back..."
+			endIf
+		endIf
+	endIf
+
+	Debug.Notification(ParasiteMessage) ;temp messages
+endfunction

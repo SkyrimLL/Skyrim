@@ -215,3 +215,118 @@ EndFunction
 Bool Function ActorHasKeywordByString(actor akActor, String deviousKeyword = "")
 	return libs.ActorHasKeyword(akActor, getDeviousKeywordByString( deviousKeyword ))
 EndFunction
+
+; ------- Parasite thoughts
+
+function parasiteRandomThoughts(actor kParasiteHost, Int iSexLabValidateActor = 1)
+	Int rollMessage 
+	Int rollFirstPerson 
+	String ParasiteMessage = ""
+	Float fHormoneParasite = StorageUtil.GetFloatValue(kParasiteHost, "_SLH_fHormonePheromones" ) 	 
+
+	rollMessage = Utility.RandomInt(0,140)
+	rollFirstPerson = Utility.RandomInt(0,100)
+
+	If (StorageUtil.GetFloatValue(kParasiteHost, "_SLP_thoughtsDelay")==0)
+		Return
+	Endif
+
+	If (rollFirstPerson <= (fHormoneParasite as Int))
+		; First person thought
+		if kParasiteHost.IsOnMount() 
+			if (rollMessage >= 120)
+				ParasiteMessage = "The tentacles keep wrapping around my legs as I ride!"
+			elseif (rollMessage >= 20)
+				ParasiteMessage = "The creature on my back bounces with every stride!"
+			else
+				ParasiteMessage = "Riding makes the tentacles squeeze my breasts!"
+			endIf
+
+		elseif (iSexLabValidateActor <= 0)
+			if (rollMessage >= 120)
+				ParasiteMessage = "The tentacles want their turn too!"
+			elseif (rollMessage >= 90)
+				ParasiteMessage = "The creature on my back is squirming with excitement!"
+			else
+				ParasiteMessage = "The tentacles are wrapping around both of us!"
+			endIf
+
+		elseif	kParasiteHost.IsRunning() || kParasiteHost.IsSprinting() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The creature clings to my back as I run."
+			elseif (rollMessage >= 50)
+				ParasiteMessage = "Running makes the tentacles flail all around me!"
+			else
+				ParasiteMessage = "The tentacles keep slapping my thighs as I run..."
+			endIf
+
+		elseif	kParasiteHost.IsInCombat() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The tentacles lash out at my enemies!"
+			elseif (rollMessage >= 70)
+				ParasiteMessage = "The creature is shielding my back!"
+			else
+				ParasiteMessage = "The tentacles are squeezing me in panic!"
+			endIf
+
+		else
+			if (rollMessage >= 118)
+				ParasiteMessage = "The tentacles keep caressing my skin."
+			elseif (rollMessage >= 6)
+				ParasiteMessage = "The creature keeps leaking slime down my back..."
+			else
+				ParasiteMessage = "A tentacle just slipped between my legs!"
+			endIf
+		endIf
+
+	else
+		; Third person thought
+		if kParasiteHost.IsOnMount() 
+			if (rollMessage >= 120)
+				ParasiteMessage = "The tentacles wrap around your legs as you ride."
+			elseif (rollMessage >= 20)
+				ParasiteMessage = "The creature on your back bounces with every stride!"
+			else
+				ParasiteMessage = "Riding makes the tentacles squeeze your breasts!"
+			endIf
+
+		elseif (iSexLabValidateActor <= 0)
+			if (rollMessage >= 120)
+				ParasiteMessage = "The tentacles want their turn too!"
+			elseif (rollMessage >= 90)
+				ParasiteMessage = "The creature on your back squirms with excitement!"
+			else
+				ParasiteMessage = "The tentacles wrap around you and your partner!"
+			endIf
+
+		elseif	kParasiteHost.IsRunning() || kParasiteHost.IsSprinting() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The creature clings to your back as you run."
+			elseif (rollMessage >= 50)
+				ParasiteMessage = "Running makes the tentacles flail all around you!"
+			else
+				ParasiteMessage = "The tentacles slap your thighs as you run..."
+			endIf
+
+		elseif	kParasiteHost.IsInCombat() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The tentacles lash out at your enemies!"
+			elseif (rollMessage >= 70)
+				ParasiteMessage = "The creature shields your back!"
+			else
+				ParasiteMessage = "The tentacles squeeze you in panic!"
+			endIf
+
+		else
+			if (rollMessage >= 118)
+				ParasiteMessage = "The tentacles keep caressing your skin."
+			elseif (rollMessage >= 6)
+				ParasiteMessage = "The creature leaks slime down your back..."
+			else
+				ParasiteMessage = "A tentacle slips between your legs!"
+			endIf
+		endIf
+	endIf
+
+	Debug.Notification(ParasiteMessage) ;temp messages
+endfunction

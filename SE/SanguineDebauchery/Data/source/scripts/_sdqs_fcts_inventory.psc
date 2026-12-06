@@ -89,6 +89,11 @@ Function confiscateSlaveInventory(Actor kSlave, Actor kGoldRecipient = None)
 	Bool bDebug = (StorageUtil.GetIntValue(none, "_SD_debugTraceON") == 1)
 	Form kForm
 	Int iType
+	Int iCount
+
+	; Other mods (ex: Shadow of Skyrim gear tracking) may be moving the whole inventory on the same defeat event.
+	; Running at the same time doubles the OnItemAdded/OnItemRemoved event flood on every player listener.
+	waitForInventoryToSettle(kSlave)
 
 	stripEquipmentToStorage(kSlave, kStorage)
 
@@ -100,7 +105,10 @@ Function confiscateSlaveInventory(Actor kSlave, Actor kGoldRecipient = None)
 		debug.notification("Your owner takes away your gold.")
 	endif
 
-	Int iFormIndex = kSlave.GetNumItems()
+	; Single snapshot instead of GetNumItems/GetNthForm: one native call, and indexes cannot shift
+	; if another mod adds/removes items while this loop runs.
+	Form[] kInventory = kSlave.GetContainerForms()
+	Int iFormIndex = kInventory.Length
 
 	if (bDebug)
 		debug.trace("[SD] confiscateSlaveInventory - scanning " + iFormIndex + " items")
@@ -108,13 +116,16 @@ Function confiscateSlaveInventory(Actor kSlave, Actor kGoldRecipient = None)
 
 	While (iFormIndex > 0)
 		iFormIndex -= 1
-		kForm = kSlave.GetNthForm(iFormIndex)
+		kForm = kInventory[iFormIndex]
 
 		If (kForm)
 			iType = kForm.GetType()
 
 			If (iType == 45) ; Keys - send to default key storage (Crassius Curio)
-				kSlave.RemoveItem(kForm, kSlave.GetItemCount( kForm ), True, _SDRAP_playerStorageKeys)
+				iCount = kSlave.GetItemCount( kForm )
+				If (iCount > 0)
+					kSlave.RemoveItem(kForm, iCount, True, _SDRAP_playerStorageKeys)
+				EndIf
 
 			ElseIf (iType == 41) || (iType == 42) || (iType == 32) ; Weapons, Ammo, Misc (lockpicks) - send to default storage
 				If (akIgnored && akIgnored.HasForm( kForm )) || kForm.HasKeywordString("VendorNoSale") || kForm.HasKeywordString("MagicDisallowEnchanting")
@@ -122,14 +133,37 @@ Function confiscateSlaveInventory(Actor kSlave, Actor kGoldRecipient = None)
 						debug.trace("[SD] 		confiscateSlaveInventory - keeping : " + kForm.GetName())
 					endif
 				Else
-					if (bDebug)
-						debug.trace("[SD] 		confiscateSlaveInventory - removing : " + kForm.GetName())
-					endif
-					kSlave.RemoveItem(kForm, kSlave.GetItemCount( kForm ), True, kStorage)
+					iCount = kSlave.GetItemCount( kForm )
+					If (iCount > 0)
+						if (bDebug)
+							debug.trace("[SD] 		confiscateSlaveInventory - removing : " + kForm.GetName())
+						endif
+						kSlave.RemoveItem(kForm, iCount, True, kStorage)
+					EndIf
 				EndIf
 			EndIf
 		EndIf
 	EndWhile
+EndFunction
+
+; Waits until the item count is stable across two samples (bounded), so confiscation does not
+; overlap with another mod's bulk inventory transfer.
+Function waitForInventoryToSettle(Actor kActor, Float fInterval = 0.5, Int iMaxSamples = 10)
+	Int iPrevious = kActor.GetNumItems()
+	Int iSample = 0
+	Int iCurrent
+
+	While (iSample < iMaxSamples)
+		Utility.Wait(fInterval)
+		iCurrent = kActor.GetNumItems()
+		If (iCurrent == iPrevious)
+			Return
+		EndIf
+		iPrevious = iCurrent
+		iSample += 1
+	EndWhile
+
+	debug.trace("[SD] waitForInventoryToSettle - inventory still changing after " + (fInterval * iMaxSamples) + "s, proceeding")
 EndFunction
 
 ; Limited removal of equipped items according to SexLab Consensual settings
@@ -151,23 +185,50 @@ Function stripEquipmentToStorage(Actor kActor, ObjectReference akTransferTo)
 	uiTypes[10] = 48; kNote = 48
 	uiTypes[11] = 52; kSoulGem = 52
 
+	; Collected before stripping so equipped quest items are included
+	Form[] kQuestItems = getQuestItems(kActor)
+
 	form[] slaveEquipment = SexLab.StripActor(kActor, DoAnimate= false)
 
 	Int iFormIndex = slaveEquipment.Length
+	Int iCount
 
 	While(iFormIndex > 0 )
 		iFormIndex -= 1
 		kForm = slaveEquipment[iFormIndex]
 
-		bDeviousDeviceEquipped =(kActor.isEquipped(kForm) && (!SexLab.IsStrippable(kForm) || kForm.hasKeywordString("zad_Lockable") || kForm.hasKeywordString("zad_deviousplug") || kForm.hasKeywordString("zad_DeviousArmbinder")) )
+		If(!kForm || (akIgnored && akIgnored.HasForm( kForm )) || (kQuestItems.Find( kForm ) > -1) )
+			; Reserved or quest item - leave it in the actor's inventory
+		ElseIf(uiTypes.Find( kForm.GetType() ) > -1 && !kForm.HasKeywordString("VendorNoSale") && !kForm.HasKeywordString("MagicDisallowEnchanting")  && !kForm.HasKeywordString("SOS_Underwear")  && !kForm.HasKeywordString("SOS_Genitals") && !kForm.HasKeywordString("_SLMC_MCDevice"))
+			; Only gags need the (frame-synced) IsEquipped / devious lock check - skip it for everything else
+			bDeviousDeviceEquipped = False
+			If (kForm.HasKeywordString("zad_DeviousGag") && kActor.IsEquipped(kForm))
+				bDeviousDeviceEquipped = !SexLab.IsStrippable(kForm) || kForm.HasKeywordString("zad_Lockable") || kForm.HasKeywordString("zad_deviousplug") || kForm.HasKeywordString("zad_DeviousArmbinder")
+			EndIf
 
-		If(kForm && akIgnored && akIgnored.HasForm( kForm ) )
-			; continue
-		ElseIf(kForm &&  uiTypes.Find( kForm.GetType() ) > -1 && !kForm.HasKeywordString("VendorNoSale") && !kForm.HasKeywordString("MagicDisallowEnchanting")  && !kForm.HasKeywordString("SOS_Underwear")  && !kForm.HasKeywordString("SOS_Genitals") && !kForm.HasKeywordString("_SLMC_MCDevice") &&(!bDeviousDeviceEquipped || !( kActor.isEquipped(kForm) && kForm.hasKeywordString("zad_DeviousGag")) ) ) 
-			; akContainer.RemoveItem(kForm, akContainer.GetItemCount( kForm ), abSilent, akTransferTo)
-			akTransferTo.AddItem(kForm, kActor.GetItemCount( kForm ))
+			If (!bDeviousDeviceEquipped)
+				iCount = kActor.GetItemCount( kForm )
+				If (iCount > 0)
+					kActor.RemoveItem(kForm, iCount, True, akTransferTo)
+				EndIf
+			EndIf
 		EndIf
 	EndWhile
+EndFunction
+
+; Vanilla Papyrus cannot tell if an inventory item is a quest item - requires powerofthree's Papyrus Extender (soft dependency)
+Form[] Function getQuestItems(ObjectReference akRef)
+	If (SKSE.GetPluginVersion("powerofthree's Papyrus Extender") > 0)
+		Form[] kQuestItems = PO3_SKSEFunctions.GetQuestItems(akRef, abNoEquipped = false, abNoFavorited = false)
+		If (kQuestItems)
+			Return kQuestItems
+		EndIf
+	Else
+		debug.trace("[SD] getQuestItems - powerofthree's Papyrus Extender not detected, quest items cannot be protected")
+	EndIf
+
+	Form[] kNone = new Form[1]
+	Return kNone
 EndFunction
 
 

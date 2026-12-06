@@ -541,16 +541,12 @@ function alterBodyAfterRest(Actor kActor)
 
 	endif
 
-	; Body profiles - Use similar system as succubus skins later
+	; Body profiles only select the morph profile - the direction of change is driven by the body weight type
 	Int iLockedBodyType = getLockedBodyType(kActor)
 
 	if (iLockedBodyType != 0)
-		; Permanent transformation - body type is forced, sex means gain weight, gain body nodes
-		fWeightSwellMod = fGrowthDirection * fWeightSwellMod 
-		fBreastSwellMod = fGrowthDirection * fBreastSwellMod 
-		fButtSwellMod = fGrowthDirection * fButtSwellMod 
-		fBellySwellMod = fGrowthDirection * fBellySwellMod 
-		fSchlongSwellMod = fGrowthDirection * fSchlongSwellMod  
+		; Permanent transformation - body type is forced and always behaves as a sexy body
+		bWeightIsFat = False
 		StorageUtil.SetIntValue(kActor, "_SLH_iBodyType", iLockedBodyType)
 		if (iLockedBodyType == SUCCUBUS)
 			Debug.Notification("Your daedric body grows more alluring")
@@ -558,47 +554,29 @@ function alterBodyAfterRest(Actor kActor)
 			Debug.Notification("You feel sexier")
 		endif
 
-	elseif (fLibido <= 30)
-		; Low libido - weight means slim to fat model - sex means lose weight, gain body nodes
-		fWeightSwellMod = fGrowthDirection * fWeightSwellMod 
-		fBreastSwellMod = -1.0 * fGrowthDirection * fBreastSwellMod 
-		fButtSwellMod = -1.0 * fGrowthDirection * fButtSwellMod 
-		fBellySwellMod = -1.0 * fGrowthDirection * fBellySwellMod 
-		fSchlongSwellMod = -1.0 * fGrowthDirection * fSchlongSwellMod  
-		StorageUtil.SetIntValue(kActor, "_SLH_iBodyType", SLIM_TO_FAT) ; slim to fat
-		Debug.Notification("You feel more voluptuous")
-
 	elseif (fLibido >= 80)
-		; High libido - weight means slim to sexy model - sex means gain weight, gain body nodes
-		fWeightSwellMod = fGrowthDirection * fWeightSwellMod 
-		fBreastSwellMod = fGrowthDirection * fBreastSwellMod 
-		fButtSwellMod = fGrowthDirection * fButtSwellMod 
-		fBellySwellMod = fGrowthDirection * fBellySwellMod 
-		fSchlongSwellMod = fGrowthDirection * fSchlongSwellMod  
 		StorageUtil.SetIntValue(kActor, "_SLH_iBodyType", SLIM_TO_SEXY) ; slim to sexy
 		Debug.Notification("You feel sexier")
 
 	elseif (fMetabolism >= 60)
-		; High metabolism - weight means slim to fit / muscular model - sex means gain weight, lose body nodes
-		fWeightSwellMod = -1.0 * fGrowthDirection * fWeightSwellMod 
-		fBreastSwellMod = fGrowthDirection * fBreastSwellMod 
-		fButtSwellMod = fGrowthDirection * fButtSwellMod 
-		fBellySwellMod = fGrowthDirection * fBellySwellMod 
-		fSchlongSwellMod = fGrowthDirection * fSchlongSwellMod 
 		StorageUtil.SetIntValue(kActor, "_SLH_iBodyType", SLIM_TO_FIT) ; slim to fit / muscular
 		Debug.Notification("You feel more fit")
 
 	else  
-		; Default - just gain overall weight
-		fWeightSwellMod = fGrowthDirection * fWeightSwellMod 
-		fBreastSwellMod = fGrowthDirection * fBreastSwellMod 
-		fButtSwellMod = fGrowthDirection * fButtSwellMod 
-		fBellySwellMod = fGrowthDirection * fBellySwellMod 
-		fSchlongSwellMod = fGrowthDirection * fSchlongSwellMod  
 		StorageUtil.SetIntValue(kActor, "_SLH_iBodyType", SLIM_TO_FAT) ; slim to fat
 		Debug.Notification("You feel more voluptuous")
 
 	endif
+
+	; Weight and nodes always move together
+	;   Sexy body: sex = gain weight and nodes, lack of sex = lose weight and nodes
+	;   Fat body:  sex = lose weight and nodes, lack of sex = gain weight and nodes
+	Float fBodyDirection = getBodyChangeDirection(fGrowthDirection, bWeightIsFat)
+	fWeightSwellMod = fBodyDirection * fWeightSwellMod 
+	fBreastSwellMod = fBodyDirection * fBreastSwellMod 
+	fButtSwellMod = fBodyDirection * fButtSwellMod 
+	fBellySwellMod = fBodyDirection * fBellySwellMod 
+	fSchlongSwellMod = fBodyDirection * fSchlongSwellMod
 
 
 	; debug.notification( "[SLP] Applying body changes " )
@@ -658,7 +636,7 @@ function alterBodyAfterRest(Actor kActor)
 	If (fSwellFactor != 0) 
 		; --------
 		; BREAST SWELL ====================================================
-		If ((iSexCountToday > 0) || (fSwellFactor < 0)) && (GV_useBreastNode.GetValue() == 1)
+		If (GV_useBreastNode.GetValue() == 1)
 			if ( bBreastEnabled ) 
 				Float fCurrentBreast = SLHGetBreastScale(kActor)
 
@@ -689,7 +667,7 @@ function alterBodyAfterRest(Actor kActor)
 		EndIf
 
 		; BELLY SWELL =====================================================
-		If ((iSexCountToday > 0) || (fSwellFactor < 0)) && (GV_useBellyNode.GetValue() == 1)
+		If (GV_useBellyNode.GetValue() == 1)
 			if ( bBellyEnabled )  
 				Float fCurrentBelly = SLHGetBellyScale(kActor)
 
@@ -714,7 +692,7 @@ function alterBodyAfterRest(Actor kActor)
 		EndIf
 
 		; BUTT SWELL ======================================================
-		If ((iSexCountToday > 0) || (fSwellFactor < 0)) && (GV_useButtNode.GetValue() == 1)
+		If (GV_useButtNode.GetValue() == 1)
 			if ( bButtEnabled )  
 				Float fCurrentButt = SLHGetButtScale(kActor)
 
@@ -741,31 +719,27 @@ function alterBodyAfterRest(Actor kActor)
 	If (fSwellFactor != 0) && (GV_useNodes.GetValue() == 1)
 		; Debug.Notification("SexLab Hormones: Male: Schlong updates: " + fSchlong )
 		; SCHLONG SWELL ======================================================
-		If  (iVaginalCountToday > 0) || (iAnalCountToday > 0) || (iOralCountToday > 0)  || (fSwellFactor < 0)
-			; Debug.Notification("SexLab Hormones: Male: Schlong enabled: " + bEnableSchlong )
-
-			if ( bEnableSchlong )   && (GV_useSchlongNode.GetValue() == 1)
-				Float fCurrentSchlong = SLHGetSchlongScale(kActor)
+		if ( bEnableSchlong )   && (GV_useSchlongNode.GetValue() == 1)
+			Float fCurrentSchlong = SLHGetSchlongScale(kActor)
 
 
-				fSchlongGrowth = ( (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneGrowth") + StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMale") ) / 200.0) * (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMetabolism") / 200.0) ; (fSchlongMax + fSchlongMin  - fCurrentSchlong)   
- 
-				if (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMale") < StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneFemale"))
-					fSchlongGrowth = -1.0 * fSchlongGrowth
-				endIf
+			fSchlongGrowth = ( (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneGrowth") + StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMale") ) / 200.0) * (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMetabolism") / 200.0) ; (fSchlongMax + fSchlongMin  - fCurrentSchlong)   
 
-				fSchlong = getNodeSwellTarget(fCurrentSchlong, fSchlongGrowth, fSwellFactor, fSchlongSwellMod)
+			if (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMale") < StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneFemale"))
+				fSchlongGrowth = -1.0 * fSchlongGrowth
+			endIf
 
-				debugTrace("  	fCurrentSchlong:  " + fCurrentSchlong)
-				debugTrace("  		fSchlongSwellMod:  " + fSchlongSwellMod) 
-				debugTrace("  		fSchlongGrowth:  " + fSchlongGrowth)
-				debugTrace("  		fSwellFactor:  " + fSwellFactor) 
-				debugTrace("  	fSchlong:  " + fSchlong)
-		
+			fSchlong = getNodeSwellTarget(fCurrentSchlong, fSchlongGrowth, fSwellFactor, fSchlongSwellMod)
 
-				alterSchlongNode(kActor,  fSchlong )
-			endif
-		EndIf
+			debugTrace("  	fCurrentSchlong:  " + fCurrentSchlong)
+			debugTrace("  		fSchlongSwellMod:  " + fSchlongSwellMod) 
+			debugTrace("  		fSchlongGrowth:  " + fSchlongGrowth)
+			debugTrace("  		fSwellFactor:  " + fSwellFactor) 
+			debugTrace("  	fSchlong:  " + fSchlong)
+	
+
+			alterSchlongNode(kActor,  fSchlong )
+		endif
 	EndIf
 	
 	; Imported from MME Morphs code - Double check if this needs to be here
@@ -1092,6 +1066,15 @@ Float function getNodeSwellTarget(Float fCurrent, Float fGrowth, Float fSwellFac
 	endif
 
 	return fCurrent + (0.1 * fDirection) + (fGrowth * (Math.abs(fSwellFactor) / 100.0) * fSwellMod)
+EndFunction
+
+; Combines sexual activity (+1 = active, -1 = lack of sex) with the body weight type.
+; Sexy bodies grow with activity, fat bodies shrink with activity and grow without it.
+Float function getBodyChangeDirection(Float fActivityDirection, Bool bWeightIsFat) global
+	if (bWeightIsFat)
+		return -1.0 * fActivityDirection
+	endif
+	return fActivityDirection
 EndFunction
 
 Float function getSign(Float fValue) global

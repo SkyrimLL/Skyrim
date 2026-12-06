@@ -3,11 +3,11 @@ Scriptname SLH_fctBimboBegForSex Hidden
 ;===========================================================================
 ; Bimbo compulsion - Beg for sex
 ; Owns the 'Beg for sex' dialogue switch (_SLH_GV_hornyBegON) while bimbo
-; compulsions are enabled:
+; compulsions are enabled and the player is an active bimbo:
 ; - Compulsions ON : begging is disabled by default, and only unlocked for a
 ;                    short window when a BIMBO_COMPULSION_BEGFORSEX thought
 ;                    is triggered (see SLH_fctUtil.bimboRandomThoughts)
-; - Compulsions OFF: the player's own MCM choice is restored
+; - Compulsions OFF or player no longer a bimbo: the MCM choice is restored
 ;
 ; State (StorageUtil on none):
 ;   _SLH_iBegForSexUserPref     Int    MCM choice, saved while compulsions own the switch
@@ -32,23 +32,27 @@ GlobalVariable Function getBegForSexGlobal() Global
 EndFunction
 
 Bool Function isCompulsionInControl() Global
-	Return SLH_fctUtil.isBimboCompulsionEnabled()
+	Return SLH_fctUtil.isBimboCompulsionEnabled() && (StorageUtil.GetIntValue(Game.GetPlayer(), "_SLH_iBimbo") == 1)
 EndFunction
 
-;---------------------------------------------------------------------------
-; MCM - the player's choice. While compulsions are enabled, it is stored
-; and only applied once compulsions are disabled again.
-;---------------------------------------------------------------------------
-Bool Function getUserPreference() Global
-	If isCompulsionInControl() && StorageUtil.HasIntValue(none, userPrefKey())
-		Return StorageUtil.GetIntValue(none, userPrefKey()) == 1
-	EndIf
-
+Bool Function isBegForSexEnabled() Global
 	GlobalVariable kBegON = getBegForSexGlobal()
 	Return kBegON && (kBegON.GetValueInt() == 1)
 EndFunction
 
+;---------------------------------------------------------------------------
+; MCM - the player's choice, saved separately while compulsions control it.
+;---------------------------------------------------------------------------
+Bool Function getUserPreference() Global
+	If StorageUtil.HasIntValue(none, userPrefKey())
+		Return StorageUtil.GetIntValue(none, userPrefKey()) == 1
+	EndIf
+
+	Return isBegForSexEnabled()
+EndFunction
+
 Function setUserPreference(Bool bEnabled) Global
+	refresh()
 	If isCompulsionInControl()
 		StorageUtil.SetIntValue(none, userPrefKey(), bEnabled as Int)
 		Return
@@ -59,7 +63,7 @@ EndFunction
 
 ; Call whenever the bimbo compulsions option changes
 Function onCompulsionsToggled(Bool bEnabled) Global
-	If bEnabled
+	If bEnabled && isCompulsionInControl()
 		takeControl()
 	Else
 		releaseControl()
@@ -74,6 +78,7 @@ Bool Function openWindow() Global
 		Return False
 	EndIf
 
+	refresh()
 	StorageUtil.SetFloatValue(none, windowEndKey(), Utility.GetCurrentGameTime() + (windowHours() / 24.0))
 	setBegForSex(True)
 	Return True
@@ -84,9 +89,10 @@ Bool Function isWindowOpen() Global
 EndFunction
 
 ; Periodic sync (main update loop): closes expired windows and takes control
-; on saves where compulsions were enabled before this feature existed.
+; when the player becomes a bimbo. Also restores preferences on existing saves.
 Function refresh() Global
 	If !isCompulsionInControl()
+		releaseControl()
 		Return
 	EndIf
 

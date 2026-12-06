@@ -1,4 +1,4 @@
-Scriptname SLP_aliasChaurusQueen extends ReferenceAlias  
+Scriptname SLP_aliasChaurusQueen extends SLP_aliasThrottledHit  
 
 ; Effect
 ; Chance of equip chaurus queen armor or body if hit
@@ -19,10 +19,11 @@ Sound Property CritterFX  Auto
 
 
 
-Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
+Bool Function HandleHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
 	Actor kPlayer = Game.GetPlayer()
 	Actor kAgressor = akAggressor as Actor
 	Int iRandomNum = Utility.RandomInt(0,100)
+	Bool bFlared = False
 
 	If (akAggressor != None) && (kAgressor != kPlayer)
 		;  Debug.Trace("We were hit by " + akAggressor)
@@ -43,9 +44,11 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 
 			if (iRandomNum>999) && (kPlayer.HasSpell( SeedSpawnChaurus ))  ; DISABLED FOR NOW - Will add again once there is a MCM 
 				SeedSpawnChaurus.Cast(kPlayer as ObjectReference  , kPlayer as ObjectReference ) 
+				bFlared = True
 
 			elseif (kPlayer.HasSpell( SeedSpawnSpider ))
 				SeedSpawnSpider.Cast(kPlayer as ObjectReference  , kPlayer as ObjectReference ) 
+				bFlared = True
 			endif
 
 		elseIf (iRandomNum>80) && (kPlayer.HasSpell( ChaurusMask )) 
@@ -58,6 +61,7 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 
 			if (!fctParasites.isInfectedByString( kPlayer,  "ChaurusQueenGag" ))
 				ChaurusMask.Cast(kPlayer as ObjectReference , kPlayer as ObjectReference ) 
+				bFlared = True
 			endif
 			
 		elseIf (iRandomNum>60) && (fctParasites.isInfectedByString( kPlayer,  "ChaurusQueenArmor" )) && (StorageUtil.GetIntValue(kPlayer, "_SLP_toggleChaurusQueenWeapon")==0)
@@ -65,6 +69,7 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 
 			; ChaurusBlade.Cast(kPlayer as ObjectReference , kPlayer as ObjectReference ) 
 			fctParasites.extendChaurusWeapon( kPlayer,  "ChaurusBlade") 
+			bFlared = True
 
 			
 		elseIf (iRandomNum>60) && (fctParasites.isInfectedByString( kPlayer,  "ChaurusQueenBody" )) && (StorageUtil.GetIntValue(kPlayer, "_SLP_toggleChaurusQueenWeapon")==0)
@@ -72,8 +77,10 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 
 			; ChaurusClaw.Cast(kPlayer as ObjectReference , kPlayer as ObjectReference ) 
 			fctParasites.extendChaurusWeapon( kPlayer,  "ChaurusClaw") 
+			bFlared = True
 			
 		endif
 	EndIf
 
-EndEvent
+	Return bFlared
+EndFunction

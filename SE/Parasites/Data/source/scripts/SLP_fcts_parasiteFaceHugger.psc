@@ -312,4 +312,117 @@ Bool Function ActorHasKeywordByString(actor akActor, String deviousKeyword = "")
 	return libs.ActorHasKeyword(akActor, getDeviousKeywordByString( deviousKeyword ))
 EndFunction
 
+; ------- Parasite thoughts
 
+function parasiteRandomThoughts(actor kParasiteHost, Int iSexLabValidateActor = 1)
+	Int rollMessage 
+	Int rollFirstPerson 
+	String ParasiteMessage = ""
+	Float fHormoneParasite = StorageUtil.GetFloatValue(kParasiteHost, "_SLH_fHormonePheromones" ) 	 
+
+	rollMessage = Utility.RandomInt(0,140)
+	rollFirstPerson = Utility.RandomInt(0,100)
+
+	If (StorageUtil.GetFloatValue(kParasiteHost, "_SLP_thoughtsDelay")==0)
+		Return
+	Endif
+
+	If (rollFirstPerson <= (fHormoneParasite as Int))
+		; First person thought
+		if kParasiteHost.IsOnMount() 
+			if (rollMessage >= 120)
+				ParasiteMessage = "The hugger squeezes tighter with every stride!"
+			elseif (rollMessage >= 20)
+				ParasiteMessage = "Riding makes the hugger's tail flick against me!"
+			else
+				ParasiteMessage = "The hugger's legs are digging into my skin!"
+			endIf
+
+		elseif (iSexLabValidateActor <= 0)
+			if (rollMessage >= 120)
+				ParasiteMessage = "The hugger is grinding against me as well!"
+			elseif (rollMessage >= 90)
+				ParasiteMessage = "The hugger's legs tighten when I'm aroused..."
+			else
+				ParasiteMessage = "I swear the hugger is feeding on my pleasure!"
+			endIf
+
+		elseif	kParasiteHost.IsRunning() || kParasiteHost.IsSprinting() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The hugger clings tighter as I run."
+			elseif (rollMessage >= 50)
+				ParasiteMessage = "Running makes the hugger's tail lash around!"
+			else
+				ParasiteMessage = "Gosh, the hugger keeps twitching with every step..."
+			endIf
+
+		elseif	kParasiteHost.IsInCombat() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The hugger squeezes me tight, it's scared!"
+			elseif (rollMessage >= 70)
+				ParasiteMessage = "The hugger's grip is making it hard to fight!"
+			else
+				ParasiteMessage = "Don't let go now, little one!"
+			endIf
+
+		else
+			if (rollMessage >= 118)
+				ParasiteMessage = "The hugger's legs keep twitching against my skin."
+			elseif (rollMessage >= 6)
+				ParasiteMessage = "The hugger keeps pulsing gently against me..."
+			else
+				ParasiteMessage = "I think the hugger just pushed something inside me!"
+			endIf
+		endIf
+
+	else
+		; Third person thought
+		if kParasiteHost.IsOnMount() 
+			if (rollMessage >= 120)
+				ParasiteMessage = "The hugger squeezes tighter with every stride."
+			elseif (rollMessage >= 20)
+				ParasiteMessage = "Riding makes the hugger's tail flick against you!"
+			else
+				ParasiteMessage = "The hugger's legs dig into your skin."
+			endIf
+
+		elseif (iSexLabValidateActor <= 0)
+			if (rollMessage >= 120)
+				ParasiteMessage = "The hugger grinds against you as well!"
+			elseif (rollMessage >= 90)
+				ParasiteMessage = "The hugger's legs tighten as you get aroused..."
+			else
+				ParasiteMessage = "The hugger seems to feed on your pleasure."
+			endIf
+
+		elseif	kParasiteHost.IsRunning() || kParasiteHost.IsSprinting() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The hugger clings tighter as you run."
+			elseif (rollMessage >= 50)
+				ParasiteMessage = "Running makes the hugger's tail lash around!"
+			else
+				ParasiteMessage = "The hugger twitches with every step..."
+			endIf
+
+		elseif	kParasiteHost.IsInCombat() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The hugger squeezes you tight in panic!"
+			elseif (rollMessage >= 70)
+				ParasiteMessage = "The hugger's grip makes it hard to fight!"
+			else
+				ParasiteMessage = "The hugger refuses to let go."
+			endIf
+
+		else
+			if (rollMessage >= 118)
+				ParasiteMessage = "The hugger's legs twitch against your skin."
+			elseif (rollMessage >= 6)
+				ParasiteMessage = "The hugger keeps pulsing gently against you..."
+			else
+				ParasiteMessage = "The hugger just pushed something inside you!"
+			endIf
+		endIf
+	endIf
+
+	Debug.Notification(ParasiteMessage) ;temp messages
+endfunction

@@ -339,3 +339,118 @@ EndFunction
 Bool Function ActorHasKeywordByString(actor akActor, String deviousKeyword = "")
 	return libs.ActorHasKeyword(akActor, getDeviousKeywordByString( deviousKeyword ))
 EndFunction
+
+; ------- Parasite thoughts
+
+function parasiteRandomThoughts(actor kParasiteHost, Int iSexLabValidateActor = 1)
+	Int rollMessage 
+	Int rollFirstPerson 
+	String ParasiteMessage = ""
+	Float fHormoneParasite = StorageUtil.GetFloatValue(kParasiteHost, "_SLH_fHormonePheromones" ) 	 
+
+	rollMessage = Utility.RandomInt(0,140)
+	rollFirstPerson = Utility.RandomInt(0,100)
+
+	If (StorageUtil.GetFloatValue(kParasiteHost, "_SLP_thoughtsDelay")==0)
+		Return
+	Endif
+
+	If (rollFirstPerson <= (fHormoneParasite as Int))
+		; First person thought
+		if kParasiteHost.IsOnMount() 
+			if (rollMessage >= 120)
+				ParasiteMessage = "Riding makes the worm squirm deeper inside me!"
+			elseif (rollMessage >= 20)
+				ParasiteMessage = "Every bump in the road makes the worm wriggle!"
+			else
+				ParasiteMessage = "I can feel the worm coiling inside me with each stride..."
+			endIf
+
+		elseif (iSexLabValidateActor <= 0)
+			if (rollMessage >= 120)
+				ParasiteMessage = "The worm is squirming along with every thrust!"
+			elseif (rollMessage >= 90)
+				ParasiteMessage = "I can feel the worm wriggling from the inside!"
+			else
+				ParasiteMessage = "The worm is getting excited too... I can feel it!"
+			endIf
+
+		elseif	kParasiteHost.IsRunning() || kParasiteHost.IsSprinting() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The worm keeps wriggling when I run."
+			elseif (rollMessage >= 50)
+				ParasiteMessage = "Running makes the worm slither deeper inside me!"
+			else
+				ParasiteMessage = "Gosh, this worm squirming inside me is so distracting..."
+			endIf
+
+		elseif	kParasiteHost.IsInCombat() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The worm is thrashing inside me, it can sense the danger!"
+			elseif (rollMessage >= 70)
+				ParasiteMessage = "The worm's squirming is making it so hard to focus!"
+			else
+				ParasiteMessage = "Calm down in there, I'm trying to fight!"
+			endIf
+
+		else
+			if (rollMessage >= 118)
+				ParasiteMessage = "I can feel the worm curling up inside me."
+			elseif (rollMessage >= 6)
+				ParasiteMessage = "The worm keeps squirming and leaking slime inside me..."
+			else
+				ParasiteMessage = "I think the worm just tried to burrow deeper!"
+			endIf
+		endIf
+
+	else
+		; Third person thought
+		if kParasiteHost.IsOnMount() 
+			if (rollMessage >= 120)
+				ParasiteMessage = "Riding makes the worm squirm deeper inside you."
+			elseif (rollMessage >= 20)
+				ParasiteMessage = "Every bump makes the worm wriggle inside you!"
+			else
+				ParasiteMessage = "The worm coils tighter inside you with each stride..."
+			endIf
+
+		elseif (iSexLabValidateActor <= 0)
+			if (rollMessage >= 120)
+				ParasiteMessage = "The worm squirms along with every thrust!"
+			elseif (rollMessage >= 90)
+				ParasiteMessage = "The worm wriggles against your partner from the inside!"
+			else
+				ParasiteMessage = "The worm seems excited by the sex..."
+			endIf
+
+		elseif	kParasiteHost.IsRunning() || kParasiteHost.IsSprinting() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The worm wriggles as you run."
+			elseif (rollMessage >= 50)
+				ParasiteMessage = "Running makes the worm slither deeper inside you."
+			else
+				ParasiteMessage = "The worm squirming inside you is so distracting..."
+			endIf
+
+		elseif	kParasiteHost.IsInCombat() 
+			if (rollMessage >= 90)
+				ParasiteMessage = "The worm thrashes inside you, sensing danger."
+			elseif (rollMessage >= 70)
+				ParasiteMessage = "The worm's squirming is breaking your focus!"
+			else
+				ParasiteMessage = "The worm writhes wildly with every blow."
+			endIf
+
+		else
+			if (rollMessage >= 118)
+				ParasiteMessage = "The worm curls up inside you."
+			elseif (rollMessage >= 6)
+				ParasiteMessage = "The worm keeps squirming and leaking slime inside you."
+			else
+				ParasiteMessage = "The worm just tried to burrow deeper!"
+			endIf
+		endIf
+	endIf
+
+	Debug.Notification(ParasiteMessage) ;temp messages
+endfunction

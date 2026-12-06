@@ -1,4 +1,4 @@
-Scriptname SLP_aliasSprigganRoot extends ReferenceAlias  
+Scriptname SLP_aliasSprigganRoot extends SLP_aliasThrottledHit  
 
 ; Effect
 ; Chance of estrus tentacles attack if hit
@@ -54,10 +54,11 @@ Event OnCombatStateChanged(Actor akTarget, int aeCombatState)
 
 EndEvent
 
-Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
+Bool Function HandleHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
 	Actor kPlayer = Game.GetPlayer()
 	Actor kAgressor = akAggressor as Actor
 	Int iRandomNum = Utility.RandomInt(0,100)
+	Bool bFlared = False
 
 	If (akAggressor != None)
 		;  Debug.Trace("We were hit by " + akAggressor)
@@ -76,11 +77,12 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 
 				; SendModEvent("da_PacifyNearbyEnemies") 
 				_SLP_SP_SprigganCallCreatures.Cast(kPlayer as ObjectReference ,  kPlayer as ObjectReference ) 
+				bFlared = True
 
 			else
 				if (!(fctParasites.isInfectedByString(kPlayer, "SprigganRoot"  )))
 					Debug.Trace("[SLP_aliasSprigganRoot] Defense failed - not infected" )
-					return
+					return False
 				endif
 
 				Sound.SetInstanceVolume(CritterFX.Play(kPlayer), 1.0)
@@ -90,16 +92,19 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 					; Debug.Trace("[SLP_aliasSprigganRoot] Cast Call Creatures spell" )
 					Debug.Notification("The roots call out for help." )
 					_SLP_SP_SprigganCallCreatures.Cast(kPlayer as ObjectReference ,  kPlayer as ObjectReference ) 
+					bFlared = True
 
 				elseIf (iRandomNum>80)  
 					; Debug.Trace("[SLP_aliasSprigganRoot] Cast Tentacle attack spell" )
 					Debug.Notification("The roots unleash needles to protect you" )
 					_SLP_SP_SprigganDefenseCloak.Cast(kPlayer as ObjectReference ,  kAgressor as ObjectReference ) 
+					bFlared = True
 
 				elseIf (iRandomNum>50)  
 					; Debug.Trace("[SLP_aliasSprigganRoot] Cast Spriggan Root Armor spell" )
 					Debug.Notification("The roots harden around you" )
 					_SLP_SP_SprigganRootArmor.Cast(kPlayer as ObjectReference ,  kPlayer as ObjectReference ) 
+					bFlared = True
 
 				else 
 					Debug.trace("[SLP_aliasSprigganRoot] No protection - better luck next time" )
@@ -109,7 +114,8 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 		EndIf
 	EndIf
 
-EndEvent
+	Return bFlared
+EndFunction
 
 
 

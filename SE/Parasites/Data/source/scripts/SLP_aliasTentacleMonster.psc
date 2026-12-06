@@ -1,4 +1,4 @@
-Scriptname SLP_aliasTentacleMonster extends ReferenceAlias  
+Scriptname SLP_aliasTentacleMonster extends SLP_aliasThrottledHit  
 
 ; Effect
 ; Chance of estrus tentacles attack if hit
@@ -46,10 +46,11 @@ Event OnCombatStateChanged(Actor akTarget, int aeCombatState)
 
 EndEvent
 
-Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
+Bool Function HandleHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
 	Actor kPlayer = Game.GetPlayer()
 	Actor kAgressor = akAggressor as Actor
 	Int iRandomNum = Utility.RandomInt(0,100)
+	Bool bFlared = False
 
 	If (akAggressor != None) && (kAgressor != kPlayer)
 		;  Debug.Trace("We were hit by " + akAggressor)
@@ -60,7 +61,7 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 		If (!akAggressorCell.IsInterior())
 			if (!(fctParasites.isInfectedByString(kPlayer, "TentacleArmor"  )))
 				Debug.Trace("[SLP_aliasTentacleMonster] Defense failed - not infected" )
-				return
+				return False
 			endif
 
 			Sound.SetInstanceVolume(CritterFX.Play(kPlayer), 1.0)
@@ -70,16 +71,19 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 				Debug.Trace("[SLP_aliasTentacleMonster] Cast Call Creatures spell" )
 				Debug.Notification("The Voices scream for help." )
 				crSprigganCallCreatures.RemoteCast(kPlayer as ObjectReference , kPlayer , akAggressor ) 
+				bFlared = True
 
 			elseIf (iRandomNum>94)  
 				Debug.Trace("[SLP_aliasTentacleMonster] Cast Tentacle attack spell" )
 				Debug.Notification("The Voices extend their reach to your aggressor." ) 
 				fctParasites.infectParasiteByString(akAggressor as Actor , "EstrusTentacles")
+				bFlared = True
 
 			endif
 		EndIf
 	EndIf
 
-EndEvent
+	Return bFlared
+EndFunction
 
 

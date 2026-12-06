@@ -1,4 +1,4 @@
-Scriptname SLP_aliasLivingArmor extends ReferenceAlias  
+Scriptname SLP_aliasLivingArmor extends SLP_aliasThrottledHit  
 
 ; Effect
 ; Chance of oakflash spell on self if hit
@@ -50,17 +50,18 @@ Event OnCombatStateChanged(Actor akTarget, int aeCombatState)
 
 EndEvent
 
-Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
+Bool Function HandleHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
 	Actor kPlayer = Game.GetPlayer()
 	Actor kAgressor = akAggressor as Actor
 	Int iRandomNum = Utility.RandomInt(0,100)
+	Bool bFlared = False
 
 	If (akAggressor != None) && (kAgressor != kPlayer)
 		;  Debug.Trace("We were hit by " + akAggressor)
 		; Debug.Notification("." )
 		if (!(fctParasites.isInfectedByString(kPlayer, "LivingArmor"  )))
 			Debug.Trace("[SLP_aliasLivingArmor] Defense failed - not infected" )
-			return
+			return False
 		endif
 
 		Sound.SetInstanceVolume(CritterFX.Play(kPlayer), 1.0)
@@ -70,13 +71,16 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 			Debug.Trace("[SLP_aliasLivingArmor] Cast stone flesh" )
 			Debug.Notification("The creature wraps you with a protective layer of slime." )
 			StoneFlesh.Cast(kPlayer as ObjectReference , kPlayer as ObjectReference ) 
+			bFlared = True
 
 		elseIf (iRandomNum>90)  
 			Debug.Trace("[SLP_aliasLivingArmor] Cast Poison cloak" )
 			Debug.Notification("The creature releases a surge of electricity." )
 			SchockCloak.Cast(kPlayer as ObjectReference , kPlayer as ObjectReference ) 
+			bFlared = True
 			
 		endif
 	EndIf
 
-EndEvent
+	Return bFlared
+EndFunction
