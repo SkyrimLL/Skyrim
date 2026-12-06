@@ -516,6 +516,7 @@ event OnPageReset(string a_page)
 		
 		AddEmptyOption()
 
+		SLH_fctUtil.cacheArousalStatus(PlayerActor, Quest.GetQuest("sla_Framework") as slaFrameworkScr)
  		AddTextOption("$ Arousal = {" + StorageUtil.GetIntValue(PlayerActor, "_SLH_iArousal") as Int +"}", "", OPTION_FLAG_DISABLED)
  		AddTextOption("$ ArousalRate = {" + StorageUtil.GetFloatValue(PlayerActor, "_SLH_fArousalRate") as Float +"}", "", OPTION_FLAG_DISABLED) 
 		AddEmptyOption()

@@ -493,9 +493,18 @@ function manageSexLabAroused(Actor kActor, int aiModRank = -1)
 
 	slaUtil.SetActorExposureRate(kActor, fArousalRateMod)
 	
-	StorageUtil.SetIntValue(kActor, "_SLH_iArousal",slaUtil.GetActorExposure(kActor))
-	StorageUtil.SetFloatValue(kActor, "_SLH_fArousalRate",slaUtil.GetActorExposureRate(kActor))
+	cacheArousalStatus(kActor, slaUtil)
 
+endFunction
+
+; Snapshot current arousal (same value as the SLA/OSL HUD widget, not raw exposure) for status displays
+function cacheArousalStatus(Actor kActor, slaFrameworkScr sla) global
+	if !kActor || !sla
+		Return
+	endIf
+
+	StorageUtil.SetIntValue(kActor, "_SLH_iArousal", sla.GetActorArousal(kActor))
+	StorageUtil.SetFloatValue(kActor, "_SLH_fArousalRate", sla.GetActorExposureRate(kActor))
 endFunction
 
 function updateSexLabArousedExposure(Actor kActor, int iExposure)
