@@ -647,7 +647,7 @@ event OnPageReset(string a_page)
 		AddToggleOptionST("STATE_CHANGE_OVERRIDE","$SLH_bCHANGE_OVERRIDE", _changeOverrideToggle as Float)
 		AddToggleOptionST("STATE_LINK_FACTORS_TO_GROWTH","$SLH_bLINK_FACTORS_TO_GROWTH", _linkFactorsToGrowth as Float)
 
-		if (_useNodes && _linkFactorsToGrowth)
+		if (_useNodes && !_linkFactorsToGrowth)
 			AddSliderOptionST("STATE_SWELL_FACTOR","$SLH_sSWELL_FACTOR", _baseSwellFactor as Float,"{0} %")
 			AddSliderOptionST("STATE_SHRINK_FACTOR","$SLH_sSHRINK_FACTOR", _baseShrinkFactor as Float,"{0} %")
 		else
