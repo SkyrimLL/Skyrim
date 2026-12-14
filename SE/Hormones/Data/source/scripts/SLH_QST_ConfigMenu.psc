@@ -253,6 +253,7 @@ bool 		_refreshToggle 			= false
 bool 		_resetHormonesToggle 	= false
 bool 		_resetColorsToggle 		= false
 bool 		_resetSkinColorToggle 	= false
+bool 		_registerCustomRaces 	= false
 int 		_applyNodeBalancing     = 0
 
 String sPlayerGender
@@ -841,6 +842,9 @@ event OnPageReset(string a_page)
 		AddToggleOptionST("STATE_RESET_COLORS","$SLH_bRESET_COLORS", _resetColorsToggle as Float)
 		AddToggleOptionST("STATE_RESET","$SLH_bRESET", _resetToggle as Float)
 		AddToggleOptionST("STATE_DEBUG","$SLH_bDEBUG", _showDebug as Float)
+
+		AddHeaderOption("$SLH_hCompatibility")
+		AddToggleOptionST("STATE_REGISTER_CUSTOM_RACES","$SLH_bREGISTER_CUSTOM_RACES", _registerCustomRaces as Float)
 	endIf
 endEvent
 
@@ -3533,6 +3537,26 @@ state STATE_DEBUG ; TOGGLE
 
 	event OnHighlightST()
 		SetInfoText("$SLH_bDEBUG_DESC")
+	endEvent
+
+endState
+
+; AddToggleOptionST("STATE_REGISTER_CUSTOM_RACES","$SLH_bREGISTER_CUSTOM_RACES", _registerCustomRaces as Float)
+state STATE_REGISTER_CUSTOM_RACES ; TOGGLE
+	event OnSelectST()
+		SLH_Control.registerCustomRaces()
+		_registerCustomRaces = Math.LogicalXor( 1, (_registerCustomRaces as Int) ) as Bool
+		SetToggleOptionValueST( _registerCustomRaces )
+		ForcePageReset()
+	endEvent
+
+	event OnDefaultST()
+		SetToggleOptionValueST( false )
+		ForcePageReset()
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLH_bREGISTER_CUSTOM_RACES_DESC")
 	endEvent
 
 endState

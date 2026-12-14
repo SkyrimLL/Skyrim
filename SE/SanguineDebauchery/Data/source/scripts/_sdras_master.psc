@@ -113,6 +113,10 @@ Function UpdateMasterSlave()
 	; _SDRAP_slave.ForceRefTo(kSlave)
 EndFunction
 
+Bool Function isMasterDeadOrDying()
+	Return !kMaster || kMaster.IsDead() || (kMaster.GetActorValue("Health") <= 0.0)
+EndFunction
+
 Event OnDeath(Actor akKiller)
 	; Master dead - Escape and transfer of ownership 
 	debugTrace(" Master dead - Stop enslavement")
@@ -729,6 +733,12 @@ State monitor
 		Bool boHitByMelee = FALSE  ; True if likely hit by Melee attack.
 		Bool boHitByRanged = FALSE ; True if likely his by Ranged attack.
 		 
+		; A lethal hit (sneak kill / kill move) still fires OnHit before IsDead() turns true.
+		; Punishing here would start a scene with a corpse that never ends and leaves the player AI driven.
+		If isMasterDeadOrDying()
+			Return
+		EndIf
+
 		Weapon krHand = kSlave.GetEquippedWeapon()
 		Weapon klHand = kSlave.GetEquippedWeapon( True )
 
@@ -758,6 +768,10 @@ State monitor
 					kSlave.SheatheWeapon()
 					Utility.Wait(2.0)
 				endif
+
+				If isMasterDeadOrDying()
+					Return
+				EndIf
 
 				; Master confiscates the weapons instead of just unequipping them
 				; (unequipped weapons stay in the slave's inventory and trigger this detection again)

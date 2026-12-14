@@ -1,0 +1,43 @@
+{
+	"stringList" : 
+	{
+		"female" : 
+		[
+			"HairFemaleNord01", "HairFemaleNord02", "HairFemaleNord03", "HairFemaleNord04", "HairFemaleNord05",
+			"HairFemaleNord06", "HairFemaleNord07", "HairFemaleNord08", "HairFemaleNord09", "HairFemaleNord10",
+			"HairFemaleNord11", "HairFemaleNord12", "HairFemaleNord13", "HairFemaleNord14", "HairFemaleNord15",
+			"HairFemaleNord16", "HairFemaleNord17", "HairFemaleNord18", "HairFemaleNord19", "HairFemaleNord20",
+			"HairFemaleNord21",
+			"HairFemaleImperial1",
+			"HairFemaleRedguard01", "HairFemaleRedguard02", "HairFemaleRedguard03", "HairFemaleRedguard04",
+			"HairFemaleElf01", "HairFemaleElf02", "HairFemaleElf03", "HairFemaleElf04", "HairFemaleElf05",
+			"HairFemaleElf06", "HairFemaleElf07", "HairFemaleElf08", "HairFemaleElf09", "HairFemaleElf10",
+			"HairFemaleDarkElf01", "HairFemaleDarkElf02", "HairFemaleDarkElf03", "HairFemaleDarkElf04",
+			"HairFemaleDarkElf05", "HairFemaleDarkElf06", "HairFemaleDarkElf07", "HairFemaleDarkElf08",
+			"HairFemaleOrc01", "HairFemaleOrc02", "HairFemaleOrc03", "HairFemaleOrc04", "HairFemaleOrc05",
+			"HairFemaleOrc06", "HairFemaleOrc07", "HairFemaleOrc08", "HairFemaleOrc09", "HairFemaleOrc10",
+			"HairFemaleOrc11", "HairFemaleOrc12", "HairFemaleOrc13", "HairFemaleOrc14", "HairFemaleOrc15",
+			"HairFemaleOrc17"
+		],
+		"male" : 
+		[
+			"HairMaleNord01", "HairMaleNord02", "HairMaleNord03", "HairMaleNord04", "HairMaleNord05",
+			"HairMaleNord06", "HairMaleNord07", "HairMaleNord08", "HairMaleNord09", "HairMaleNord10",
+			"HairMaleNord11", "HairMaleNord12", "HairMaleNord13", "HairMaleNord14", "HairMaleNord15",
+			"HairMaleNord16", "HairMaleNord17", "HairMaleNord18", "HairMaleNord19", "HairMaleNord20",
+			"HairMaleImperial1",
+			"HairMaleRedguard1", "HairMaleRedguard2", "HairMaleRedguard3", "HairMaleRedguard4",
+			"HairMaleRedguard5", "HairMaleRedguard6", "HairMaleRedguard7", "HairMaleRedguard8",
+			"HairMaleElf01", "HairMaleElf02", "HairMaleElf03", "HairMaleElf04", "HairMaleElf05",
+			"HairMaleElf06", "HairMaleElf07", "HairMaleElf08", "HairMaleElf09",
+			"HairMaleDarkElf01", "HairMaleDarkElf02", "HairMaleDarkElf03", "HairMaleDarkElf04", "HairMaleDarkElf05",
+			"HairMaleDarkElf06", "HairMaleDarkElf07", "HairMaleDarkElf08", "HairMaleDarkElf09",
+			"HairMaleOrc01", "HairMaleOrc02", "HairMaleOrc03", "HairMaleOrc04", "HairMaleOrc05",
+			"HairMaleOrc06", "HairMaleOrc07", "HairMaleOrc08", "HairMaleOrc09", "HairMaleOrc10",
+			"HairMaleOrc11", "HairMaleOrc12", "HairMaleOrc13", "HairMaleOrc14", "HairMaleOrc15",
+			"HairMaleOrc16", "HairMaleOrc17", "HairMaleOrc18", "HairMaleOrc19", "HairMaleOrc20",
+			"HairMaleOrc21", "HairMaleOrc22", "HairMaleOrc23", "HairMaleOrc24", "HairMaleOrc25",
+			"HairMaleOrc26", "HairMaleOrc27"
+		]
+	}
+}

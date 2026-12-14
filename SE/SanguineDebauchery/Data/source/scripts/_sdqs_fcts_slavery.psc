@@ -1523,7 +1523,19 @@ Function SlaveryCheckpoint(Actor kMaster, Actor kSlave)
 	ElseIf (kMaster)
 		Debug.Notification("Your owner checks in on you.")
 		iSatisfaction = ModMasterSatisfaction(kMaster, 1, "owner check-in")
-		ConfiscateSlaveWeapons(kMaster, kSlave)
+
+		If (ConfiscateSlaveWeapons(kMaster, kSlave) > 0)
+			iSatisfaction = ModMasterSatisfaction(kMaster, -2, "weapons confiscated")
+		EndIf
+
+		Int iGoldTaken = 0
+		If (!IsCreatureMaster(kMaster))
+			iGoldTaken = ConfiscateSlaveGold(kMaster, kSlave, True)
+		EndIf
+		If (iGoldTaken > 0)
+			Debug.Notification("Your owner confiscates your gold.")
+			iSatisfaction = ModMasterSatisfaction(kMaster, GetGoldSatisfactionGain(iGoldTaken), "gold confiscated")
+		EndIf
 	EndIf
 
 	debugTrace(" Satisfaction checkpoint - satisfaction: " + iSatisfaction + "%")
@@ -1535,16 +1547,48 @@ Function SlaveryCheckpoint(Actor kMaster, Actor kSlave)
 	EndIf
 EndFunction
 
-Function ConfiscateSlaveWeapons(Actor kMaster, Actor kSlave)
+Int Function ConfiscateSlaveWeapons(Actor kMaster, Actor kSlave)
 	; By default, the master takes away every weapon the slave carries - unless the weapon privilege was granted
+	; Returns the number of weapon stacks taken
 	If (CheckSlavePrivilege(kSlave, "_SD_iEnableWeaponEquip"))
-		Return
+		Return 0
 	EndIf
 
-	If (enslavement.fctInventory.confiscateAllWeapons(kMaster, kSlave) > 0)
+	Int iTaken = enslavement.fctInventory.confiscateAllWeapons(kMaster, kSlave)
+	If (iTaken > 0)
 		Debug.Notification("Your owner confiscates your weapons.")
-		debugTrace(" Satisfaction checkpoint - weapons confiscated")
+		debugTrace(" Satisfaction checkpoint - weapons confiscated: " + iTaken)
 	EndIf
+	Return iTaken
+EndFunction
+
+Int Function ConfiscateSlaveGold(Actor kMaster, Actor kSlave, Bool abTakeAll)
+	; Moves the slave's gold (all of it, or half rounded up) to the master - counts towards the debt
+	; Returns the amount of gold taken
+	Form kGold = Game.GetForm(0x0000000F)
+	Int iGoldCarried = kSlave.GetItemCount(kGold)
+
+	If (kMaster == None) || (iGoldCarried <= 0)
+		Return 0
+	EndIf
+
+	Int iGoldTaken = iGoldCarried
+	If (!abTakeAll)
+		iGoldTaken = (iGoldCarried + 1) / 2
+	EndIf
+
+	; Flag the transfer so it is not processed as a gift
+	enslavement.fctInventory.flagConfiscatedTransfer(kSlave)
+	kSlave.RemoveItem(kGold, iGoldTaken, false, kMaster as ObjectReference)
+
+	debugTrace(" Gold confiscated: " + iGoldTaken)
+	ApplyGiftToDebt(kMaster, kSlave, iGoldTaken)
+	Return iGoldTaken
+EndFunction
+
+Int Function GetGoldSatisfactionGain(Int iGoldTaken)
+	; +1 per 100 gold, at least 1 and at most 5 (gains are also capped per checkpoint period)
+	Return funct.intWithinRange((iGoldTaken / 100) + 1, 1, 5)
 EndFunction
 
 Bool Function IsCreatureMaster(Actor kMaster)
@@ -1647,18 +1691,8 @@ EndFunction
 
 Function TakeFromSlaveInventory(Actor kMaster, Actor kSlave)
 	; Master confiscates part of the slave's gold - counts towards the debt
-	Form kGold = Game.GetForm(0x0000000F)
-	Int iGoldCarried = kSlave.GetItemCount(kGold)
-
-	If (iGoldCarried > 0)
-		Int iGoldTaken = (iGoldCarried + 1) / 2
-
-		; Flag the transfer so it is not processed as a gift
-		enslavement.fctInventory.flagConfiscatedTransfer(kSlave)
-		kSlave.RemoveItem(kGold, iGoldTaken, false, kMaster as ObjectReference)
-
+	If (ConfiscateSlaveGold(kMaster, kSlave, False) > 0)
 		Debug.Notification("$Your owner confiscates some of your gold.")
-		ApplyGiftToDebt(kMaster, kSlave, iGoldTaken)
 	Else
 		Debug.Notification("$Your owner rummages through your things and finds nothing of value.")
 	EndIf

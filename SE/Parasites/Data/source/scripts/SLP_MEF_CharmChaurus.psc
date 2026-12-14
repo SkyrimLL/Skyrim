@@ -10,8 +10,20 @@ Event OnEffectStart(Actor Target, Actor Caster)
  	StorageUtil.SetIntValue(kPlayer, "_SLP_iChaurusPheromoneON", 1)
  	StorageUtil.SetIntValue(kPlayer, "_SLP_iChaurusCharmON", 0)
  	kPlayer.AddToFaction(ChaurusFaction)
+
+ 	PacifyChaurus(Target, kPlayer)
  	
 EndEvent
+
+Function PacifyChaurus(Actor akTarget, Actor akPlayer)
+	If (akTarget == None) || (akTarget == akPlayer) || !akTarget.IsInFaction(ChaurusFaction)
+		Return
+	EndIf
+
+	Debug.Trace("[SLP] Charm Chaurus - pacifying " + akTarget)
+	akTarget.StopCombat()
+	akTarget.StopCombatAlarm()
+EndFunction
 
 Event OnEffectFinish(Actor akTarget, Actor akCaster)        
  	Actor kPlayer = Game.GetPlayer()

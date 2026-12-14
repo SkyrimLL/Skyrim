@@ -477,8 +477,16 @@ event OnPageReset(string a_page)
 		AddTextOption("     SexLab Inflation Framework: " + StorageUtil.GetIntValue(none, "_SLH_SlifON")  as Int, "", OPTION_FLAG_DISABLED)
 
 		AddHeaderOption("$ Animation check")
-		AddTextOption("    Furo Tub  (ZAP): " + fctUtils.hasFuroTubAnimations(1) as Int, "", OPTION_FLAG_DISABLED)
+		Bool bHasFuroTub = fctUtils.hasFuroTubAnimations(1)
+		AddTextOption("    Furo Tub  (ZAP): " + bHasFuroTub as Int, "", OPTION_FLAG_DISABLED)
 		AddTextOption("    Estrus Tentacles (Estrus): " + fctUtils.hasEstrusAnimations(1) as Int, "", OPTION_FLAG_DISABLED)
+
+		Int iFuroTubFlag = OPTION_FLAG_NONE
+		if (!bHasFuroTub)
+			iFuroTubFlag = OPTION_FLAG_DISABLED
+		endif
+		AddTextOptionST("STATE_FUROTUB_PLAYER", "$Trigger Furo Tub on player", "", iFuroTubFlag)
+		AddTextOptionST("STATE_FUROTUB_LASTELLE", "$Trigger Furo Tub on Lastelle", "", iFuroTubFlag)
 
 		SetCursorPosition(1)
 		AddHeaderOption("$ Maintenance ")
@@ -1875,6 +1883,42 @@ state STATE_CHAURUSQUEEN_INFECTION_TOGGLE ; TOGGLE
 endState
 
 
+
+; Shared by the furo tub debug options - the scene starts once the menu is closed.
+Function debugTriggerFuroTub(Actor kActor, String sActorName)
+	if (kActor == None) || kActor.IsDead() || !kActor.Is3DLoaded()
+		Debug.MessageBox("[Furo Tub] " + sActorName + " is not available nearby.")
+		return
+	endif
+
+	if (fctUtils.playFuroTubAnimation(kActor))
+		Debug.MessageBox("[Furo Tub] Scene started on " + sActorName + ". Close the menu to watch it.")
+	else
+		Debug.MessageBox("[Furo Tub] Scene could not start on " + sActorName + " (check SexLab / ZAP registration, or the actor is busy).")
+	endif
+EndFunction
+
+; AddTextOptionST("STATE_FUROTUB_PLAYER","Trigger Furo Tub on player", "")
+state STATE_FUROTUB_PLAYER ; ACTION
+	event OnSelectST()
+		debugTriggerFuroTub(kPlayer, "player")
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$Debug - Start the ZAP Furo Tub SexLab scene on the player.")
+	endEvent
+endState
+
+; AddTextOptionST("STATE_FUROTUB_LASTELLE","Trigger Furo Tub on Lastelle", "")
+state STATE_FUROTUB_LASTELLE ; ACTION
+	event OnSelectST()
+		debugTriggerFuroTub(fctParasites.LastelleRef as Actor, "Lastelle")
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$Debug - Start the ZAP Furo Tub SexLab scene on Lastelle (she must be loaded nearby).")
+	endEvent
+endState
 
 ; AddToggleOptionST("STATE_REFRESH_ALL","Refresh equipped parasites", _toggleRefreshAll, OPTION_FLAG_DISABLED)
 state STATE_REFRESH_ALL ; TOGGLE

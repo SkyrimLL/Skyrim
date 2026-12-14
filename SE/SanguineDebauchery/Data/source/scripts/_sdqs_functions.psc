@@ -766,6 +766,11 @@ Function SanguineWhip( Actor akActor )
 		Return
 	EndIf
 
+	If (akActor.IsDead() || akActor.GetActorValue("Health") <= 0.0)
+		Debug.Trace("[_sdqs_functions] 	Whipping attempt by dead aggressor - skipped")
+		Return
+	EndIf
+
 	If (StorageUtil.GetIntValue(kPlayer, "_SD_iSlaveryPunishmentOn") == 1)
 		StorageUtil.SetIntValue( kPlayer , "_SD_iSub", StorageUtil.GetIntValue( kPlayer , "_SD_iSub") + 1 )
 		SendModEvent("SDModMasterTrust","Recover", 1)
@@ -780,6 +785,11 @@ Function SanguinePunishment( Actor akActor )
 	
 	If (akActor == None)
 		Debug.Trace("[_sdqs_functions] 	Punishment attempt by empty aggressor")
+		Return
+	EndIf
+
+	If (akActor.IsDead() || akActor.GetActorValue("Health") <= 0.0)
+		Debug.Trace("[_sdqs_functions] 	Punishment attempt by dead aggressor - skipped")
 		Return
 	EndIf
  

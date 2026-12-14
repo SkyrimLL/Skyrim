@@ -651,7 +651,7 @@ state STATE_RegisterCustomRaces ; TOGGLE
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("Register custom races from Titans of Skyrim and JackGa Monster Lore (see SkyrimLL Obscure Patches page).")
+		SetInfoText("Register custom races from Sexlab support.")
 	endEvent
 
 endState

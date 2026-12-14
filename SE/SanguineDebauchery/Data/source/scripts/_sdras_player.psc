@@ -191,6 +191,13 @@ Float fEnslaveRequestRealTime = 0.0
 Float fEnslaveRequestTimeout = 30.0 ; covers the delay before the enslavement quest starts
 Float fEnslaveCompletedCooldown = 30.0 ; quiet period after an enslavement sequence completes
 
+; Pre-enslavement choice outcomes
+Int iEnslaveOutcomeProceed = 0
+Int iEnslaveOutcomeSexOnly = 1
+Int iEnslaveOutcomeLeftForDead = 2
+; Surrender mode used when the player already picked enslavement from a menu - skips the pre-enslavement menu
+String sSurrenderModeChosen = "Chosen"
+
 
 Event OnInit()
 	Debug.Trace("_SDRAS_player.OnInit()")
@@ -681,39 +688,120 @@ Event OnSDEnslaveMenu(String _eventName, String _args, Float _argc = 1.0, Form _
 	Endif
 
 	; New enslavement - changing ownership
-	float AttackerStrengthPercentage = GetActorStrengthPercentage(kTempAggressor)
-	int AttackerStamina = kTempAggressor.GetActorValue("stamina") as int
-	float VictimStrengthPercentage = GetActorStrengthPercentage(kPlayer)
-	int VictimStamina = kPlayer.GetActorValue("stamina") as int
-	float AttackerStrength = AttackerStamina * AttackerStrengthPercentage
-	float VictimStrength = VictimStamina * VictimStrengthPercentage
+	; The choice is made here, so the pre-enslavement menu is skipped (sSurrenderModeChosen)
 	Int IButton = _SD_enslaveMenu.Show()
 
 	If IButton == 0 ; Enslaved
-		StorageUtil.SetIntValue( kPlayer , "_SD_iSub", StorageUtil.GetIntValue( kPlayer, "_SD_iSub") + 2)
+		_modPlayerStat("_SD_iSub", 2)
 		; kTempAggressor.SendModEvent("PCSubEnslave")
 
-		SDSurrender(kTempAggressor, "" )
+		SDSurrender(kTempAggressor, sSurrenderModeChosen )
 	ElseIf IButton == 1 ; Sex
-		StorageUtil.SetIntValue( kPlayer , "_SD_iSub", StorageUtil.GetIntValue( kPlayer, "_SD_iSub") + 1)
+		_modPlayerStat("_SD_iSub", 1)
 		funct.SanguineRape( kTempAggressor, kPlayer)
 
 	else
-		StorageUtil.SetIntValue( kPlayer , "_SD_iDom", StorageUtil.GetIntValue( kPlayer, "_SD_iDom") + 1)
-		If IButton == 2 ; Resist
-			if AttackerStrength > VictimStrength
-				Debug.MessageBox("You try to resist with all your strength, but at the end the aggressor overwhelm you...")
-				SDSurrender(kTempAggressor, "" )
-			endIf
+		_modPlayerStat("_SD_iDom", 1)
+		Bool bOverwhelmed = (IButton == 2) && !_isResistSuccessful(kTempAggressor) ; Resist
+		_exhaustStruggle(kTempAggressor)
+		If (bOverwhelmed)
+			Debug.MessageBox("You try to resist with all your strength, but at the end the aggressor overwhelm you...")
+			SDSurrender(kTempAggressor, sSurrenderModeChosen )
 		EndIf
-		if AttackerStamina > VictimStamina
-			AttackerStamina = VictimStamina
-		endIf
-		kTempAggressor.DamageActorValue("stamina",AttackerStamina) 
-		kPlayer.DamageActorValue("stamina",AttackerStamina)
 
 	EndIf
 EndEvent
+
+; ---- Pre-enslavement choice (Submit / Resist / Cancel) ----
+; Shown just before an enslavement or ownership transfer starts, unless the player already chose to submit.
+
+; Returns True when the enslavement should proceed. Otherwise the alternative outcome (sex only / left for dead) has been carried out.
+Bool Function _resolveEnslavementChoice(Actor kAggressor, String SurrenderMode)
+	Int iOutcome = _promptEnslavementChoice(kAggressor, SurrenderMode)
+
+	If (iOutcome == iEnslaveOutcomeProceed)
+		Return True
+	EndIf
+
+	StorageUtil.SetFormValue(kPlayer, "_SD_TempAggressor", None)
+
+	If (iOutcome == iEnslaveOutcomeSexOnly)
+		debugTrace(" Enslavement choice - sex only with " + kAggressor)
+		funct.SanguineRape( kAggressor, kPlayer)
+	Else
+		debugTrace(" Enslavement choice - left for dead by " + kAggressor)
+		_leaveForDead()
+	EndIf
+
+	Return False
+EndFunction
+
+; _SD_enslaveMenu buttons: 0 = Surrender (enslaved), 1 = Submit (sex only), 2 = Resist, 3 = Cancel
+Int Function _promptEnslavementChoice(Actor kAggressor, String SurrenderMode)
+	If (SurrenderMode == "Consensual") || (SurrenderMode == sSurrenderModeChosen) || (_SD_enslaveMenu == None)
+		Return iEnslaveOutcomeProceed
+	EndIf
+
+	Int iButton = _SD_enslaveMenu.Show()
+
+	If (iButton == 0) ; Surrender
+		_modPlayerStat("_SD_iSub", 2)
+		Return iEnslaveOutcomeProceed
+
+	ElseIf (iButton == 1) ; Submit - the aggressor may take you and still leave you for dead
+		_modPlayerStat("_SD_iSub", 1)
+		If (Utility.RandomInt(0,99) < 50)
+			Return iEnslaveOutcomeSexOnly
+		EndIf
+		Return iEnslaveOutcomeLeftForDead
+
+	ElseIf (iButton == 2) ; Resist
+		_modPlayerStat("_SD_iDom", 1)
+		Bool bResisted = _isResistSuccessful(kAggressor)
+		_exhaustStruggle(kAggressor)
+		If (bResisted)
+			Debug.MessageBox("You fight off every attempt to chain you, but your exhausted aggressor still has their way with you...")
+			Return iEnslaveOutcomeSexOnly
+		EndIf
+		Debug.MessageBox("You try to resist with all your strength, but at the end the aggressor overwhelm you...")
+		Return iEnslaveOutcomeProceed
+	EndIf
+
+	; Cancel
+	_modPlayerStat("_SD_iDom", 1)
+	Return iEnslaveOutcomeLeftForDead
+EndFunction
+
+Bool Function _isResistSuccessful(Actor kAggressor)
+	Float AttackerStrength = kAggressor.GetActorValue("stamina") * GetActorStrengthPercentage(kAggressor)
+	Float VictimStrength = kPlayer.GetActorValue("stamina") * GetActorStrengthPercentage(kPlayer)
+	Return AttackerStrength <= VictimStrength
+EndFunction
+
+; Both sides lose the same amount of stamina, capped by the weaker side
+Function _exhaustStruggle(Actor kAggressor)
+	Int AttackerStamina = kAggressor.GetActorValue("stamina") as Int
+	Int VictimStamina = kPlayer.GetActorValue("stamina") as Int
+	if AttackerStamina > VictimStamina
+		AttackerStamina = VictimStamina
+	endIf
+	kAggressor.DamageActorValue("stamina",AttackerStamina) 
+	kPlayer.DamageActorValue("stamina",AttackerStamina)
+EndFunction
+
+Function _leaveForDead()
+	Debug.MessageBox("Your aggressor loses interest in you, hits the back of your head and renders you unconscious.\n When you come to your senses, you find yourself discarded in the wilderness and left for dead.")
+
+	If (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 1)
+		SendModEvent("PCSubFree")
+	EndIf
+
+	(_SD_dreamQuest as _SDQS_dream).sendDreamerBack( 50 ) ; 50 - random location
+EndFunction
+
+Function _modPlayerStat(String sStat, Int iAmount)
+	StorageUtil.SetIntValue( kPlayer , sStat, StorageUtil.GetIntValue( kPlayer, sStat) + iAmount)
+EndFunction
 
 Event OnSDSurrender(String _eventName, String _args, Float _argc = 1.0, Form _sender)
 	SDSurrender(_sender as Actor, _args )
@@ -765,6 +853,10 @@ Function _surrender(Actor kActor, String SurrenderMode)
 		; if already enslaved, transfer of ownership
 		SendModEvent("da_PacifyNearbyEnemies")
 		fctConstraints.pacifyNearbyHostiles(kPlayer, kNewMaster)
+
+		If !_resolveEnslavementChoice(kNewMaster, SurrenderMode)
+			Return
+		EndIf
 
 		If (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 1)
 			kCurrentMaster = StorageUtil.GetFormValue(kPlayer, "_SD_CurrentOwner") as Actor
@@ -865,6 +957,10 @@ Function _surrenderOrRape(Actor kActor, String SurrenderMode)
 
 		If (Utility.RandomInt(0,100) <= StorageUtil.GetIntValue(kPlayer, "_SD_iChanceEnslavement"))
 
+			If !_resolveEnslavementChoice(kNewMaster, SurrenderMode)
+				Return
+			EndIf
+
 			If (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 1)
 				kCurrentMaster = StorageUtil.GetFormValue(kPlayer, "_SD_CurrentOwner") as Actor
 
@@ -955,6 +1051,18 @@ Function SDFree()
 
 		Wait( fRFSU * 5.0 )
 	Endif
+EndFunction
+
+Bool Function IsPlayerJailed()
+	; xpoPCinJail is set by Prison Overhaul (Patched) while the player serves a sentence
+	Return kPlayer.IsArrested() || (StorageUtil.GetIntValue(kPlayer, "xpoPCinJail") == 1)
+EndFunction
+
+Function FreeIfJailed()
+	If (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 1) && IsPlayerJailed()
+		Debug.Trace("[_sdras_player] Player sent to jail while enslaved - ending enslavement")
+		SDFree()
+	EndIf
 EndFunction
 
 
@@ -1939,6 +2047,8 @@ State monitor
 			EndIf
 			Return
 		EndIf
+
+		FreeIfJailed()
 
 	 	daysPassed = Game.QueryStat("Days Passed")
 

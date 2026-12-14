@@ -6,6 +6,7 @@ Scriptname _SDAPPF_guard_arrest_01 Extends Package Hidden
 Function Fragment_0(Actor akActor)
 ;BEGIN CODE
 Self.GetOwningQuest().Stop()
+Game.GetPlayer().SendModEvent("PCSubFree")
 akActor.GetCrimeFaction().SendPlayerToJail()
 ;END CODE
 EndFunction

@@ -31,6 +31,7 @@ float NextAllowed = -1.0
 int daysPassed
  
 Bool bExternalChangeModActive = False 
+Bool bPlayerOrgasmedDuringSex = False ; Set on player orgasm, consumed by OnSexLabEnd to force the pervert grab
 
 Int iOrgasmsCountToday   = 0
 Int iOrgasmsCountAll   	= 0
@@ -394,6 +395,7 @@ Function maintenanceVersionEvents()
 
 	RegisterForModEvent("SLHSetNiNode",   "OnSetNiNodeEvent")
 	RegisterForModEvent("SLHShaveHead",   "OnShaveHeadEvent")
+	RegisterForModEvent("SLHRandomHairstyle",   "OnRandomHairstyleEvent")
 	RegisterForModEvent("SLHTryHormoneTats",   "OnTryHormoneTatsEvent")
 	RegisterForModEvent("SLHModHormone",    "OnModHormoneEvent")
 	RegisterForModEvent("SLHModHormoneRandom",    "OnModHormoneRandomEvent")
@@ -1535,6 +1537,19 @@ Event OnShaveHeadEvent(String _eventName, String _args, Float _argc = 1.0, Form 
 	
 EndEvent
 
+; _args: optional pool name from Hairstyles.json (e.g. "bimbo" -> "bimbo_female"), empty for the default pool
+Event OnRandomHairstyleEvent(String _eventName, String _args, Float _argc = 1.0, Form _sender)
+ 	Actor kActor = _sender as Actor
+		
+ 	if (kActor == None)
+ 		kActor = Game.GetPlayer()
+ 	EndIf
+	debugTrace(" Receiving random hairstyle event - Actor: " + kActor + " - Pool: '" + _args + "'")
+
+	SLH_fctHairStyle.applyRandomHairstyle(kActor, _args)
+	
+EndEvent
+
 Event OnTryHormoneTatsEvent(String _eventName, String _args, Float _argc = 1.0, Form _sender)
  	Actor kActor = _sender as Actor
 		
@@ -1948,10 +1963,11 @@ Event OnSexLabEnd(String _eventName, String _args, Float _argc, Form _sender)
 			kPervert = SexLab.FindAvailableActor(PlayerActor as ObjectReference, 200.0)  
 		Endif		
 
-		If (kPervert) 
-			Bool isCurrentPartner = fctUtil.hasActor(actors, kPervert)
+		Bool bForcePervert = bPlayerOrgasmedDuringSex
+		bPlayerOrgasmedDuringSex = False
 
-			If (!kPervert.IsDead()) && (kPervert.GetAV("Morality")<=2) && ((((Utility.RandomInt(1,100)< (StorageUtil.GetFloatValue(none, "_SLH_fHornyGrab") as Int))) && !isCurrentPartner) || ( (Utility.RandomInt(1,100)< ((StorageUtil.GetFloatValue(none, "_SLH_fHornyGrab") as Int) / 2.0) ) && isCurrentPartner))
+		If (kPervert) 
+			If isPervertGrabbing(kPervert, actors, bForcePervert)
 
 				If  (SexLab.ValidateActor( PlayerActor) > 0) && (SexLab.ValidateActor( kPervert) > 0) 
 					Int IButton = _SLH_warning.Show()
@@ -1977,6 +1993,30 @@ Event OnSexLabEnd(String _eventName, String _args, Float _argc, Form _sender)
 	EndIf
 
 EndEvent
+
+; bForce skips the morality and random chance checks (e.g. after the player orgasmed)
+Bool Function isPervertGrabbing(Actor kPervert, Actor[] actors, Bool bForce)
+	If kPervert.IsDead()
+		Return False
+	EndIf
+
+	If bForce
+		debugTrace("  Player orgasmed - forcing pervert grab")
+		Return True
+	EndIf
+
+	If (kPervert.GetAV("Morality") > 2)
+		Return False
+	EndIf
+
+	Int iHornyGrab = StorageUtil.GetFloatValue(none, "_SLH_fHornyGrab") as Int
+	If fctUtil.hasActor(actors, kPervert)
+		; Small chance of repeat from current partner
+		Return Utility.RandomInt(1,100) < (iHornyGrab / 2.0)
+	EndIf
+
+	Return Utility.RandomInt(1,100) < iHornyGrab
+EndFunction
 
 Event OnSexLabOrgasm(String _eventName, String _args, Float _argc, Form _sender)
 	doOrgasm(_args)
@@ -2007,6 +2047,7 @@ Function doOrgasm(String _args)
 
 	If (fctUtil.hasPlayer(actors))
 		debugTrace("  Orgasm!")
+		bPlayerOrgasmedDuringSex = True
 
 		PlayerActor= Game.GetPlayer() ; PlayerAlias.GetReference()
 
@@ -2108,55 +2149,7 @@ Function doOrgasm(String _args)
 		EndIf
 		; _showStatus()
 
-	    ; Chance of rape if sex in public 
-
-	    ; Test if kPervert is in actors[] - small chance of repeat from current partner
-
-		actor kPervert = none
-
-		If (GV_allowBimbo.GetValue()==1) || (GV_allowHRT.GetValue()==1) || (GV_allowTG.GetValue()==1) 
-
-			If fctUtil.hasRace(actors, _SLH_BimboRace)
-				debugTrace(" Sex with Bimbo - risk of Bimbo Glow/Gender Shift")
-				actor kBimbo = fctUtil.getRaceActor(actors, _SLH_BimboRace)
-				kPervert = None ; Disable pervert when transformation occurs
-
-				; PolymorphBimbo.Cast(PlayerActor,PlayerActor)
-				; PlayerActor.DoCombatSpellApply(_SLH_PolymorphBimbo, PlayerActor)
-
-				; _SLH_QST_Bimbo.SetStage(10)
-				iDaedricInfluence   = iDaedricInfluence   + 5
-				SendModEvent("SLHModHormoneRandom","Bimbo", 1.0)
-
-			Else
-				kPervert = SexLab.FindAvailableActor(PlayerActor as ObjectReference, 200.0)  
-			Endif
-		Else
-			kPervert = SexLab.FindAvailableActor(PlayerActor as ObjectReference, 200.0)  
-		Endif		
-
-		If (kPervert) 
-			Bool isCurrentPartner = fctUtil.hasActor(actors, kPervert)
-
-			If (!kPervert.IsDead()) && (kPervert.GetAV("Morality")<=2) && ((((Utility.RandomInt(1,100)< (StorageUtil.GetFloatValue(none, "_SLH_fHornyGrab") as Int))) && !isCurrentPartner) || ( (Utility.RandomInt(1,100)< ((StorageUtil.GetFloatValue(none, "_SLH_fHornyGrab") as Int) / 2.0) ) && isCurrentPartner))
-
-				If  (SexLab.ValidateActor( PlayerActor) > 0) && (SexLab.ValidateActor( kPervert) > 0) 
-					Int IButton = _SLH_warning.Show()
-
-					If IButton == 0 ; Show the thing.
-
-						; Debug.MessageBox( "Someone grabs you before you are done ." )
-						SexLab.QuickStart( PlayerActor, kPervert, Victim = PlayerActor, AnimationTags = "Aggressive")
-					EndIf
-				Else
-					debugTrace("  Pervert found but not ready [SexLab not ready]" )
-				EndIf
-			EndIf
-		Else
-			debugTrace("  No pervert found " )
-
-		EndIf
-
+ 
 	EndIf
 	
 EndFunction
@@ -2787,6 +2780,49 @@ Function registerNewRacesForHair(FormList HairRaceList)
 		HairRaceList.AddForm( _SLH_BimboRace  as Form) 
 	Endif
  
+EndFunction
+
+; Adds races from Immersive Creatures, JackGa monsters and Skyrim MonsterMod to SexLab race keys
+Function registerCustomRaces()
+	debugTrace("  Registering custom races with SexLab")
+
+	sslCreatureAnimationSlots.AddRaceID("Chaurus", "00ChaurusRedRace")
+	sslCreatureAnimationSlots.AddRaceID("Chaurus", "00scorprace")
+
+	sslCreatureAnimationSlots.AddRaceID("Draugrs", "_00LichRace")
+	sslCreatureAnimationSlots.AddRaceID("Draugrs", "_00ArmoredSkeletonBeastRace_Old")
+	sslCreatureAnimationSlots.AddRaceID("Draugrs", "_00DraugrRaceSH")
+	sslCreatureAnimationSlots.AddRaceID("Draugrs", "_00DraugrVarRace")
+
+	sslCreatureAnimationSlots.AddRaceID("Falmers", "00FalmerRaceHulk")
+	sslCreatureAnimationSlots.AddRaceID("Falmers", "_00FalmerRace01")
+	sslCreatureAnimationSlots.AddRaceID("Falmers", "_00FalmerRace02")
+	sslCreatureAnimationSlots.AddRaceID("Falmers", "_00FalmerRace03")
+	sslCreatureAnimationSlots.AddRaceID("Falmers", "_00FalmerRace04")
+	sslCreatureAnimationSlots.AddRaceID("Falmers", "_00FalmerRace05")
+	sslCreatureAnimationSlots.AddRaceID("Falmers", "_00GoblinRace")
+
+	sslCreatureAnimationSlots.AddRaceID("Spiders", "_00ChaurusCrawlerRace")
+	sslCreatureAnimationSlots.AddRaceID("Spiders", "_00SkeletonSpiderRace")
+
+	sslCreatureAnimationSlots.AddRaceID("Trolls", "_00DLC1SwampTrollRaceArmored")
+
+	sslCreatureAnimationSlots.AddRaceID("Werewolves", "WerewolfBeastRaceEvilwolf")
+	sslCreatureAnimationSlots.AddRaceID("Werewolves", "_00WerewolfKingBeastRace")
+
+	sslCreatureAnimationSlots.AddRaceID("Wolves", "_00AspectRace")
+	sslCreatureAnimationSlots.AddRaceID("Wolves", "HyenaRaceSlice")
+
+	sslCreatureAnimationSlots.AddRaceID("SabreCats", "TigerRaceSlice")
+	sslCreatureAnimationSlots.AddRaceID("SabreCats", "PantherRaceSlice")
+	sslCreatureAnimationSlots.AddRaceID("SabreCats", "LionRaceSlice")
+	sslCreatureAnimationSlots.AddRaceID("SabreCats", "LynxRace")
+	sslCreatureAnimationSlots.AddRaceID("SabreCats", "CatRaceSlice")
+
+	sslCreatureAnimationSlots.AddRaceID("Gargoyles", "_00WrathBruteRace")
+
+	sslCreatureAnimationSlots.AddRaceID("Spriggans", "00TreeSpiritRacesmm")
+	sslCreatureAnimationSlots.AddRaceID("FlameAtronach", "00AtronachSpiritRacesmm")
 EndFunction
 
 function setBimboState(Actor kActor, Bool bBimboState)

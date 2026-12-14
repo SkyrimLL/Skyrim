@@ -913,6 +913,7 @@ function clumsyBimboLegs()
 					Bool bArmorOn = BimboActor.WornHasKeyword(ArmorOn)
 					Bool bClothingOn = BimboActor.WornHasKeyword(ClothingOn)
 					string bimboTripMessage = ""
+					String sTripCompulsion = ""
 					bimboClumsyBuffer = 0
 
 					rollMessage = Utility.RandomInt(0,100)
@@ -946,6 +947,7 @@ function clumsyBimboLegs()
 						BimboActor.CreateDetectionEvent(BimboActor, 10)
 						if (rollMessage >= 80)
 							bimboTripMessage = "Oh My Gods.. is that a chipped nail?!"
+							sTripCompulsion = fctUtil.BIMBO_COMPULSION_GLOVES
 						elseif (rollMessage >= 60)
 							bimboTripMessage = "I need a hard pounding so bad!"
 						elseif (rollMessage >= 40)
@@ -959,6 +961,7 @@ function clumsyBimboLegs()
 						; Third person thought
 						if (rollMessage >= 80)
 							bimboTripMessage = "You notice a chipped nail and skip a step."
+							sTripCompulsion = fctUtil.BIMBO_COMPULSION_GLOVES
 						elseif (rollMessage >= 60)
 							bimboTripMessage = "You know what you need? a hard pounding.."
 						elseif (rollMessage >= 40)
@@ -981,6 +984,10 @@ function clumsyBimboLegs()
 					endif
 
 					Debug.Notification(bimboTripMessage) ;temp messages
+
+					If sTripCompulsion != ""
+						fctUtil.tryBimboCompulsion(BimboActor, sTripCompulsion)
+					EndIf
 				endIf
 			elseif bimboArousal > 90 && rollMessage <= 20 ;warn the player
 				If (rollFirstPerson <= (StorageUtil.GetFloatValue(BimboActor, "_SLH_fHormoneBimbo") as Int))

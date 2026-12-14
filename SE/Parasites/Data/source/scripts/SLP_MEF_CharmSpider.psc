@@ -11,7 +11,19 @@ Event OnEffectStart(Actor Target, Actor Caster)
  	StorageUtil.SetIntValue(kPlayer, "_SLP_iSpiderCharmON", 0)
  	kPlayer.AddToFaction(SpiderFaction)
 
+ 	PacifySpider(Target, kPlayer)
+
 EndEvent
+
+Function PacifySpider(Actor akTarget, Actor akPlayer)
+	If (akTarget == None) || (akTarget == akPlayer) || !akTarget.IsInFaction(SpiderFaction)
+		Return
+	EndIf
+
+	Debug.Trace("[SLP] Charm Spider - pacifying " + akTarget)
+	akTarget.StopCombat()
+	akTarget.StopCombatAlarm()
+EndFunction
 
 Event OnEffectFinish(Actor akTarget, Actor akCaster)        
  	Actor kPlayer = Game.GetPlayer()
