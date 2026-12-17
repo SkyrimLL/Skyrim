@@ -126,6 +126,16 @@ Bool Function applyTentacleMonster( Actor kActor  )
 	Return True
 EndFunction
 
+Int Property TENTACLE_MONSTER_GROWTH_DAYS = 10 AutoReadOnly
+
+; Breasts grow linearly with the infection duration, up to the configured max
+Function applyTentacleMonsterBreast( Actor kActor )
+	Float fBreastMax = StorageUtil.GetFloatValue(Game.GetPlayer(), "_SLP_breastMaxTentacleMonster" )
+	Int iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(kActor, "_SLP_iTentacleMonsterDate")
+
+	fctUtils.ApplyBodyChange( kActor, "TentacleMonster", "Breast", fctUtils.GetLinearNodeScale(fBreastMax, (iParasiteDuration as Float) / (TENTACLE_MONSTER_GROWTH_DAYS as Float)), fBreastMax )
+EndFunction
+
 Function cureTentacleMonster( Actor kActor, Bool bHarvestParasite = False   )
  	Actor PlayerActor = Game.GetPlayer()
  
@@ -136,7 +146,7 @@ Function cureTentacleMonster( Actor kActor, Bool bHarvestParasite = False   )
 	If (isInfectedByString( kActor,  "TentacleMonster" ))
 		StorageUtil.SetIntValue(kActor, "_SLP_toggleTentacleMonster", 0 )
 		clearParasiteNPCByString (kActor, "TentacleMonster")
-		fctUtils.ApplyBodyChange( kActor, "TentacleMonster", "Breast", 1.0, StorageUtil.GetFloatValue(PlayerActor, "_SLP_breastMaxTentacleMonster" ))
+		fctUtils.ClearBodyChange( kActor, "TentacleMonster", "Breast" )
 
 		If (bHarvestParasite)
 			PlayerActor.AddItem(SLP_harnessTentacleMonsterInventory,1)

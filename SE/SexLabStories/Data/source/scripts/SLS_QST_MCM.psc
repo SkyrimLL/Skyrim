@@ -45,6 +45,8 @@ bool		_toggleCurses
 
 bool		_toggleFetish
 float		_fetishMod
+float		_fetishCooldown
+float		_fetishMaxArousal
 bool		_fetishDoomstone
 bool		_fetishStat
 bool		_fetishManual
@@ -81,21 +83,30 @@ bool toggle
 
 ; @overrides SKI_ConfigBase
 event OnConfigInit()
-	Pages = new string[3]
-	Pages[0] = "Settings"
-	Pages[1] = "Stories"
-	Pages[2] = "Devious Stories"
-
+	InitPages()
 endEvent
+
+; @overrides SKI_QuestBase
+int function GetVersion()
+	return 20261215
+endFunction
+
+; Page names are translation keys (see Interface/Translations/SexLab-Stories_*.txt)
+Function InitPages()
+	Pages = new string[3]
+	Pages[0] = "$SLS_pSettings"
+	Pages[1] = "$SLS_pStories"
+	Pages[2] = "$SLS_pDeviousStories"
+EndFunction
 
 ; @implements SKI_QuestBase
 event OnVersionUpdate(int a_version)
 	{Called when a version update of this script has been detected}
 
-	; Version 2 specific updating code
+	; Version 2 - page names switched to translation keys
 	if (a_version >= 2 && CurrentVersion < 2)
-	;	Debug.Trace(self + ": Updating script to version 2")
-	;	_color = Utility.RandomInt(0x000000, 0xFFFFFF) ; Set a random color
+		Debug.Trace(self + ": Updating script to version 2")
+		InitPages()
 	endIf
 
 	; Version 3 specific updating code
@@ -107,6 +118,16 @@ endEvent
 
 
 ; EVENTS ------------------------------------------------------------------------------------------
+
+; @implements SKI_ConfigBase
+; Runs before SkyUI sends Pages to the menu. Saves made before the translation keys still hold
+; the old English page names (OnVersionUpdate is not guaranteed to fire), so refresh them here.
+event OnConfigOpen()
+	if (Pages.Length != 3 || Pages[0] != "$SLS_pSettings" || Pages[1] != "$SLS_pStories" || Pages[2] != "$SLS_pDeviousStories")
+		Debug.Trace(self + ": Refreshing MCM page names to translation keys")
+		InitPages()
+	endIf
+endEvent
 
 ; @implements SKI_ConfigBase
 event OnPageReset(string a_page)
@@ -138,7 +159,9 @@ event OnPageReset(string a_page)
  		StorageUtil.SetIntValue(kPlayer, "_SLS_toggleNPCRumors", 1 )
 
 		StorageUtil.SetIntValue(kPlayer, "_SLS_toggleFetish", 1 )
-		StorageUtil.SetFloatValue(kPlayer, "_SLS_fetishMod", 30 )
+		StorageUtil.SetFloatValue(kPlayer, "_SLS_fetishMod", 100.0 )
+		StorageUtil.SetFloatValue(kPlayer, "_SLS_fetishCooldown", 1.0 )
+		StorageUtil.SetFloatValue(kPlayer, "_SLS_fetishMaxArousal", 70.0 )
 
 		StorageUtil.SetFloatValue(kPlayer, "_SLS_breastMaxMilkFarm", 2.0  )
  	EndIf
@@ -147,7 +170,9 @@ event OnPageReset(string a_page)
 	; _toggleCurses
 
 	_toggleFetish = StorageUtil.GetIntValue(kPlayer, "_SLS_toggleFetish" )
-	_fetishMod = StorageUtil.GetFloatValue(kPlayer, "_SLS_fetishMod" )
+	_fetishMod = StorageUtil.GetFloatValue(kPlayer, "_SLS_fetishMod", 100.0 )
+	_fetishCooldown = StorageUtil.GetFloatValue(kPlayer, "_SLS_fetishCooldown", 1.0 )
+	_fetishMaxArousal = StorageUtil.GetFloatValue(kPlayer, "_SLS_fetishMaxArousal", 70.0 )
 	; _fetishDoomstone
 	; _fetishStat
 	; _fetishManual
@@ -174,22 +199,24 @@ event OnPageReset(string a_page)
 	_buttSexBot = StorageUtil.GetFloatValue(kPlayer, "_SLS_buttSexBot" )
 	_weightSexBot = StorageUtil.GetFloatValue(kPlayer, "_SLS_weightSexBot" )
 
-	If (a_page == "Settings")
+	If (a_page == "$SLS_pSettings")
 		SetCursorFillMode(TOP_TO_BOTTOM)
 	
-		AddHeaderOption(" Rumors")
+		AddHeaderOption("$SLS_hRumors")
 		; 	
-		AddToggleOptionST("STATE_NPC_RUMORS","NPC rumors ON/OFF", _toggleNPCRumors as Float)
-		AddHeaderOption(" Curses")
+		AddToggleOptionST("STATE_NPC_RUMORS","$SLS_bNPC_RUMORS", _toggleNPCRumors as Float)
+		AddHeaderOption("$SLS_hCurses")
 		; 	
 		; AddToggleOptionST("STATE_CURSES","Polymorph curses ON/OFF", _toggleCurses as Float, OPTION_FLAG_DISABLED)
 
 		SetCursorPosition(1)
-		AddHeaderOption(" Doomstone Fetish")
+		AddHeaderOption("$SLS_hDoomstoneFetish")
 
 		;  
-		AddToggleOptionST("STATE_FETISH","Fetish effect ON/OFF", _toggleFetish as Float)
-		AddSliderOptionST("STATE_FETISH_MOD","Fetish arousal modifier", _fetishMod,"{0} %")
+		AddToggleOptionST("STATE_FETISH","$SLS_bFETISH", _toggleFetish as Float)
+		AddSliderOptionST("STATE_FETISH_MOD","$SLS_sFETISH_MOD", _fetishMod,"$SLS_fmtPercent")
+		AddSliderOptionST("STATE_FETISH_COOLDOWN","$SLS_sFETISH_COOLDOWN", _fetishCooldown,"$SLS_fmtHours")
+		AddSliderOptionST("STATE_FETISH_MAX_AROUSAL","$SLS_sFETISH_MAX_AROUSAL", _fetishMaxArousal,"{0}")
 			
 	 	AddEmptyOption()
 		;   
@@ -242,27 +269,27 @@ event OnPageReset(string a_page)
 		; 13- The Warrior Stone - Using weapons 
 		; AddToggleOptionST("STATE_FETISH_WARRIOR","The Warrior", _fetishWarrior as Float, OPTION_FLAG_DISABLED)
 
-		AddHeaderOption(" Role Play Utilities")
-		AddToggleOptionST("STATE_CLEARINVENTORY","Clear inventory", _clearInventory as Float)
-		AddToggleOptionST("STATE_SETINVENTORY","Set inventory", _setInventory as Float)
+		AddHeaderOption("$SLS_hRolePlayUtilities")
+		AddToggleOptionST("STATE_CLEARINVENTORY","$SLS_bCLEARINVENTORY", _clearInventory as Float)
+		AddToggleOptionST("STATE_SETINVENTORY","$SLS_bSETINVENTORY", _setInventory as Float)
 
-	ElseIf (a_page == "Stories")
+	ElseIf (a_page == "$SLS_pStories")
 		SetCursorFillMode(TOP_TO_BOTTOM)
 	
 		; AddHeaderOption(" Placeholder - No option yet")
-		AddHeaderOption(" The Red Wave")
-		AddTextOption(" _SLS_iStoriesRedWaveJob: " + StorageUtil.GetIntValue( kPlayer, "_SLS_iStoriesRedWaveJob")  as Int, "", OPTION_FLAG_DISABLED)
+		AddHeaderOption("$SLS_hRedWave")
+		AddTextOption("$SLS_xRedWaveJob{" + StorageUtil.GetIntValue( kPlayer, "_SLS_iStoriesRedWaveJob")  as Int + "}", "", OPTION_FLAG_DISABLED)
 		; AddToggleOptionST("STATE_REDWAVE_START","Player starting quest", _startRedWave as Float, OPTION_FLAG_DISABLED)
 
-		AddHeaderOption(" E.L.L.E SexBot")
+		AddHeaderOption("$SLS_hSexBot")
 		if (StorageUtil.GetIntValue(SexBotActor, "_SLS_iSexBotRepairLevel")>=4)
-			AddSliderOptionST("STATE_SEXBOT_BREAST","SexBot breast size", _breastSexBot,"{1}")
-			AddSliderOptionST("STATE_SEXBOT_BUTT","SexBot butt size", _buttSexBot,"{1}")
-			AddSliderOptionST("STATE_SEXBOT_WEIGHT","SexBot weight", _weightSexBot,"{1}")
+			AddSliderOptionST("STATE_SEXBOT_BREAST","$SLS_sSEXBOT_BREAST", _breastSexBot,"{1}")
+			AddSliderOptionST("STATE_SEXBOT_BUTT","$SLS_sSEXBOT_BUTT", _buttSexBot,"{1}")
+			AddSliderOptionST("STATE_SEXBOT_WEIGHT","$SLS_sSEXBOT_WEIGHT", _weightSexBot,"{1}")
 		else
-			AddSliderOptionST("STATE_SEXBOT_BREAST","SexBot breast size", _breastSexBot,"{1}", OPTION_FLAG_DISABLED)
-			AddSliderOptionST("STATE_SEXBOT_BUTT","SexBot butt size", _buttSexBot,"{1}", OPTION_FLAG_DISABLED)
-			AddSliderOptionST("STATE_SEXBOT_WEIGHT","SexBot weight", _weightSexBot,"{1}", OPTION_FLAG_DISABLED)
+			AddSliderOptionST("STATE_SEXBOT_BREAST","$SLS_sSEXBOT_BREAST", _breastSexBot,"{1}", OPTION_FLAG_DISABLED)
+			AddSliderOptionST("STATE_SEXBOT_BUTT","$SLS_sSEXBOT_BUTT", _buttSexBot,"{1}", OPTION_FLAG_DISABLED)
+			AddSliderOptionST("STATE_SEXBOT_WEIGHT","$SLS_sSEXBOT_WEIGHT", _weightSexBot,"{1}", OPTION_FLAG_DISABLED)
 		endif
 		; AddToggleOptionST("STATE_SEXBOT_START","Player starting quest", _startSexBot as Float, OPTION_FLAG_DISABLED)
 
@@ -280,7 +307,7 @@ event OnPageReset(string a_page)
 
 		; AddHeaderOption(" The Chaurus Queen")
 		
-	ElseIf (a_page == "Devious Stories")
+	ElseIf (a_page == "$SLS_pDeviousStories")
 		ObjectReference kActorRef = StorageUtil.GetFormValue( none , "_SD_iLastCowMilked")	as ObjectReference
 		Actor kActor = kActorRef	as Actor
 
@@ -288,65 +315,65 @@ event OnPageReset(string a_page)
 		
 		; AddHeaderOption(" Placeholder - No option yet")
 
-		AddHeaderOption(" The Milk Farm")
-		AddToggleOptionST("STATE_MILK_NOTIFICATION","Toggle Lactation Notifications", _toggleMilkNotifications as Float)
-		AddSliderOptionST("STATE_MILKFARM_BREAST","Max breast size", _breastMaxMilkFarm,"{1}")
+		AddHeaderOption("$SLS_hMilkFarm")
+		AddToggleOptionST("STATE_MILK_NOTIFICATION","$SLS_bMILK_NOTIFICATION", _toggleMilkNotifications as Float)
+		AddSliderOptionST("STATE_MILKFARM_BREAST","$SLS_sMILKFARM_BREAST", _breastMaxMilkFarm,"{1}")
 		; AddToggleOptionST("STATE_MILKFARM_START","Player starting quest", _startMilkFarm as Float, OPTION_FLAG_DISABLED)
 
 
-		AddHeaderOption(" Player Milk info")
-		AddTextOption(" _SLH_iLactating: " + StorageUtil.GetIntValue( kPlayer, "_SLH_iLactating")  as Int, "", OPTION_FLAG_DISABLED)
-		AddTextOption(" _SLH_fHormoneLactation: " + StorageUtil.GetFloatValue( kPlayer , "_SLH_fHormoneLactation")  as Int, "", OPTION_FLAG_DISABLED)
-		AddTextOption(" _SLH_fLactationThreshold: " + StorageUtil.GetFloatValue( kPlayer , "_SLH_fLactationThreshold")  as Int, "", OPTION_FLAG_DISABLED)
-		AddTextOption(" _SLH_fHormoneLactationCooldown: " + StorageUtil.GetFloatValue( kPlayer , "_SLH_fHormoneLactationCooldown")  as Int, "", OPTION_FLAG_DISABLED)
+		AddHeaderOption("$SLS_hPlayerMilkInfo")
+		AddTextOption("$SLS_xLactating{" + StorageUtil.GetIntValue( kPlayer, "_SLH_iLactating")  as Int + "}", "", OPTION_FLAG_DISABLED)
+		AddTextOption("$SLS_xHormoneLactation{" + StorageUtil.GetFloatValue( kPlayer , "_SLH_fHormoneLactation")  as Int + "}", "", OPTION_FLAG_DISABLED)
+		AddTextOption("$SLS_xLactationThreshold{" + StorageUtil.GetFloatValue( kPlayer , "_SLH_fLactationThreshold")  as Int + "}", "", OPTION_FLAG_DISABLED)
+		AddTextOption("$SLS_xHormoneLactationCooldown{" + StorageUtil.GetFloatValue( kPlayer , "_SLH_fHormoneLactationCooldown")  as Int + "}", "", OPTION_FLAG_DISABLED)
 
-		AddTextOption(" _SLH_iMilkLevel: " + StorageUtil.GetIntValue( kPlayer , "_SLH_iMilkLevel")  as Int, "", OPTION_FLAG_DISABLED)
-		AddTextOption(" _SLH_isPregnant: " + StorageUtil.GetIntValue( kPlayer , "_SLH_isPregnant")  as Int, "", OPTION_FLAG_DISABLED) 
+		AddTextOption("$SLS_xMilkLevel{" + StorageUtil.GetIntValue( kPlayer , "_SLH_iMilkLevel")  as Int + "}", "", OPTION_FLAG_DISABLED)
+		AddTextOption("$SLS_xIsPregnant{" + StorageUtil.GetIntValue( kPlayer , "_SLH_isPregnant")  as Int + "}", "", OPTION_FLAG_DISABLED) 
 
-		AddHeaderOption(" Milk Production (Player)") 
-		AddTextOption(" _SLH_iMilkProduced: " + StorageUtil.GetIntValue( kPlayer , "_SLH_iMilkProduced")  as Int, "", OPTION_FLAG_DISABLED)
-		AddTextOption(" _SLH_iDivineMilkProduced: " + StorageUtil.GetIntValue( kPlayer , "_SLH_iDivineMilkProduced")  as Int, "", OPTION_FLAG_DISABLED)
+		AddHeaderOption("$SLS_hMilkProductionPlayer") 
+		AddTextOption("$SLS_xMilkProduced{" + StorageUtil.GetIntValue( kPlayer , "_SLH_iMilkProduced")  as Int + "}", "", OPTION_FLAG_DISABLED)
+		AddTextOption("$SLS_xDivineMilkProduced{" + StorageUtil.GetIntValue( kPlayer , "_SLH_iDivineMilkProduced")  as Int + "}", "", OPTION_FLAG_DISABLED)
    
 		SetCursorPosition(1)
-		AddHeaderOption(" Last Cow Milk info")
+		AddHeaderOption("$SLS_hLastCowMilkInfo")
 
-		AddTextOption(" Cow (actor): " + kActor, "", OPTION_FLAG_DISABLED)
-		AddTextOption(" Cow (name): " +  kActor.GetBaseObject().GetName(), "", OPTION_FLAG_DISABLED) 
+		AddTextOption("$SLS_xCowActor{" + kActor + "}", "", OPTION_FLAG_DISABLED)
+		AddTextOption("$SLS_xCowName{" + kActor.GetBaseObject().GetName() + "}", "", OPTION_FLAG_DISABLED) 
 
 		if (kActorRef != None)
-			AddTextOption(" _SLH_iLactating: " + StorageUtil.GetIntValue( kActor, "_SLH_iLactating")  as Int, "", OPTION_FLAG_DISABLED)
-			; AddTextOption(" _SLH_iProlactinLevel: " + StorageUtil.GetIntValue( kActor , "_SLH_iProlactinLevel")  as Int, "", OPTION_FLAG_DISABLED)
-			AddTextOption(" _SLH_fHormoneLactation: " + StorageUtil.GetFloatValue( kActor , "_SLH_fHormoneLactation")  as Int, "", OPTION_FLAG_DISABLED)
-			AddTextOption(" _SLH_fLactationThreshold: " + StorageUtil.GetFloatValue( kActor , "_SLH_fLactationThreshold")  as Int, "", OPTION_FLAG_DISABLED)
-			AddTextOption(" _SLH_fHormoneLactationCooldown: " + StorageUtil.GetFloatValue( kActor , "_SLH_fHormoneLactationCooldown")  as Int, "", OPTION_FLAG_DISABLED)
+			AddTextOption("$SLS_xLactating{" + StorageUtil.GetIntValue( kActor, "_SLH_iLactating")  as Int + "}", "", OPTION_FLAG_DISABLED)
+			; AddTextOption("$SLS_xProlactinLevel{" + StorageUtil.GetIntValue( kActor , "_SLH_iProlactinLevel")  as Int + "}", "", OPTION_FLAG_DISABLED)
+			AddTextOption("$SLS_xHormoneLactation{" + StorageUtil.GetFloatValue( kActor , "_SLH_fHormoneLactation")  as Int + "}", "", OPTION_FLAG_DISABLED)
+			AddTextOption("$SLS_xLactationThreshold{" + StorageUtil.GetFloatValue( kActor , "_SLH_fLactationThreshold")  as Int + "}", "", OPTION_FLAG_DISABLED)
+			AddTextOption("$SLS_xHormoneLactationCooldown{" + StorageUtil.GetFloatValue( kActor , "_SLH_fHormoneLactationCooldown")  as Int + "}", "", OPTION_FLAG_DISABLED)
  
-			AddTextOption(" _SLH_iMilkLevel: " + StorageUtil.GetIntValue( kActor , "_SLH_iMilkLevel")  as Int, "", OPTION_FLAG_DISABLED)
-			AddTextOption(" _SLH_isPregnant: " + StorageUtil.GetIntValue( kActor , "_SLH_isPregnant")  as Int, "", OPTION_FLAG_DISABLED) 
+			AddTextOption("$SLS_xMilkLevel{" + StorageUtil.GetIntValue( kActor , "_SLH_iMilkLevel")  as Int + "}", "", OPTION_FLAG_DISABLED)
+			AddTextOption("$SLS_xIsPregnant{" + StorageUtil.GetIntValue( kActor , "_SLH_isPregnant")  as Int + "}", "", OPTION_FLAG_DISABLED) 
 
-			AddHeaderOption(" Milk Production (Actor)") 
-			AddTextOption(" _SLH_iMilkProduced: " + StorageUtil.GetIntValue( kActor , "_SLH_iMilkProduced")  as Int, "", OPTION_FLAG_DISABLED)
-			AddTextOption(" _SLH_iDivineMilkProduced: " + StorageUtil.GetIntValue( kActor , "_SLH_iDivineMilkProduced")  as Int, "", OPTION_FLAG_DISABLED)
+			AddHeaderOption("$SLS_hMilkProductionActor") 
+			AddTextOption("$SLS_xMilkProduced{" + StorageUtil.GetIntValue( kActor , "_SLH_iMilkProduced")  as Int + "}", "", OPTION_FLAG_DISABLED)
+			AddTextOption("$SLS_xDivineMilkProduced{" + StorageUtil.GetIntValue( kActor , "_SLH_iDivineMilkProduced")  as Int + "}", "", OPTION_FLAG_DISABLED)
 
 
-			AddHeaderOption(" Milk Production (Total)") 
-			AddTextOption(" _SLH_iMilkProducedTotal: " + StorageUtil.GetIntValue( kPlayer , "_SLH_iMilkProducedTotal")  as Int, "", OPTION_FLAG_DISABLED)
-			AddTextOption(" _SLH_iDivineMilkProducedTotal: " + StorageUtil.GetIntValue( kPlayer , "_SLH_iDivineMilkProducedTotal")  as Int, "", OPTION_FLAG_DISABLED)
+			AddHeaderOption("$SLS_hMilkProductionTotal") 
+			AddTextOption("$SLS_xMilkProducedTotal{" + StorageUtil.GetIntValue( kPlayer , "_SLH_iMilkProducedTotal")  as Int + "}", "", OPTION_FLAG_DISABLED)
+			AddTextOption("$SLS_xDivineMilkProducedTotal{" + StorageUtil.GetIntValue( kPlayer , "_SLH_iDivineMilkProducedTotal")  as Int + "}", "", OPTION_FLAG_DISABLED)
 
-			AddHeaderOption(" Cow Enrollment ") 
-			AddTextOption(" _SLH_iMilkCow: " + StorageUtil.GetIntValue( kActor , "_SLH_iMilkCow")  as Int, "", OPTION_FLAG_DISABLED)
+			AddHeaderOption("$SLS_hCowEnrollment") 
+			AddTextOption("$SLS_xMilkCow{" + StorageUtil.GetIntValue( kActor , "_SLH_iMilkCow")  as Int + "}", "", OPTION_FLAG_DISABLED)
 
 			Faction HucowsFaction   = Game.GetFormFromFile(0x439E6 , "SexLab-StoriesDevious.esp") as Faction
 			Faction MilkFarmCowsFaction   = Game.GetFormFromFile(0x439E7 , "SexLab-StoriesDevious.esp") as Faction
  
-			AddTextOption(" In HucowsList: " + kActor.IsInFaction(HucowsFaction)  , "", OPTION_FLAG_DISABLED)	
+			AddTextOption("$SLS_xInHucowsList{" + kActor.IsInFaction(HucowsFaction) + "}", "", OPTION_FLAG_DISABLED)	
 			 
-			AddTextOption(" In MilkFarmList: " + kActor.IsInFaction(MilkFarmCowsFaction) , "", OPTION_FLAG_DISABLED)	
+			AddTextOption("$SLS_xInMilkFarmList{" + kActor.IsInFaction(MilkFarmCowsFaction) + "}", "", OPTION_FLAG_DISABLED)	
 
 					
 		else
-			AddTextOption(" Cow not initialized. " , "", OPTION_FLAG_DISABLED)	 
-			AddTextOption(" Milk an NPC first" , "", OPTION_FLAG_DISABLED)		
-			AddTextOption(" or get yourself milked. " , "", OPTION_FLAG_DISABLED)		
+			AddTextOption("$SLS_xCowNotInitialized", "", OPTION_FLAG_DISABLED)	 
+			AddTextOption("$SLS_xMilkNpcFirst", "", OPTION_FLAG_DISABLED)		
+			AddTextOption("$SLS_xOrGetMilked", "", OPTION_FLAG_DISABLED)		
 		endif
 		; AddHeaderOption(" The Pet")
 
@@ -371,7 +398,7 @@ state STATE_NPC_RUMORS ; TOGGLE
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("Enable/Disable the stories/rumors topic for most NPCs (takes effect after changing location).")
+		SetInfoText("$SLS_bNPC_RUMORS_DESC")
 	endEvent
 
 endState
@@ -381,42 +408,92 @@ state STATE_FETISH ; TOGGLE
 		toggle = Math.LogicalXor( 1, StorageUtil.GetIntValue(kPlayer, "_SLS_toggleFetish" )   )
 		StorageUtil.SetIntValue(kPlayer, "_SLS_toggleFetish", toggle as Int )
 		SetToggleOptionValueST( toggle )
+		SendModEvent("_SLS_FetishChanged")
 		ForcePageReset()
 	endEvent
 
 	event OnDefaultST()
 		StorageUtil.SetIntValue(kPlayer, "_SLS_toggleFetish", 1 )
 		SetToggleOptionValueST( true )
+		SendModEvent("_SLS_FetishChanged")
 		ForcePageReset()
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("Enable/Disable the fetish system (arousal based on certain actions.. takes effect after reloading).")
+		SetInfoText("$SLS_bFETISH_DESC")
 	endEvent
 
 endState
 ; AddToggleOptionST("STATE_FETISH_MOD","Fetish arousal modifier", _fetishMod as Float, OPTION_FLAG_DISABLED)
 state STATE_FETISH_MOD ; SLIDER
 	event OnSliderOpenST()
-		SetSliderDialogStartValue( StorageUtil.GetFloatValue(kPlayer, "_SLS_fetishMod" ) )
-		SetSliderDialogDefaultValue( 30.0 )
-		SetSliderDialogRange( 0.0, 100.0 )
-		SetSliderDialogInterval( 1.0 )
+		SetSliderDialogStartValue( StorageUtil.GetFloatValue(kPlayer, "_SLS_fetishMod", 100.0 ) )
+		SetSliderDialogDefaultValue( 100.0 )
+		SetSliderDialogRange( 0.0, 200.0 )
+		SetSliderDialogInterval( 5.0 )
 	endEvent
 
 	event OnSliderAcceptST(float value)
 		float thisValue = value 
 		StorageUtil.SetFloatValue(kPlayer, "_SLS_fetishMod", thisValue )
-		SetSliderOptionValueST( thisValue,"{0} %" )
+		SetSliderOptionValueST( thisValue,"$SLS_fmtPercent" )
 	endEvent
 
 	event OnDefaultST()
-		StorageUtil.SetFloatValue(kPlayer, "_SLS_fetishMod", 30.0 )
-		SetSliderOptionValueST( 30.0,"{0} %" )
+		StorageUtil.SetFloatValue(kPlayer, "_SLS_fetishMod", 100.0 )
+		SetSliderOptionValueST( 100.0,"$SLS_fmtPercent" )
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("Amplitude modifier for the effect of the Fetish on the player's arousal.")
+		SetInfoText("$SLS_sFETISH_MOD_DESC")
+	endEvent
+
+endState
+; AddSliderOptionST("STATE_FETISH_COOLDOWN","Fetish arousal cooldown", _fetishCooldown,"{1} hours")
+state STATE_FETISH_COOLDOWN ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( StorageUtil.GetFloatValue(kPlayer, "_SLS_fetishCooldown", 1.0 ) )
+		SetSliderDialogDefaultValue( 1.0 )
+		SetSliderDialogRange( 0.0, 24.0 )
+		SetSliderDialogInterval( 0.5 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		StorageUtil.SetFloatValue(kPlayer, "_SLS_fetishCooldown", value )
+		SetSliderOptionValueST( value,"$SLS_fmtHours" )
+	endEvent
+
+	event OnDefaultST()
+		StorageUtil.SetFloatValue(kPlayer, "_SLS_fetishCooldown", 1.0 )
+		SetSliderOptionValueST( 1.0,"$SLS_fmtHours" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLS_sFETISH_COOLDOWN_DESC")
+	endEvent
+
+endState
+; AddSliderOptionST("STATE_FETISH_MAX_AROUSAL","Fetish arousal ceiling", _fetishMaxArousal,"{0}")
+state STATE_FETISH_MAX_AROUSAL ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( StorageUtil.GetFloatValue(kPlayer, "_SLS_fetishMaxArousal", 70.0 ) )
+		SetSliderDialogDefaultValue( 70.0 )
+		SetSliderDialogRange( 0.0, 100.0 )
+		SetSliderDialogInterval( 5.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		StorageUtil.SetFloatValue(kPlayer, "_SLS_fetishMaxArousal", value )
+		SetSliderOptionValueST( value,"{0}" )
+	endEvent
+
+	event OnDefaultST()
+		StorageUtil.SetFloatValue(kPlayer, "_SLS_fetishMaxArousal", 70.0 )
+		SetSliderOptionValueST( 70.0,"{0}" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLS_sFETISH_MAX_AROUSAL_DESC")
 	endEvent
 endState
 ; AddToggleOptionST("STATE_SEXBOT_BREAST","Max breast size", _breastSexBot  as Float, OPTION_FLAG_DISABLED)
@@ -442,7 +519,7 @@ state STATE_SEXBOT_BREAST ; SLIDER
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("Breast size for E.L.L.E (for NiOverride compatiblity). Only available after unlocking four E.L.L.E data cubes.")
+		SetInfoText("$SLS_sSEXBOT_BREAST_DESC")
 	endEvent
 endState
 
@@ -469,7 +546,7 @@ state STATE_SEXBOT_BUTT ; SLIDER
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("Butt size for E.L.L.E (for NiOverride compatiblity). Only available after unlocking four E.L.L.E data cubes.")
+		SetInfoText("$SLS_sSEXBOT_BUTT_DESC")
 	endEvent
 endState
 
@@ -496,7 +573,7 @@ state STATE_SEXBOT_WEIGHT ; SLIDER
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("Weight for E.L.L.E. Only available after unlocking four E.L.L.E data cubes.")
+		SetInfoText("$SLS_sSEXBOT_WEIGHT_DESC")
 	endEvent
 endState
 
@@ -516,7 +593,7 @@ state STATE_MILK_NOTIFICATION ; TOGGLE
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("Toggle natural lactation notifications (outside of Milk Harness and Milking station)")
+		SetInfoText("$SLS_bMILK_NOTIFICATION_DESC")
 	endEvent
 
 endState
@@ -542,7 +619,7 @@ state STATE_MILKFARM_BREAST ; SLIDER
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("Max size of breast node while lactation is ON (for NiOverride compatiblity).")
+		SetInfoText("$SLS_sMILKFARM_BREAST_DESC")
 	endEvent
 endState
 ; AddToggleOptionST("STATE_CLEARINVENTORY","Clear inventory", _clearInventory as Float, OPTION_FLAG_DISABLED)
@@ -565,7 +642,7 @@ state STATE_CLEARINVENTORY ; TOGGLE
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("Transfers player inventory in hidden chest (in sewers under abandonned prison)")
+		SetInfoText("$SLS_bCLEARINVENTORY_DESC")
 	endEvent
 
 endState
@@ -591,7 +668,7 @@ state STATE_SETINVENTORY ; TOGGLE
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("Adds default items to player inventory (common clothes, boots and dagger)")
+		SetInfoText("$SLS_bSETINVENTORY_DESC")
 	endEvent
 
 endState

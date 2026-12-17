@@ -96,6 +96,7 @@ String                   Property NINODE_SKIRT03        = "SkirtBBone03" AutoRea
 String                   Property NINODE_BELLY          = "NPC Belly" AutoReadOnly
 Float                    Property NINODE_MAX_SCALE      = 4.0 AutoReadOnly
 Float                    Property NINODE_MIN_SCALE      = 0.1 AutoReadOnly
+Float                    Property NINODE_MIN_MILK_BREAST = 1.0 AutoReadOnly
  
 
 int Property MAX_PRESETS = 4 AutoReadOnly
@@ -392,10 +393,11 @@ Function updateCowStatus(Actor kActor, String sUpdateMode = "", Int iNumberBottl
 
 	Endif
 
-
-	if (fLactationLevel > 100.0)
+	; Clamp using the current value - milk level may have changed above (milking, spills, new day)
+	iMilkLevel = StorageUtil.GetIntValue(kActor, "_SLH_iMilkLevel")
+	if (iMilkLevel > 100)
 		StorageUtil.SetIntValue(kActor, "_SLH_iMilkLevel", 100)
-	elseif (fLactationLevel < 0.0)
+	elseif (iMilkLevel < 0)
 		StorageUtil.SetIntValue(kActor, "_SLH_iMilkLevel", 0)
 	endif
 
@@ -418,7 +420,12 @@ Function updateCowStatus(Actor kActor, String sUpdateMode = "", Int iNumberBottl
 		endif
 
 		; Float fBreast  = 1.0 +  (fLactationBase * 0.2) + (fLactationLevel * 0.1) + (fLactationMilkDate * 0.15)
-		Float fBreast  = (fLactationLevel * StorageUtil.GetFloatValue(kPlayer, "_SLS_breastMaxMilkFarm"  )) / 100.0
+		; Milk swells breasts from normal size (1.0) up to the max - an empty cow keeps normal size instead of shrinking to 0
+		Float fBreastMaxMilk = StorageUtil.GetFloatValue(kPlayer, "_SLS_breastMaxMilkFarm"  )
+		Float fBreast  = NINODE_MIN_MILK_BREAST + ((fLactationLevel * (fBreastMaxMilk - NINODE_MIN_MILK_BREAST)) / 100.0)
+		if (fBreast < NINODE_MIN_MILK_BREAST) && (fBreastMaxMilk >= NINODE_MIN_MILK_BREAST)
+			fBreast = NINODE_MIN_MILK_BREAST
+		endif
 
 		; if (kActor == kPlayer)
 		;	Debug.notification("[SLSDDi] Breast from milk level: " + fBreast)
@@ -426,8 +433,12 @@ Function updateCowStatus(Actor kActor, String sUpdateMode = "", Int iNumberBottl
 		;	Debug.notification("[SLSDDi]     fLactationMilkDate:" + fLactationMilkDate)
 		; endif
 
+		if (fBreast > fBreastMaxMilk) && (fBreastMaxMilk >= NINODE_MIN_MILK_BREAST)
+			fBreast = fBreastMaxMilk
+		Endif
+
 		If (StorageUtil.GetIntValue(none, "_SLH_iHormones")!=1) && (kActor == kPlayer)
-			; if Hormones is detected, defer to mod event change for Hormones
+			; Without Hormones, keep body values in storage for dialogue conditions (Hormones owns these values when installed)
 			Float fCurrentWeight = StorageUtil.GetFloatValue(kActor, "_SLH_fWeight")
 			Float fNewWeight = fCurrentWeight + ((( (fLactationBase * 10.0) - fCurrentWeight) ) / 2.0 ) as Int
 
@@ -436,29 +447,9 @@ Function updateCowStatus(Actor kActor, String sUpdateMode = "", Int iNumberBottl
 			; StorageUtil.SetIntValue(kActor, "_SLH_iForcedHairLoss", 1)
 			; kActor.SendModEvent("SLHShaveHead")
 			kActor.SendModEvent("SLHRefresh")
-			
-		else
-			; Debug.Notification("[SLSDDi] Days since last milking: " + (fLactationMilkDate as Int))
-			Bool bEnableBreast  = NetImmerse.HasNode(kActor, "NPC L Breast", false)
-
-			if (fbreast > StorageUtil.GetFloatValue(kPlayer, "_SLS_breastMaxMilkFarm"  ))
-				fBreast = StorageUtil.GetFloatValue(kPlayer, "_SLS_breastMaxMilkFarm"  )
-			Endif
-		 
-		 	if (StorageUtil.GetIntValue(none, "_SLH_iHormones") == 1)
-		 		kActor.SendModEvent("SLHSetNiNode","Breast",fBreast)
-		 	else
-				if (StorageUtil.GetIntValue(none, "_SLH_SlifON")==1)
-					SLIF_inflateMax(kActor, "slif_breast", fBreast, NINODE_MAX_SCALE, SLS_KEY)
-
-				elseif (bEnableBreast) || (StorageUtil.GetIntValue(none, "_SLH_NiNodeOverrideON")==1) 
-					XPMSELib.SetNodeScale(kActor, true, NINODE_LEFT_BREAST, fBreast, SLS_KEY)
-					XPMSELib.SetNodeScale(kActor, true, NINODE_RIGHT_BREAST, fBreast, SLS_KEY)
-		
-					; Debug.Notification("[SLSDDi] Updating breast size to " + fBreast)
-				Endif
-			endif
 		endif
+
+		applyMilkBreastScale(kActor, fBreast)
 
 		If (StorageUtil.GetIntValue(none, "_SLH_iHormones")!=1)
 			if (StorageUtil.GetIntValue(kActor, "_SLH_iMilkLevel")> StorageUtil.GetFloatValue( kActor , "_SLH_fLactationThreshold") ) 
@@ -1344,6 +1335,18 @@ endFunction
 function SLIF_inflateMax(Actor kActor, String sKey, float value, float maximum, String NiOString)
 	SLIF_setMax(kActor, sKey, maximum)
 	SLIF_inflate(kActor, sKey, value, NiOString)
+endFunction
+
+; Milk swelling is applied under this mod's own key (SLS_KEY) so it multiplies with
+; Hormones' own scale (SLH_KEY) instead of overwriting the Hormones breast value.
+function applyMilkBreastScale(Actor kActor, Float fBreast)
+	if (StorageUtil.GetIntValue(none, "_SLH_SlifON")==1)
+		SLIF_inflateMax(kActor, "slif_breast", fBreast, NINODE_MAX_SCALE, SLS_KEY)
+
+	elseif NetImmerse.HasNode(kActor, NINODE_LEFT_BREAST, false) || (StorageUtil.GetIntValue(none, "_SLH_NiNodeOverrideON")==1) 
+		XPMSELib.SetNodeScale(kActor, true, NINODE_LEFT_BREAST, fBreast, SLS_KEY)
+		XPMSELib.SetNodeScale(kActor, true, NINODE_RIGHT_BREAST, fBreast, SLS_KEY)
+	Endif
 endFunction
 
 ; -------------------------------------------------------------------

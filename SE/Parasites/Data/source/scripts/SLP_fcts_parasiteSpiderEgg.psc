@@ -29,6 +29,18 @@ Sound Property WetFX  Auto
 
 Ingredient  Property SmallSpiderEgg Auto
 
+Int Property MAX_SPIDER_EGGS = 10 AutoReadOnly
+
+;------------------------------------------------------------------------------
+; Belly scale grows linearly with the egg count, from 1.0 (no eggs) to the configured max (full cluster)
+Float Function getSpiderEggBellyScale( Int iNumSpiderEggs )
+	Return fctUtils.GetLinearNodeScale( StorageUtil.GetFloatValue(Game.GetPlayer(), "_SLP_bellyMaxSpiderEgg" ), (iNumSpiderEggs as Float) / (MAX_SPIDER_EGGS as Float) )
+EndFunction
+
+Function applySpiderEggBelly( Actor kActor, Int iNumSpiderEggs )
+	fctUtils.ApplyBodyChange( kActor, "SpiderEgg", "Belly", getSpiderEggBellyScale(iNumSpiderEggs), StorageUtil.GetFloatValue(Game.GetPlayer(), "_SLP_bellyMaxSpiderEgg" ) )
+EndFunction
+
 ;------------------------------------------------------------------------------
 Armor Function getParasiteByString(String deviousKeyword = ""  )
 	Armor thisArmor = None
@@ -128,7 +140,7 @@ Bool Function applySpiderEgg( Actor kActor )
 		StomachRot.RemoteCast(kActor as ObjectReference, kActor,kActor as ObjectReference)
 	endIf
 
-	fctUtils.ApplyBodyChange( kActor, "SpiderEgg", "Belly", 1.0 + (4.0 * (iNumSpiderEggs as Float) / StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxSpiderEgg" )), StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxSpiderEgg" ))
+	applySpiderEggBelly( kActor, iNumSpiderEggs )
 
 	If !StorageUtil.HasIntValue(kActor, "_SLP_iSpiderEggInfections")
 			StorageUtil.SetIntValue(kActor, "_SLP_iSpiderEggInfections",  0)
@@ -181,10 +193,15 @@ Function cureSpiderEgg( Actor kActor, Bool bHarvestParasite = False   )
 	Endif
  
 	If (isInfectedByString( kActor,  "SpiderEgg" ))
+		Int iNumSpiderEggsBefore = StorageUtil.GetIntValue(kActor, "_SLP_iSpiderEggCount")
 		iNumSpiderEggsRemoved = Utility.RandomInt(2,8)
-		iNumSpiderEggs = StorageUtil.GetIntValue(kActor, "_SLP_iSpiderEggCount") - iNumSpiderEggsRemoved
+		If (iNumSpiderEggsBefore > 0) && (iNumSpiderEggsRemoved > iNumSpiderEggsBefore)
+			iNumSpiderEggsRemoved = iNumSpiderEggsBefore
+		EndIf
+		iNumSpiderEggs = iNumSpiderEggsBefore - iNumSpiderEggsRemoved
 
-		if (iNumSpiderEggs < 0) || (bHarvestParasite)
+		; Belly only resets when the last egg is out - otherwise it shrinks to match the eggs left
+		if (iNumSpiderEggs <= 0) || (bHarvestParasite)
 			If (kActor == PlayerActor)
 				SpiderEggInfectedAlias.ForceRefTo(DummyAlias)
 			endIf
@@ -207,7 +224,7 @@ Function cureSpiderEgg( Actor kActor, Bool bHarvestParasite = False   )
 			PlayerActor.AddItem(SmallSpiderEgg,iNumSpiderEggsRemoved)
 		Endif
 
-		fctUtils.ApplyBodyChange( kActor, "SpiderEgg", "Belly", 1.0 + (4.0 * (iNumSpiderEggs as Float) / StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxSpiderEgg" )), StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxSpiderEgg" ) )
+		applySpiderEggBelly( kActor, iNumSpiderEggs )
  
 		StorageUtil.SetIntValue(kActor, "_SLP_iSpiderEggCount", iNumSpiderEggs )
 		SendModEvent("SLPSpiderEggInfection")
@@ -260,7 +277,7 @@ Function cureSpiderEggAll( Actor kActor, Bool bHarvestParasite = False   )
 		Endif
 
 
-		fctUtils.ApplyBodyChange( kActor, "SpiderEgg", "Belly", 1.0 + (4.0 * (iNumSpiderEggs as Float) / StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxSpiderEgg" )), StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxSpiderEgg" ) )
+		applySpiderEggBelly( kActor, iNumSpiderEggs )
  
 		StorageUtil.SetIntValue(kActor, "_SLP_iSpiderEggCount", iNumSpiderEggs )
 		SendModEvent("SLPSpiderEggInfection")
@@ -320,7 +337,7 @@ Bool Function applySpiderPenis( Actor kActor  )
 		StomachRot.RemoteCast(kActor as ObjectReference, kActor,kActor as ObjectReference)
 	endIf
 
-	fctUtils.ApplyBodyChange( kActor, "SpiderEgg", "Belly", 1.0 + (4.0 * (iNumSpiderEggs as Float) / StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxSpiderEgg" )), StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxSpiderEgg" ) )
+	applySpiderEggBelly( kActor, iNumSpiderEggs )
 
 	If !StorageUtil.HasIntValue(kActor, "_SLP_iSpiderEggInfections")
 			StorageUtil.SetIntValue(kActor, "_SLP_iSpiderEggInfections",  0)

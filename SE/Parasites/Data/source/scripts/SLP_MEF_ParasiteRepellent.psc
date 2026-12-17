@@ -15,7 +15,9 @@ Event OnEffectStart(Actor Target, Actor Caster)
 
 	; Debug.Notification("[SLP] SLP_MEF_ParasiteRepellent ON - " + iRandumNum)
 
-	if (Caster==kPlayer)
+	; The potion effect has an area, so nearby NPCs also receive an instance with the player as Caster.
+	; Only the instance applied to the player may run, otherwise concurrent instances race on the player's parasites.
+	if (Target==kPlayer) && (Caster==kPlayer)
         Debug.SendAnimationEvent(kPlayer as ObjectReference, "bleedOutStart")
         utility.wait(4)
         Debug.SendAnimationEvent(kPlayer as ObjectReference, "IdleForceDefaultState")
@@ -29,7 +31,7 @@ Event OnEffectStart(Actor Target, Actor Caster)
 			; debug.Notification("[SLP] Chance to remove all parasites. " + iRandumNum)
 			debug.MessageBox("You are overwhelmed by convulsions as your body suddenly rejects all parasites.")
 
-			SendModEvent("SLPClearParasites")
+			kPlayer.SendModEvent("SLPClearParasites")
 
 		elseif (iRandumNum >= 60) 
 			; Chance to remove full body parasites
@@ -101,7 +103,7 @@ Event OnEffectStart(Actor Target, Actor Caster)
 			debug.MessageBox("The potion made you nauseous but the effect wasn't strong enough to reject the parasites.")
 		endif
 	else 
-		debug.Trace("[SLP] SLP_MEF_ParasiteRepellent - Caster is not the player.")
+		debug.Trace("[SLP] SLP_MEF_ParasiteRepellent - Ignoring effect on " + Target + " (only applies to the player).")
 		; debug.Notification("[SLP] SLP_MEF_ParasiteRepellent - Caster is not the player. ")
  	endif
 

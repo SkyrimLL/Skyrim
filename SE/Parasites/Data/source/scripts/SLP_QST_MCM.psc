@@ -268,11 +268,15 @@ event OnPageReset(string a_page)
 
 		SetCursorFillMode(TOP_TO_BOTTOM)
 
-		AddHeaderOption("$ Events control")
-		AddSliderOptionST("STATE_FLARE_DELAY","$Flare Frequency", _flareDelay ,"{1}")
-		AddSliderOptionST("STATE_THOUGHTS_DELAY","$Thoughts Frequency", _thoughtsDelay ,"{1}")
-
-		_addFlareChanceOptions()
+		AddHeaderOption("$ Estrus Chaurus compatibility")
+		AddSliderOptionST("STATE_ESTRUSTENTACLES_CHANCE","$Estrus Tentacles (EC+)", _chanceEstrusTentacles,"{0} %") 
+		AddSliderOptionST("STATE_ESTRUSSLIME_CHANCE","$Estrus Slime (EC+)", _chanceEstrusSlime,"{0} %")
+		
+		AddHeaderOption("$ Spriggan Curse")
+		AddSliderOptionST("STATE_SPRIGGANROOTARMS_CHANCE","$Spriggan Hands (Cuffs)", _chanceSprigganRootArms,"{0} %")
+		; AddSliderOptionST("STATE_SPRIGGANROOTFEET_CHANCE","Spriggan Feet (Cuffs)", _chanceSprigganRootFeet,"{0} %")
+		AddSliderOptionST("STATE_SPRIGGANROOTBODY_CHANCE","$Spriggan Body (Harness)", _chanceSprigganRootBody,"{0} %")
+		AddSliderOptionST("STATE_SPRIGGANROOTGAG_CHANCE","$Spriggan Mask (Gag)", _chanceSprigganRootGag,"{0} %")
 
 		AddHeaderOption("$ Chance of infection")
 		AddSliderOptionST("STATE_SPIDEREGG_CHANCE","$Spider Eggs (Vaginal plug)", _chanceSpiderEgg,"{0} %")
@@ -285,20 +289,27 @@ event OnPageReset(string a_page)
 		AddSliderOptionST("STATE_FACEHUGGERGAG_CHANCE","$Face Hugger (Gag)", _chanceFaceHuggerGag,"{0} %")
 		AddSliderOptionST("STATE_BARNACLES_CHANCE","$Blackreach Spores (Harness)", _chanceBarnacles,"{0} %")
 
-		AddHeaderOption("$ Estrus Chaurus compatibility")
-		AddSliderOptionST("STATE_ESTRUSTENTACLES_CHANCE","$Estrus Tentacles (EC+)", _chanceEstrusTentacles,"{0} %") 
-		AddSliderOptionST("STATE_ESTRUSSLIME_CHANCE","$Estrus Slime (EC+)", _chanceEstrusSlime,"{0} %")
-		
-		AddHeaderOption("$ Spriggan Curse")
-		AddSliderOptionST("STATE_SPRIGGANROOTARMS_CHANCE","$Spriggan Hands (Cuffs)", _chanceSprigganRootArms,"{0} %")
-		; AddSliderOptionST("STATE_SPRIGGANROOTFEET_CHANCE","Spriggan Feet (Cuffs)", _chanceSprigganRootFeet,"{0} %")
-		AddSliderOptionST("STATE_SPRIGGANROOTBODY_CHANCE","$Spriggan Body (Harness)", _chanceSprigganRootBody,"{0} %")
-		AddSliderOptionST("STATE_SPRIGGANROOTGAG_CHANCE","$Spriggan Mask (Gag)", _chanceSprigganRootGag,"{0} %")
+		AddHeaderOption("$ Events control")
+		AddSliderOptionST("STATE_FLARE_DELAY","$Flare Frequency", _flareDelay ,"{1}")
+		AddSliderOptionST("STATE_THOUGHTS_DELAY","$Thoughts Frequency", _thoughtsDelay ,"{1}")
+
+		_addFlareChanceOptions()
 
 		SetCursorPosition(1)
 		AddEmptyOption()
 		AddToggleOptionST("STATE_CHAURUSQUEEN_INFECTION_TOGGLE","$Sex can infect NPCs", _toggleChaurusQueenInfectNPCs as Float)
 		AddEmptyOption()
+
+		AddHeaderOption("$ Estrus Chaurus compatibility")
+		AddToggleOptionST("STATE_ESTRUSTENTACLES_TOGGLE","$Estrus Parasite", _toggleEstrusParasite as Float) 
+		AddEmptyOption()
+
+		AddHeaderOption("$ Spriggan Curse")
+		AddToggleOptionST("STATE_SPRIGGANROOTARMS_TOGGLE","$Infect/Cure Spriggan Hands", _toggleSprigganRootArms as Float)
+		; AddToggleOptionST("STATE_SPRIGGANROOTFEET_TOGGLE","Infect/Cure Spriggan Feet", _toggleSprigganRootFeet as Float, OPTION_FLAG_DISABLED)
+		AddToggleOptionST("STATE_SPRIGGANROOTBODY_TOGGLE","$Infect/Cure Spriggan Body", _toggleSprigganRootBody as Float)
+		AddToggleOptionST("STATE_SPRIGGANROOTGAG_TOGGLE","$Infect/Cure Spriggan Mask", _toggleSprigganRootGag as Float)
+		AddToggleOptionST("STATE_SPRIGGANROOTDEBUG_TOGGLE","$Toggle Spriggan Root infection", _toggleSprigganRootDebug as Float)
 
 		AddHeaderOption("$ Infect/Cure")
 		AddToggleOptionST("STATE_SPIDEREGG_TOGGLE","$Infect/Cure Spider Egg", _toggleSpiderEgg as Float)
@@ -310,17 +321,6 @@ event OnPageReset(string a_page)
 		AddToggleOptionST("STATE_FACEHUGGER_TOGGLE","$Infect/Cure Hip Hugger", _toggleFaceHugger as Float)
 		AddToggleOptionST("STATE_FACEHUGGERGAG_TOGGLE","$Infect/Cure Face Hugger", _toggleFaceHuggerGag as Float)
 		AddToggleOptionST("STATE_BARNACLES_TOGGLE","$Infect/Cure Blackreach Spores", _toggleBarnacles as Float)
-
-		AddHeaderOption(" Estrus Chaurus compatibility")
-		AddToggleOptionST("STATE_ESTRUSTENTACLES_TOGGLE","Estrus Parasite", _toggleEstrusParasite as Float) 
-		AddEmptyOption()
-
-		AddHeaderOption("$ Spriggan Curse")
-		AddToggleOptionST("STATE_SPRIGGANROOTARMS_TOGGLE","$Infect/Cure Spriggan Hands", _toggleSprigganRootArms as Float)
-		; AddToggleOptionST("STATE_SPRIGGANROOTFEET_TOGGLE","Infect/Cure Spriggan Feet", _toggleSprigganRootFeet as Float, OPTION_FLAG_DISABLED)
-		AddToggleOptionST("STATE_SPRIGGANROOTBODY_TOGGLE","$Infect/Cure Spriggan Body", _toggleSprigganRootBody as Float)
-		AddToggleOptionST("STATE_SPRIGGANROOTGAG_TOGGLE","$Infect/Cure Spriggan Mask", _toggleSprigganRootGag as Float)
-		AddToggleOptionST("STATE_SPRIGGANROOTDEBUG_TOGGLE","$Toggle Spriggan Root infection", _toggleSprigganRootDebug as Float)
 
 
 	ElseIf (a_page == "$Quests")
@@ -473,13 +473,16 @@ event OnPageReset(string a_page)
 		AddTextOption("$     Player in Spriggan Faction: {" + fctUtils.checkIfFriendlyFaction( kPlayer, "Spriggan" ) as Int +"}", "", OPTION_FLAG_DISABLED)
 
 		AddHeaderOption("$ Body scale frameworks")
-		AddTextOption("    NiNodeOverride: " + StorageUtil.GetIntValue(none, "_SLH_NiNodeOverrideON") as Int, "", OPTION_FLAG_DISABLED)
-		AddTextOption("     SexLab Inflation Framework: " + StorageUtil.GetIntValue(none, "_SLH_SlifON")  as Int, "", OPTION_FLAG_DISABLED)
+		AddTextOption("$     NiNodeOverride: {" + StorageUtil.GetIntValue(none, "_SLH_NiNodeOverrideON") as Int + "}", "", OPTION_FLAG_DISABLED)
+		AddTextOption("$     SexLab Inflation Framework: {" + StorageUtil.GetIntValue(none, "_SLH_SlifON")  as Int + "}", "", OPTION_FLAG_DISABLED)
+
+		; Debug list of body changes for the player
+		_addBodyChangesDebugList(kPlayer)
 
 		AddHeaderOption("$ Animation check")
 		Bool bHasFuroTub = fctUtils.hasFuroTubAnimations(1)
-		AddTextOption("    Furo Tub  (ZAP): " + bHasFuroTub as Int, "", OPTION_FLAG_DISABLED)
-		AddTextOption("    Estrus Tentacles (Estrus): " + fctUtils.hasEstrusAnimations(1) as Int, "", OPTION_FLAG_DISABLED)
+		AddTextOption("$     Estrus Tentacles (Estrus): {" + fctUtils.hasEstrusAnimations(1) as Int + "}", "", OPTION_FLAG_DISABLED)
+		AddTextOption("$     Furo Tub (ZAP): {" + bHasFuroTub as Int + "}", "", OPTION_FLAG_DISABLED)
 
 		Int iFuroTubFlag = OPTION_FLAG_NONE
 		if (!bHasFuroTub)
@@ -816,7 +819,7 @@ state STATE_ESTRUSTENTACLES_TOGGLE ; TOGGLE
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("Manually Infect/Cure Estrus parasites for roleplay or testing purposes (if Estrus Chaurus is enabled).")
+		SetInfoText("$Manually Infect/Cure Estrus parasites for roleplay or testing purposes (if Estrus Chaurus is enabled).")
 	endEvent
 
 endState
@@ -2044,6 +2047,37 @@ String Function _getFlareLabel(String sParasite)
 	Return sParasite
 EndFunction
 
+; Debug list of the body change layers applied to the actor, plus active parasites that should have one but don't
+Function _addBodyChangesDebugList(Actor kActor)
+	String[] sShapeParasites = new String[8]
+	sShapeParasites[0] = "SpiderEgg"
+	sShapeParasites[1] = "SpiderPenis"
+	sShapeParasites[2] = "ChaurusWorm"
+	sShapeParasites[3] = "ChaurusWormVag"
+	sShapeParasites[4] = "TentacleMonster"
+	sShapeParasites[5] = "LivingArmor"
+	sShapeParasites[6] = "FaceHugger"
+	sShapeParasites[7] = "FaceHuggerGag"
+
+	Int iCount = fctUtils.getBodyChangeCount(kActor)
+	Int i = 0
+
+	AddTextOption("$     Body changes applied: {" + iCount + "}", "", OPTION_FLAG_DISABLED)
+	While (i < iCount)
+		AddTextOption("       " + fctUtils.getBodyChangeLabel(kActor, i), fctUtils.getBodyChangeValue(kActor, i), OPTION_FLAG_DISABLED)
+		i += 1
+	EndWhile
+
+	; A missing layer is expected only while the parasite is at its minimum size (no eggs left, first day)
+	i = 0
+	While (i < sShapeParasites.Length)
+		If (fctParasites.isInfectedByString(kActor, sShapeParasites[i])) && !(fctUtils.hasBodyChange(kActor, fctParasites.getBodyShapeLayer(sShapeParasites[i])))
+			AddTextOption("$       {" + sShapeParasites[i] + "} (active)", "$no body change", OPTION_FLAG_DISABLED)
+		EndIf
+		i += 1
+	EndWhile
+EndFunction
+
 Function _addFlareChanceOptions()
 	_flareParasites = SLP_fcts_flares.GetFlareParasites()
 	_flareChanceOIDs = Utility.CreateIntArray(_flareParasites.Length)
@@ -2054,6 +2088,46 @@ Function _addFlareChanceOptions()
 		_flareChanceOIDs[i] = AddSliderOption(_getFlareLabel(_flareParasites[i]), StorageUtil.GetFloatValue(kPlayer, SLP_fcts_flares.FlareChanceKey(_flareParasites[i])), "{1} %")
 		i += 1
 	EndWhile
+
+	_addCurrentFlareChances()
+EndFunction
+
+; Read-only list of this hour's flare chance for each parasite the player carries (same formula as the hourly roll)
+Function _addCurrentFlareChances()
+	AddHeaderOption("$ Current flare chances")
+
+	If (StorageUtil.GetFloatValue(kPlayer, "_SLP_flareDelay") <= 0.0)
+		AddTextOption("$     Flares are turned off", "", OPTION_FLAG_DISABLED)
+		Return
+	EndIf
+
+	Int iShown = 0
+	Int i = 0
+	While (i < _flareParasites.Length)
+		String sParasite = _flareParasites[i]
+
+		If (fctParasites.isFlareParasitePresent(kPlayer, sParasite))
+			Int iDaysInfected = SLP_fcts_flares.GetDaysInfected(kPlayer, sParasite)
+			String sDay = "{" + (iDaysInfected + 1) + "}"
+			String sChance
+
+			If (SLP_fcts_flares.IsOnHold(kPlayer, sParasite))
+				sChance = "$day " + sDay + ": 0 % (on hold until tomorrow)"
+			ElseIf (!fctParasites.isFlareEligible(kPlayer, sParasite))
+				sChance = "$day " + sDay + ": 0 % (only when wet)"
+			Else
+				sChance = "$day " + sDay + ": {" + fctUtils.formatDecimal(SLP_fcts_flares.GetHourlyFlareChance(kPlayer, sParasite, iDaysInfected)) + "} %"
+			EndIf
+
+			AddTextOption(_getFlareLabel(sParasite), sChance, OPTION_FLAG_DISABLED)
+			iShown += 1
+		EndIf
+		i += 1
+	EndWhile
+
+	If (iShown == 0)
+		AddTextOption("$     No parasite equipped", "", OPTION_FLAG_DISABLED)
+	EndIf
 EndFunction
 
 Int Function _getFlareOptionIndex(Int a_option)

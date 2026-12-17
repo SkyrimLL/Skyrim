@@ -12,9 +12,11 @@ Message	Property SleepPrompt	Auto
 Furniture Property Bed Auto
 ObjectReference Property BedRef Auto Hidden
 
-
 Actor Target
 bool returnToFirstPerson = false
+bool restoreMasterSleepType = false
+int masterSleepType = 1
+float MinMasterSupervisionDistance = 400.0
 
 Event OnEffectStart(Actor akTarget, Actor akCaster)
 	; Debug.Notification("[SLD] Rest anywhere cast")
@@ -42,7 +44,7 @@ Event OnEffectStart(Actor akTarget, Actor akCaster)
 
 	int sleepType = StorageUtil.GetIntValue(akTarget, "_SD_iSleepType")
 
-	if (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 1)
+	if (_isRestControlledByMaster(kPlayer))
 		r = RestPrompt.Show()
 		if(r == 1)
 			self.Dispel()
@@ -62,6 +64,13 @@ Event OnEffectStart(Actor akTarget, Actor akCaster)
 		endif
 
 		sleepType = r + 1
+
+		; SD maps _SD_iSleepType to bound sleep poses while resting - keep it in sync, then restore the master's choice on finish
+		If (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 1)
+			masterSleepType = StorageUtil.GetIntValue(akTarget, "_SD_iSleepType")
+			restoreMasterSleepType = true
+			StorageUtil.SetIntValue(akTarget, "_SD_iSleepType", sleepType)
+		EndIf
 	EndIf
 
 	; Debug.Notification("[SD] Sleep pose: " + StorageUtil.GetStringValue(Target, "_SD_sSleepPose"))
@@ -104,8 +113,36 @@ Event OnEffectFinish(Actor akTarget, Actor akCaster)
 	; Debug.Notification("[SLD] Rest anywhere stop")
 	StorageUtil.SetIntValue(akTarget, "_SD_iSleepAnywhereON",0)
 
+	If (restoreMasterSleepType)
+		StorageUtil.SetIntValue(akTarget, "_SD_iSleepType", masterSleepType)
+		restoreMasterSleepType = false
+	EndIf
+
 	self.GoToState("")	
 endEvent
+
+; Enslaved player rests on the master's terms only while the master is alive and within reach (SD 'too far' rule: 2x leash length)
+Bool Function _isRestControlledByMaster(Actor kPlayer)
+	If (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") != 1)
+		Return false
+	EndIf
+
+	Actor kMaster = StorageUtil.GetFormValue(kPlayer, "_SD_CurrentOwner") as Actor
+	If (!kMaster) || (kMaster.IsDead())
+		Return false
+	EndIf
+
+	If (kMaster.GetWorldSpace() != kPlayer.GetWorldSpace()) || (!kMaster.Is3DLoaded())
+		Return false
+	EndIf
+
+	Float fMaxDistance = (StorageUtil.GetIntValue(kPlayer, "_SD_iLeashLength") * 2) as Float
+	If (fMaxDistance < MinMasterSupervisionDistance)
+		fMaxDistance = MinMasterSupervisionDistance
+	EndIf
+
+	Return (kPlayer.GetDistance(kMaster) <= fMaxDistance)
+EndFunction
 	
 	
 	

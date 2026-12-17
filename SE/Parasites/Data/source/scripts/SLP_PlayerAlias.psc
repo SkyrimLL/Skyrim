@@ -140,6 +140,9 @@ Function _maintenance()
  	; one time refresh of all parasites and related variables
 	refreshAllPArasites(PlayerActor)
 
+	; Body changes are recalculated on every load so formula or max changes apply to saved infections
+	_refreshBodyShapes(PlayerActor)
+
 	UnregisterForAllModEvents()
 	Debug.Trace("SexLab Parasites: Reset SexLab events")
 	RegisterForModEvent("HookAnimationStart", "OnSexLabStart")
@@ -214,6 +217,14 @@ Function _maintenance()
 	RegisterForModEvent("SLPRefreshBodyShape",   "OnSLPRefreshBodyShape")
 
 	RegisterForSleep()
+
+	; Player interactions with charmable creatures (activation and weapon attacks)
+	UnregisterForControl("Activate")
+	RegisterForControl("Activate")
+	UnregisterForActorAction(0)
+	UnregisterForActorAction(6)
+	RegisterForActorAction(0) ; Weapon swing
+	RegisterForActorAction(6) ; Bow release
 
 	fctOutfits.SetPriestOutfits()
 
@@ -319,29 +330,15 @@ Bool Function _tryParasiteEvent(Actor kActor, String sParasite)
 EndFunction
 
 Int Function _getParasiteDuration(Actor kActor, String sParasite)
-	String sDateKey = "_SLP_i" + sParasite + "Date"
-	if (sParasite == "SprigganRoot")
-		sDateKey = "_SLP_iSprigganRootArmsDate"
-	endif
-	Return daysPassed - StorageUtil.GetIntValue(kActor, sDateKey)
+	Return SLP_fcts_flares.GetDaysInfected(kActor, sParasite)
 EndFunction
 
 Bool Function _isPlayerWet(Actor kActor)
-	Weather currentWeather = Weather.GetCurrentWeather()
-	Return kActor.IsSwimming() || ((currentWeather != None) && (currentWeather.GetClassification() == 2))
+	Return SLP_fcts_flares.IsHostWet(kActor)
 EndFunction
 
 Bool Function _isFlareEligible(Actor kActor, String sParasite)
-	if (sParasite == "ChaurusQueen")
-		iChaurusQueenStage = StorageUtil.GetIntValue(kActor, "_SLP_iChaurusQueenStage")
-		Return (iChaurusQueenStage>=1) && (iChaurusQueenStage<=5)
-
-	elseif (sParasite == "SprigganRoot")
-		; Spriggan growth only happens when the host is wet
-		Return fctParasites.isInfectedByString( kActor,  "SprigganRoot" ) && _isPlayerWet(kActor)
-	endif
-
-	Return fctParasites.isInfectedByString( kActor,  sParasite )
+	Return fctParasites.isFlareEligible(kActor, sParasite)
 EndFunction
 
 Function _hourlyUpdate(Actor PlayerActor)
@@ -408,8 +405,7 @@ Function _dailyUpdate(Actor PlayerActor)
 		iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(PlayerActor, "_SLP_iTentacleMonsterDate")
 		If (iParasiteDuration < 10)
 			Debug.MessageBox("Your breasts grow under the influence of the tentacles.")
-			fValue = 1.0 + (iParasiteDuration as Float) / 10.0
-			fctParasites.ApplyBodyChange( PlayerActor, "TentacleMonster", "Breast", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_breastMaxTentacleMonster" ) )
+			fctParasites.fctParasiteTentacleMonster.applyTentacleMonsterBreast( PlayerActor )
 		endif
 		If (iParasiteDuration >= 10) && (StorageUtil.GetIntValue(PlayerActor, "_SLH_iLactating")!=1)
 			StorageUtil.SetIntValue(PlayerActor, "_SLH_iLactating", 1)
@@ -420,8 +416,7 @@ Function _dailyUpdate(Actor PlayerActor)
 		iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(PlayerActor, "_SLP_iLivingArmorDate")
 		If (iParasiteDuration < 10)
 			Debug.MessageBox("Your breasts grow under the influence of the tentacles.")
-			fValue = 1.0 + (iParasiteDuration as Float) / 10.0
-			fctParasites.ApplyBodyChange( PlayerActor, "LivingArmor", "Breast", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_breastMaxLivingArmor" ) )
+			fctParasites.fctParasiteLivingArmor.applyLivingArmorBreast( PlayerActor )
 		endif
 		If (iParasiteDuration >= 10) && (StorageUtil.GetIntValue(PlayerActor, "_SLH_iLactating")!=1)
 			StorageUtil.SetIntValue(PlayerActor, "_SLH_iLactating", 1)
@@ -433,8 +428,7 @@ Function _dailyUpdate(Actor PlayerActor)
 		iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(PlayerActor, "_SLP_iFaceHuggerDate")
 		If (iParasiteDuration < 5)
 			Debug.MessageBox("Your belly grows as the critter fills it with thick fluids.")
-			fValue = 1.5 + (iParasiteDuration as Float) / 5.0
-			fctParasites.ApplyBodyChange( PlayerActor, "FaceHugger", "Belly", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxFaceHugger" ) )
+			fctParasites.fctParasiteFaceHugger.applyFaceHuggerBelly( PlayerActor )
 			PlayerActor.AddItem(SLP_CritterSemen, 2)
 			PlayerActor.EquipItem(SLP_CritterSemen, true,true)
 			PlayerActor.EquipItem(SLP_CritterSemen, true,true)
@@ -442,8 +436,7 @@ Function _dailyUpdate(Actor PlayerActor)
 		ElseIf (iParasiteDuration >= 5)
 			Debug.MessageBox("Your belly suddenly expells copious amounts of thick fluids.")
 			StorageUtil.SetIntValue(PlayerActor, "_SLP_iFaceHuggerDate", Game.QueryStat("Days Passed"))
-			fValue = 1.0
-			fctParasites.ApplyBodyChange( PlayerActor, "FaceHugger", "Belly", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxFaceHugger" ) )
+			fctParasites.fctParasiteFaceHugger.clearFaceHuggerBelly( PlayerActor )
 			SexLab.AddCum(PlayerActor,  Vaginal = true,  Oral = false,  Anal = true)
 		endif
 	Endif
@@ -609,7 +602,7 @@ Event OnSexLabEnd(int threadID, bool HasPlayer)
 			; check if player reached the Chaurus stage of the Chaurus Queen tranformation
 			if (iChaurusQueenStage>=5)
 				Debug.Notification("You skin turns fluids into eggs deep inside you.")
-				StorageUtil.SetIntValue(PlayerActor, "_SLP_iChaurusEggCount", iNumChaurusEggs + (Utility.RandomInt(10,30) ) )
+				fctParasites.fctParasiteChaurusQueen.setQueenChaurusEggCount(PlayerActor, iNumChaurusEggs + (Utility.RandomInt(10,30) ) )
 
 			elseif (iChaurusQueenStage>=2)
 			;	fctParasites.forceChaurusQueenStage(340,350)
@@ -636,6 +629,9 @@ Event OnSexLabEnd(int threadID, bool HasPlayer)
 			if (iChaurusQueenStage>=5)
 				Debug.Notification("You skin turns fluids into eggs deep inside you.")
 				StorageUtil.SetIntValue(PlayerActor, "_SLP_iSpiderEggCount", iNumSpiderEggs + (Utility.RandomInt(5,15) ) )
+				If (fctParasites.isInfectedByString( PlayerActor,  "SpiderEgg" )) || (fctParasites.isInfectedByString( PlayerActor,  "SpiderPenis" ))
+					fctParasites.fctParasiteSpiderEgg.applySpiderEggBelly( PlayerActor, StorageUtil.GetIntValue(PlayerActor, "_SLP_iSpiderEggCount") )
+				EndIf
 
 			elseif (iChaurusQueenStage>=2)
 			;	fctParasites.forceChaurusQueenStage(310, 320)
@@ -665,7 +661,7 @@ Event OnSexLabEnd(int threadID, bool HasPlayer)
 				Int iSexLabCumLayers = SexLab.CountCum(PlayerActor,  Vaginal = true,  Oral = true,  Anal = true)
 
 				Debug.Notification("You skin turns fluids into eggs deep inside you.")
-				StorageUtil.SetIntValue(PlayerActor, "_SLP_iChaurusEggCount", iNumChaurusEggs + ((iSexLabCumLayers + 1)*5) )
+				fctParasites.fctParasiteChaurusQueen.setQueenChaurusEggCount(PlayerActor, iNumChaurusEggs + ((iSexLabCumLayers + 1)*5) )
 
 			endif
 
@@ -2040,56 +2036,52 @@ EndFunction
 
 Event OnSLPRefreshBodyShape(String _eventName, String _args, Float _argc = 1.0, Form _sender)
  	Actor kActor = _sender as Actor
- 	Actor PlayerActor = Game.GetPlayer()
- 	iChaurusQueenStage = StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusQueenStage")
 
 	Debug.Trace("[SLP] Receiving 'refresh body shape' event - Actor: " + kActor)
 
+	_refreshBodyShapes(kActor)
+EndEvent
+
+; Re-applies the body change of every parasite the actor carries (also fills the MCM body change list)
+Function _refreshBodyShapes(Actor kActor)
+ 	Actor PlayerActor = Game.GetPlayer()
+ 	iChaurusQueenStage = StorageUtil.GetIntValue(PlayerActor, "_SLP_iChaurusQueenStage")
+
+ 	If (kActor == None)
+ 		kActor = PlayerActor
+ 	EndIf
+
+	; Spider eggs and spider penis share the same belly layer
 	If (fctParasites.isInfectedByString( kActor,  "SpiderEgg" )) || (fctParasites.isInfectedByString( kActor,  "SpiderPenis" ))
-		Debug.Trace("[SLP] Refreshing belly shape (spider egg)")
-		Int iNumSpiderEggs = StorageUtil.GetIntValue(kActor, "_SLP_iSpiderEggCount" )
-		fctParasites.ApplyBodyChange( kActor, "SpiderEgg", "Belly", 1.0 + (4.0 * (iNumSpiderEggs as Float) / StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxSpiderEgg" )), StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxSpiderEgg" ))
+		fctParasites.applyParasiteBodyShape( kActor, "SpiderEgg" )
 	EndIf
 
 	If (fctParasites.isInfectedByString( kActor,  "ChaurusWorm" ))
-		Debug.Trace("[SLP] Refreshing butt shape (chaurus worm)")
-		fctParasites.ApplyBodyChange( kActor, "ChaurusWorm", "Butt", 1.5, StorageUtil.GetFloatValue(PlayerActor, "_SLP_buttMaxChaurusWorm" ))
+		fctParasites.applyParasiteBodyShape( kActor, "ChaurusWorm" )
 	EndIf
 
 	If (fctParasites.isInfectedByString( kActor,  "ChaurusWormVag" ))
-		Debug.Trace("[SLP] Refreshing butt shape (vaginal chaurus worm)")
-		fctParasites.ApplyBodyChange( kActor, "ChaurusWormVag", "Belly", 1.5, StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxChaurusWormVag" ))
+		fctParasites.applyParasiteBodyShape( kActor, "ChaurusWormVag" )
 	EndIf
 
 	If (fctParasites.isInfectedByString( kActor,  "TentacleMonster" ))
-		Debug.Trace("[SLP] Refreshing breast shape (tentacle monster)")
-		Int iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(kActor, "_SLP_iTentacleMonsterDate")
-		Float fValue = 1.0 + (iParasiteDuration as Float) / StorageUtil.GetFloatValue(PlayerActor, "_SLP_breastMaxTentacleMonster" )
-		fctParasites.ApplyBodyChange( kActor, "TentacleMonster", "Breast", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_breastMaxTentacleMonster" ) )
+		fctParasites.applyParasiteBodyShape( kActor, "TentacleMonster" )
 	EndIf
 
 	If (fctParasites.isInfectedByString( kActor,  "LivingArmor" ))
-		Debug.Trace("[SLP] Refreshing breast shape (living armor)")
-		Int iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(kActor, "_SLP_iLivingArmorDate")
-		Float fValue = 1.0 + (iParasiteDuration as Float) / StorageUtil.GetFloatValue(PlayerActor, "_SLP_breastMaxLivingArmor" )
-		fctParasites.ApplyBodyChange( kActor, "LivingArmor", "Breast", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_breastMaxLivingArmor" ) )
+		fctParasites.applyParasiteBodyShape( kActor, "LivingArmor" )
 	EndIf
 
 	If (fctParasites.isInfectedByString( kActor,  "FaceHugger" )) || (fctParasites.isInfectedByString( kActor,  "FaceHuggerGag" ))
-		Debug.Trace("[SLP] Refreshing belly shape (creepy critter)")
-		Int iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(kActor, "_SLP_iFaceHuggerDate")
-		Float fValue = 1.0 + (iParasiteDuration as Float) / StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxFaceHugger" )
-		fctParasites.ApplyBodyChange( kActor, "FaceHugger", "Belly", fValue, StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxFaceHugger" ) )
+		fctParasites.applyParasiteBodyShape( kActor, "FaceHugger" )
 	EndIf
-
 
 	If (iChaurusQueenStage >= 5) && (kActor == PlayerActor)
 		Debug.Trace("[SLP] Refreshing belly shape (chaurus queen)")
-		Int iNumChaurusEggs = StorageUtil.GetIntValue(kActor, "_SLP_iChaurusEggCount" )
-		fctParasites.ApplyBodyChange( kActor, "ChaurusQueen", "Belly", 1.0 + (4.0 * (iNumChaurusEggs as Float) / StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxChaurusQueen" )), StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxChaurusQueen" ))
+		fctParasites.fctParasiteChaurusQueen.applyQueenChaurusEggBelly( kActor )
 	EndIf
 
-EndEvent
+EndFunction
 
 Event OnSleepStart(float afSleepStartTime, float afDesiredSleepEndTime)
 	Actor PlayerActor = Game.GetPlayer() as Actor
@@ -2313,41 +2305,37 @@ Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
 	endIf
 endEvent
 
-Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
-	Actor kPlayer = Game.GetPlayer()
-	Actor kTarget = akAggressor  as Actor
+; OnHit on the player alias only fires when the player is the victim, so player
+; attacks and activations are detected from the crosshair target instead.
+Event OnControlDown(String control)
+	If (control == "Activate") && !Utility.IsInMenuMode()
+		_tryCharmCreature(Game.GetCurrentCrosshairRef() as Actor, False)
+	EndIf
+EndEvent
 
-	; Physical weapon hits only - spells, enchantments, staves and unarmed hits are ignored
-	; Weapon types: 1-4 one-handed blades/blunt, 5-6 two-handed, 7 bow, 9 crossbow (0 = hand to hand, 8 = staff)
-	Weapon kWeapon = akSource as Weapon
-	If (kWeapon == None)
+Event OnActorAction(Int actionType, Actor akActor, Form source, Int slot)
+	If (akActor == Game.GetPlayer()) && (source as Weapon)
+		_tryCharmCreature(Game.GetCurrentCrosshairRef() as Actor, True)
+	EndIf
+EndEvent
+
+Function _tryCharmCreature(Actor kTarget, Bool bIsAttack)
+	Actor kPlayer = Game.GetPlayer()
+
+	If (kTarget == None) || (kTarget == kPlayer) || kTarget.IsDead()
 		Return
 	EndIf
 
-	; Staves and melee weapons 
-	; Int iWeaponType = kWeapon.GetWeaponType()
-	; If (iWeaponType <= 0) || (iWeaponType == 8) || (iWeaponType > 9)
-	; 	Return
-	; EndIf
+	if fctUtils.checkIfSpider ( kTarget ) && (StorageUtil.GetIntValue(kPlayer, "_SLP_iSpiderPheromoneON") == 1 )
+		fctParasites.tryCharmSpider( kTarget )
 
-	If (kTarget != None) && (kTarget != kPlayer) && (akAggressor == kPlayer)
-		;  Debug.Trace("We were hit by " + akAggressor)
-		; Debug.Notification("." )
+	elseif fctUtils.checkIfChaurus ( kTarget ) && (StorageUtil.GetIntValue(kPlayer, "_SLP_iChaurusPheromoneON") == 1 )
+		fctParasites.tryCharmChaurus( kTarget )
 
-		if fctUtils.checkIfSpider ( kTarget ) && (StorageUtil.GetIntValue(kPlayer, "_SLP_iSpiderPheromoneON") == 1 )
-			fctParasites.tryCharmSpider( kTarget )
-		endif
-
-		if fctUtils.checkIfChaurus ( kTarget ) && (StorageUtil.GetIntValue(kPlayer, "_SLP_iChaurusPheromoneON") == 1 )
-			fctParasites.tryCharmChaurus( kTarget )
-		endif
-
-		if fctUtils.checkIfSpriggan ( kTarget ) && (StorageUtil.GetFloatValue(kPlayer, "_SLP_chanceSprigganRootArms") > 0.0 )
-			fctParasites.tryPlayerSpriggan( kTarget )
-		endif
-	EndIf
-
-EndEvent
+	elseif bIsAttack && fctUtils.checkIfSpriggan ( kTarget ) && (StorageUtil.GetFloatValue(kPlayer, "_SLP_chanceSprigganRootArms") > 0.0 )
+		fctParasites.tryPlayerSpriggan( kTarget )
+	endif
+EndFunction
 
 
 Bool Function _hasPlayer(Actor[] _actors)

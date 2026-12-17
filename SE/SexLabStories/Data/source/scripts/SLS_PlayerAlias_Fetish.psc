@@ -23,7 +23,26 @@ bool  bIsPregnant = false
 bool  bBeeingFemale = false 
 bool  bEstrusChaurus = false 
 
-Int iArousalThrottle ; Chance of success to consider updating arousal
+; Fetish arousal settings (StorageUtil keys on the player, edited from the MCM)
+;   _SLS_fetishMod         - amplitude of each gain, in % of the base value
+;   _SLS_fetishCooldown    - minimum game hours between two fetish arousal gains
+;   _SLS_fetishMaxArousal  - fetish gains never push arousal above this value
+Float Property FETISH_MOD_DEFAULT = 100.0 AutoReadOnly
+Float Property FETISH_COOLDOWN_DEFAULT = 1.0 AutoReadOnly
+Float Property FETISH_MAX_AROUSAL_DEFAULT = 70.0 AutoReadOnly
+
+Keyword kwJewelry
+Keyword kwVendorJewelry
+Keyword kwVendorGem
+
+; Best candidate gain collected during a single evaluation pass
+Int iCandidateGain
+String sCandidateReason
+
+; Combat polling (OnCombatStateChanged is not sent for the player)
+Float Property COMBAT_POLL_INTERVAL = 4.0 AutoReadOnly
+Bool bCombatPolling = False
+Bool bWasInCombat = False
 
 ;  0- No fetish
 ;  1- The Apprentice Stone - Craft / Hitting / Dom
@@ -88,14 +107,19 @@ Function _Maintenance()
 		StorageUtil.SetIntValue(none, "_SLS_iStories", 1)
 	EndIf
 
-	Int iCurrentVersionNumber = 20210531
+	Int iCurrentVersionNumber = 20261215
 	Int iVersionNumber = StorageUtil.GetIntValue(none, "_SLP_iStoriesVersion")	
 	
 	If (iVersionNumber != iCurrentVersionNumber)
 		Debug.Notification("[SLH] Upgrading Stories to " + iCurrentVersionNumber)
 
-		If (iVersionNumber <= 20210531) 
-			;
+		If (iVersionNumber < 20261215) 
+			; _SLS_fetishMod used to be a trigger chance - it is now an amplitude, so reset it
+			StorageUtil.SetFloatValue(PlayerActor, "_SLS_fetishMod", FETISH_MOD_DEFAULT)
+			StorageUtil.SetFloatValue(PlayerActor, "_SLS_fetishCooldown", FETISH_COOLDOWN_DEFAULT)
+			StorageUtil.SetFloatValue(PlayerActor, "_SLS_fetishMaxArousal", FETISH_MAX_AROUSAL_DEFAULT)
+			StorageUtil.UnsetFloatValue(PlayerActor, "_SLS_fetishLastGainTime")
+			StorageUtil.UnsetFloatValue(PlayerActor, "_SLS_fetishArousalRemainder")
 		Endif
  
 		StorageUtil.SetIntValue(none, "_SLP_iStoriesVersion", iCurrentVersionNumber)	
@@ -120,6 +144,12 @@ Function _Maintenance()
 	RegisterForModEvent("_SLS_PCStartChaurusQueen", "OnPCStartChaurusQueen")
 	RegisterForModEvent("_SLS_PCStartBroodMaiden", "OnPCStartBroodMaiden")
 
+	RegisterForModEvent("_SLS_FetishChanged", "OnFetishChanged")
+
+	; Force a fresh poll registration after loading (keeps the in-combat baseline current)
+	bCombatPolling = False
+	_ensureCombatPolling()
+
 	; _SLS_NPCSexCount.SetValue(-1)
 
 	; Init during upgrade
@@ -134,6 +164,10 @@ Function _Maintenance()
 	endIf
 
 	StorageUtil.SetFormValue(none, "_SLS_UniqueActorLotte", LotteRef as Form)
+
+	kwJewelry = Keyword.GetKeyword("ArmorJewelry")
+	kwVendorJewelry = Keyword.GetKeyword("VendorItemJewelry")
+	kwVendorGem = Keyword.GetKeyword("VendorItemGem")
 
 	; Mod detection / compatibility
 	StorageUtil.SetIntValue(none, "_SLS_isEstrusChaurusON",  0) 
@@ -473,220 +507,289 @@ EndEvent
 
 
 Event OnLocationChange(Location akOldLoc, Location akNewLoc)
-	ObjectReference akActorREF= Game.GetPlayer() as ObjectReference
-	Actor akActor= Game.GetPlayer()
+	Actor akActor = Game.GetPlayer()
 
-	; daysSinceEnslavement = (Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(akActor, "_SLMC_victimDateEnslaved") ) as Int
-	; StorageUtil.SetIntValue(akActor, "_SLMC_victimGameDaysEnslaved", daysSinceEnslavement)
+	; Safety net in case a fetish change was not broadcast
+	_ensureCombatPolling()
 
-;  http://wiki.tesnexus.com/index.php/Skyrim_bodyparts_number
-	; _SLS_NPCSexCount.SetValue(-1)
-
-	; Debug.Notification("[SLS] Rumors global value: " + _SLS_NPCRumorsON.GetValue() as Int)
-	; Debug.Notification("[SLS] Rumors storageUtil: " + StorageUtil.GetIntValue(akActor, "_SLS_toggleNPCRumors" ))
-
-	iArousalThrottle = StorageUtil.GetFloatValue(akActor, "_SLS_fetishMod" ) as Int
-
-	if (Utility.RandomInt(0, 100) > iArousalThrottle) ||  (StorageUtil.GetIntValue(akActor, "_SLS_toggleFetish" ) == 0)
+	If !_isFetishActive(akActor)
 		Return
-	Endif
-	
-	If (_SLS_FetishID.GetValue() > 0)
+	EndIf
 
-		_refreshGameStats()
+	Int iFetishID = _SLS_FetishID.GetValue() as Int
 
-		If (_SLS_FetishID.GetValue() == 9 ) && (StorageUtil.GetIntValue(akActor, "_SLS_statPeopleKillDiff" )>0)
-			slaUtil.UpdateActorExposure(akRef = akActor, val = StorageUtil.GetIntValue(akActor, "_SLS_statPeopleKillDiff" ), debugMsg = "killing people.")
+	If (iFetishID == 5) && !slaUtil.IsActorExhibitionist(akActor)
+		slaUtil.SetActorExhibitionist(akActor, True)
+	EndIf
+
+	If !_isFetishReady(akActor)
+		Return
+	EndIf
+
+	; Only the strongest matching trigger is applied, so gains from one pass do not stack
+	_refreshGameStats()
+	_resetCandidate()
+
+	If (iFetishID == 9)
+		_considerGain(StorageUtil.GetIntValue(akActor, "_SLS_statPeopleKillDiff"), "killing people.")
+		If (akActor.GetLightLevel() < 50) || akActor.IsSneaking()
+			_considerGain(2, "being in darkness.")
 		EndIf
 
-		If (_SLS_FetishID.GetValue() == 8 ) && (StorageUtil.GetIntValue(akActor, "_SLS_statAnimalKillDiff" )>0)
-			slaUtil.UpdateActorExposure(akRef = akActor, val = StorageUtil.GetIntValue(akActor, "_SLS_statAnimalKillDiff" ), debugMsg = "killing animals.")
+	ElseIf (iFetishID == 8)
+		_considerGain(StorageUtil.GetIntValue(akActor, "_SLS_statAnimalKillDiff"), "killing animals.")
+
+	ElseIf (iFetishID == 2)
+		_considerGain(StorageUtil.GetIntValue(akActor, "_SLS_statCreatureKillDiff"), "killing creatures.")
+
+	ElseIf (iFetishID == 6)
+		_considerGain(StorageUtil.GetIntValue(akActor, "_SLS_statMagicDiff"), "using magic.")
+
+	ElseIf (iFetishID == 1)
+		_considerGain(StorageUtil.GetIntValue(akActor, "_SLS_statCraftDiff"), "crafting items.")
+
+	ElseIf (iFetishID == 11)
+		_considerGain(StorageUtil.GetIntValue(akActor, "_SLS_statCrimeDiff"), "stealing and commiting crime.")
+
+	ElseIf (iFetishID == 10)
+		If akActor.IsOnMount()
+			_considerGain(2, "riding a horse.")
 		EndIf
 
-		If (_SLS_FetishID.GetValue() == 2 ) && (StorageUtil.GetIntValue(akActor, "_SLS_statCreatureKillDiff" )>0)
-			slaUtil.UpdateActorExposure(akRef = akActor, val = StorageUtil.GetIntValue(akActor, "_SLS_statCreatureKillDiff" ), debugMsg = "killing creatures.")
-		EndIf
-
-		If (_SLS_FetishID.GetValue() == 6 ) && (StorageUtil.GetIntValue(akActor, "_SLS_statMagicDiff" )>0)
-			slaUtil.UpdateActorExposure(akRef = akActor, val = StorageUtil.GetIntValue(akActor, "_SLS_statMagicDiff" ), debugMsg = "using magic.")
-		EndIf
-
-		If (_SLS_FetishID.GetValue() == 1 ) && (StorageUtil.GetIntValue(akActor, "_SLS_statCraftDiff" )>0)
-			slaUtil.UpdateActorExposure(akRef = akActor, val = StorageUtil.GetIntValue(akActor, "_SLS_statCraftDiff" ), debugMsg = "crafting items.")
-		EndIf
-
-		If (_SLS_FetishID.GetValue() == 11 ) && (StorageUtil.GetIntValue(akActor, "_SLS_statCrimeDiff" )>0)
-			slaUtil.UpdateActorExposure(akRef = akActor, val = StorageUtil.GetIntValue(akActor, "_SLS_statCrimeDiff" ), debugMsg = "stealing and commiting crime.")
-		EndIf
-
-		If (_SLS_FetishID.GetValue() == 5 ) && !slaUtil.IsActorExhibitionist(akActor)
-			slaUtil.SetActorExhibitionist(akActor, True)
-		EndIf
-
-		If (_SLS_FetishID.GetValue() == 9 ) && ((akActor.GetLightLevel()<50) || (akActor.IsSneaking() ))
-			slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "being in darkness.")
-		EndIf
-
-		If (_SLS_FetishID.GetValue() == 10 ) && akActor.IsOnMount()
-			slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "riding a horse.")
-		EndIf
-
-		Actor randomActor = Game.FindRandomActorFromRef(akActor, 10.0)
-		If (randomActor != None)
-			If (_SLS_FetishID.GetValue() == 7 ) && ( (akActor.HasFamilyRelationship(randomActor)) || (randomActor.IsPlayerTeammate()))
-				slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "being close to a loved one.")
-			ElseIf (_SLS_FetishID.GetValue() == 7 ) && ( (akActor.HasAssociation(SpouseType, randomActor)))
-				slaUtil.UpdateActorExposure(akRef = akActor, val = 5, debugMsg = "being close to a spouse.")
+	ElseIf (iFetishID == 7)
+		Actor randomActor = Game.FindRandomActorFromRef(akActor, 200.0)
+		If (randomActor != None) && (randomActor != akActor)
+			If akActor.HasAssociation(SpouseType, randomActor)
+				_considerGain(5, "being close to a spouse.")
+			ElseIf akActor.HasFamilyRelationship(randomActor) || randomActor.IsPlayerTeammate()
+				_considerGain(2, "being close to a loved one.")
 			EndIf
 		EndIf
 
-		Bool bArmorOn = akActor.WornHasKeyword(ArmorOn)
-		Bool bClothingOn = akActor.WornHasKeyword(ClothingOn)
+	ElseIf (iFetishID == 13)
+		If akActor.GetEquippedWeapon() || akActor.GetEquippedWeapon(True)
+			_considerGain(2, "holding a weapon.")
+		EndIf
 
-		Int[] uiSlotMask = New Int[4]
-		uiSlotMask[0]  = 0x00000004 ;32   - body (full)
-		uiSlotMask[1]  = 0x00000020 ;35   - amulet
-		uiSlotMask[2]  = 0x00000040 ;36   - ring
-		uiSlotMask[3]  = 0x00001000 ;42   - circlet
-
-		Int iFormIndex = uiSlotMask.Length
-		While ( iFormIndex > 0 )
-			iFormIndex -= 1
-			Form kForm = akActor.GetWornForm( uiSlotMask[iFormIndex] ) 
-
-			If ((_SLS_FetishID.GetValue() == 4 ) || (_SLS_FetishID.GetValue() == 5 ) || (_SLS_FetishID.GetValue() == 10 ) || (_SLS_FetishID.GetValue() == 11 ) || (_SLS_FetishID.GetValue() == 3 ))&& (iFormIndex==0)
-				Armor kArmor = kForm as Armor
-				If ( kArmor ) && (_SLS_FetishID.GetValue() == 4 )
-					slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "wearing an armor.")
-				ElseIf  ( kArmor ) && (_SLS_FetishID.GetValue() == 3 ) && (kForm.GetGoldValue() > 500) && (bClothingOn)
-					slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "wearing expensive clothing.")
-				ElseIf ( !kForm ) && ( (_SLS_FetishID.GetValue() == 5 ) || (_SLS_FetishID.GetValue() == 10 ) || (_SLS_FetishID.GetValue() == 11 ) || (_SLS_FetishID.GetValue() == 3 ) )
-					slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "not wearing cloth or armor.")
-				EndIf
-			ElseIf (_SLS_FetishID.GetValue() == 3 ) && (iFormIndex!=0)	
-				If (kForm)
-					slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "wearing jewelry.")
-				EndIf
-			EndIf
-		EndWhile	
-
+	ElseIf (iFetishID == 4) || (iFetishID == 5) || (iFetishID == 3)
 		; See - http://www.creationkit.com/GetEquippedItemType_-_Actor - For specialization ideas
+		Form kBody = akActor.GetWornForm(0x00000004) ; 32 - body (full)
 
-		Weapon krHand = akActor.GetEquippedWeapon()
-		Weapon klHand = akActor.GetEquippedWeapon( True )
-		If ( krHand ) && (_SLS_FetishID.GetValue() == 13 )
-			slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "holding a weapon.")
+		If (iFetishID == 4)
+			If (kBody as Armor)
+				_considerGain(2, "wearing an armor.")
+			EndIf
+
+		ElseIf !kBody
+			_considerGain(2, "not wearing cloth or armor.")
+
+		ElseIf (iFetishID == 3)
+			If (kBody as Armor) && (kBody.GetGoldValue() > 500) && akActor.WornHasKeyword(ClothingOn)
+				_considerGain(2, "wearing expensive clothing.")
+			EndIf
 		EndIf
-		If ( klHand ) && (_SLS_FetishID.GetValue() == 13 )
-			slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "holding a weapon.")
+
+		If (iFetishID == 3) && _isWearingJewelry(akActor)
+			_considerGain(2, "wearing jewelry.")
 		EndIf
 	EndIf
+
+	_applyFetishArousal(akActor, iCandidateGain, sCandidateReason)
 endEvent
 
-Event OnCombatStateChanged(Actor akTarget, int aeCombatState)
-	ObjectReference akActorREF= Game.GetPlayer() as ObjectReference
-	Actor akActor= Game.GetPlayer()
+; The player never receives OnCombatStateChanged, so combat is detected by polling IsInCombat()
+; while a combat-based fetish is active
+Event OnUpdate()
+	Actor akActor = Game.GetPlayer()
 
-	if (Utility.RandomInt(0, 100) > iArousalThrottle)
+	If !_isCombatFetishActive(akActor)
+		bCombatPolling = False
 		Return
-	Endif
-
-	If (akTarget != None)
-
-	    if (aeCombatState == 0)
-	      	; Debug.Trace("We have left combat with the player!")
-
-		  	If (_SLS_FetishID.GetValue() == 12 ) || (_SLS_FetishID.GetValue() == 8 )  || (_SLS_FetishID.GetValue() == 13 )  
-				;  Debug.Trace("We were hit by " + akAggressor)
-
-				slaUtil.UpdateActorExposure(akRef = akActor, val = 1, debugMsg = "leaving combat.")
-			EndIf    	
-
-	    elseif (aeCombatState == 1)
-	      	; Debug.Trace("We have entered combat with the player!")
-
-		  	If (_SLS_FetishID.GetValue() == 12 ) 
-
-				slaUtil.UpdateActorExposure(akRef = akActor, val = 1, debugMsg = "starting combat.")
-		  	ElseIf (_SLS_FetishID.GetValue() == 13 )
-
-				slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "starting combat.")
-			EndIf 
-
-	    elseif (aeCombatState == 2)
-	      	; Debug.Trace("We are searching for the player...")
-
-		  	If (_SLS_FetishID.GetValue() == 8 ) 
-
-				slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "going on a hunt.")
-			EndIf 
-	    endIf
 	EndIf
+
+	Bool bInCombat = akActor.IsInCombat()
+	If (bInCombat != bWasInCombat)
+		bWasInCombat = bInCombat
+		_onPlayerCombatChanged(akActor, bInCombat)
+	EndIf
+
+	RegisterForSingleUpdate(COMBAT_POLL_INTERVAL)
 EndEvent
+
+Event OnFetishChanged(String _eventName, String _args, Float _argc, Form _sender)
+	_ensureCombatPolling()
+EndEvent
+
+Function _onPlayerCombatChanged(Actor akActor, Bool bEnteringCombat)
+	Int iFetishID = _SLS_FetishID.GetValue() as Int
+
+	If bEnteringCombat
+		If (iFetishID == 12)
+			_applyFetishArousal(akActor, 1, "starting combat.")
+		ElseIf (iFetishID == 13)
+			_applyFetishArousal(akActor, 2, "starting combat.")
+		ElseIf (iFetishID == 8)
+			_applyFetishArousal(akActor, 2, "going on a hunt.")
+		EndIf
+	Else
+		_applyFetishArousal(akActor, 1, "leaving combat.")
+	EndIf
+EndFunction
+
+Bool Function _isCombatFetishActive(Actor akActor)
+	If !_isFetishActive(akActor)
+		Return False
+	EndIf
+
+	Int iFetishID = _SLS_FetishID.GetValue() as Int
+	Return (iFetishID == 8) || (iFetishID == 12) || (iFetishID == 13)
+EndFunction
+
+; Starts polling if a combat fetish just became active, stops it otherwise.
+; Does not reset an already running poll timer.
+Function _ensureCombatPolling()
+	Actor akActor = Game.GetPlayer()
+
+	If _isCombatFetishActive(akActor)
+		If !bCombatPolling
+			bCombatPolling = True
+			bWasInCombat = akActor.IsInCombat()
+			RegisterForSingleUpdate(COMBAT_POLL_INTERVAL)
+		EndIf
+	ElseIf bCombatPolling
+		bCombatPolling = False
+		UnregisterForUpdate()
+	EndIf
+EndFunction
 
 ; Too costly using OnHit events - Replace by alternate method of combat detection
 ; Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
-; 	ObjectReference akActorREF= Game.GetPlayer() as ObjectReference
-; 	Actor akActor= Game.GetPlayer()
-
-; 	if (Utility.RandomInt(0, 100) > iArousalThrottle)
-; 		Return
-; 	Endif
-
 ; 	If (akAggressor != None) && (_SLS_FetishID.GetValue() == 12) 
-		;  Debug.Trace("We were hit by " + akAggressor)
-
-; 		slaUtil.UpdateActorExposure(akRef = akActor, val = 1, debugMsg = "being hit.")
+; 		_applyFetishArousal(Game.GetPlayer(), 1, "being hit.")
 ; 	EndIf
 ; EndEvent
 
-
-
 Event OnEnterBleedout()
-	ObjectReference akActorREF= Game.GetPlayer() as ObjectReference
-	Actor akActor= Game.GetPlayer()
-
-	if (Utility.RandomInt(0, 100) > iArousalThrottle)
-		Return
-	Endif
-	
 	If (_SLS_FetishID.GetValue() == 12)
-
-		slaUtil.UpdateActorExposure(akRef = akActor, val = 5, debugMsg = "being knocked down.")
+		_applyFetishArousal(Game.GetPlayer(), 5, "being knocked down.")
 	EndIf
 endEvent
 
 Event OnItemAdded(Form akBaseItem, int aiItemCount, ObjectReference akItemReference, ObjectReference akSourceContainer)
-	ObjectReference akActorREF= Game.GetPlayer() as ObjectReference
-	Actor akActor= Game.GetPlayer()
-	bool playerOwnsItem = False
+	Int iFetishID = _SLS_FetishID.GetValue() as Int
 
-	if (Utility.RandomInt(0, 100) > iArousalThrottle)
+	; Cheap early exits - this event fires for every item stack added to the inventory
+	If (iFetishID != 11) && (iFetishID != 3) && (iFetishID != 13) && (iFetishID != 4)
 		Return
-	Endif
-	
-	if (akItemReference) && (_SLS_FetishID.GetValue() == 11)
-        playerOwnsItem = (akItemReference.GetActorOwner() == Game.GetPlayer().GetActorBase()) || (akItemReference.GetActorOwner() == None)
-        
-        If !playerOwnsItem
-            slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "stealing.")
-
-        EndIf
 	EndIf
 
-	Int iuType = akBaseItem.GetType()
+	Actor akActor = Game.GetPlayer()
 
-	If (_SLS_FetishID.GetValue() == 3) && (akBaseItem.GetGoldValue() > 200)
-		slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "getting jewelry or expensive item.")
+	If !akBaseItem || !_isFetishReady(akActor)
+		Return
+	EndIf
 
-	ElseIf (_SLS_FetishID.GetValue() == 13) && ( iuType == 41 )
-		slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "getting a weapon.")
+	If (iFetishID == 11)
+		If (akItemReference)
+			ActorBase kOwner = akItemReference.GetActorOwner()
+			If (kOwner != None) && (kOwner != akActor.GetActorBase())
+				_applyFetishArousal(akActor, 2, "stealing.")
+			EndIf
+		EndIf
 
-	ElseIf (_SLS_FetishID.GetValue() == 4) && ( iuType == 26 )
-		slaUtil.UpdateActorExposure(akRef = akActor, val = 2, debugMsg = "getting an armor.")
+	ElseIf (iFetishID == 3)
+		If _isJewelry(akBaseItem)
+			_applyFetishArousal(akActor, 2, "getting jewelry.")
+		EndIf
 
+	ElseIf (iFetishID == 13)
+		If (akBaseItem.GetType() == 41)
+			_applyFetishArousal(akActor, 2, "getting a weapon.")
+		EndIf
+
+	ElseIf (iFetishID == 4)
+		If (akBaseItem.GetType() == 26)
+			_applyFetishArousal(akActor, 2, "getting an armor.")
+		EndIf
 	EndIf
 EndEvent
+
+; FETISH AROUSAL GATE ------------------------------------------------------------------------------
+
+Bool Function _isFetishActive(Actor akActor)
+	Return (StorageUtil.GetIntValue(akActor, "_SLS_toggleFetish") != 0) && (_SLS_FetishID.GetValue() > 0)
+EndFunction
+
+Bool Function _isFetishReady(Actor akActor)
+	If !_isFetishActive(akActor)
+		Return False
+	EndIf
+
+	Float fCooldownDays = StorageUtil.GetFloatValue(akActor, "_SLS_fetishCooldown", FETISH_COOLDOWN_DEFAULT) / 24.0
+	Float fLastGain = StorageUtil.GetFloatValue(akActor, "_SLS_fetishLastGainTime", -1000.0)
+
+	Return (Utility.GetCurrentGameTime() - fLastGain) >= fCooldownDays
+EndFunction
+
+; Single entry point for all fetish arousal changes: cooldown, amplitude scaling and arousal ceiling
+Function _applyFetishArousal(Actor akActor, Int iBaseVal, String sReason)
+	If (iBaseVal <= 0) || !_isFetishReady(akActor)
+		Return
+	EndIf
+
+	StorageUtil.SetFloatValue(akActor, "_SLS_fetishLastGainTime", Utility.GetCurrentGameTime())
+
+	Int iHeadroom = (StorageUtil.GetFloatValue(akActor, "_SLS_fetishMaxArousal", FETISH_MAX_AROUSAL_DEFAULT) as Int) - slaUtil.GetActorArousal(akActor)
+	If (iHeadroom <= 0)
+		StorageUtil.SetFloatValue(akActor, "_SLS_fetishArousalRemainder", 0.0)
+		Return
+	EndIf
+
+	; Fractions are carried over so low amplitude settings still add up over time
+	Float fScaled = (iBaseVal as Float) * StorageUtil.GetFloatValue(akActor, "_SLS_fetishMod", FETISH_MOD_DEFAULT) / 100.0
+	fScaled += StorageUtil.GetFloatValue(akActor, "_SLS_fetishArousalRemainder")
+
+	Int iGain = fScaled as Int
+	StorageUtil.SetFloatValue(akActor, "_SLS_fetishArousalRemainder", fScaled - (iGain as Float))
+
+	iGain = iMin(iGain, iHeadroom)
+	If (iGain > 0)
+		slaUtil.UpdateActorExposure(akActor, iGain, sReason)
+		Debug.Trace("[SLS] Fetish arousal +" + iGain + " from " + sReason)
+	EndIf
+EndFunction
+
+Function _resetCandidate()
+	iCandidateGain = 0
+	sCandidateReason = ""
+EndFunction
+
+Function _considerGain(Int iVal, String sReason)
+	If (iVal > iCandidateGain)
+		iCandidateGain = iVal
+		sCandidateReason = sReason
+	EndIf
+EndFunction
+
+Bool Function _isJewelry(Form kForm)
+	Return (kwJewelry && kForm.HasKeyword(kwJewelry)) || (kwVendorJewelry && kForm.HasKeyword(kwVendorJewelry)) || (kwVendorGem && kForm.HasKeyword(kwVendorGem))
+EndFunction
+
+Bool Function _isWearingJewelry(Actor akActor)
+	Int[] uiSlotMask = New Int[3]
+	uiSlotMask[0] = 0x00000020 ;35 - amulet
+	uiSlotMask[1] = 0x00000040 ;36 - ring
+	uiSlotMask[2] = 0x00001000 ;42 - circlet
+
+	Int idx = uiSlotMask.Length
+	While (idx > 0)
+		idx -= 1
+		If akActor.GetWornForm(uiSlotMask[idx])
+			Return True
+		EndIf
+	EndWhile
+	Return False
+EndFunction
 
 
 Event OnSexLabStart(String _eventName, String _args, Float _argc, Form _sender)

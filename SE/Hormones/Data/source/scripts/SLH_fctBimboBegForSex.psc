@@ -6,7 +6,8 @@ Scriptname SLH_fctBimboBegForSex Hidden
 ; compulsions are enabled and the player is an active bimbo:
 ; - Compulsions ON : begging is disabled by default, and only unlocked for a
 ;                    short window when a BIMBO_COMPULSION_BEGFORSEX thought
-;                    is triggered (see SLH_fctUtil.bimboRandomThoughts)
+;                    is triggered (see SLH_fctUtil.bimboRandomThoughts), and
+;                    locked again after sleep
 ; - Compulsions OFF or player no longer a bimbo: the MCM choice is restored
 ;
 ; State (StorageUtil on none):
@@ -86,6 +87,16 @@ EndFunction
 
 Bool Function isWindowOpen() Global
 	Return Utility.GetCurrentGameTime() < StorageUtil.GetFloatValue(none, windowEndKey(), 0.0)
+EndFunction
+
+; Ends the compulsion early (e.g. after sleep). The MCM choice is left untouched.
+Function closeWindow() Global
+	If !isCompulsionInControl()
+		Return
+	EndIf
+
+	StorageUtil.UnsetFloatValue(none, windowEndKey())
+	setBegForSex(False)
 EndFunction
 
 ; Periodic sync (main update loop): closes expired windows and takes control

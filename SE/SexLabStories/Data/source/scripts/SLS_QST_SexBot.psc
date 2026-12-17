@@ -87,6 +87,41 @@ Function UpdateSexBotState()
 	endif
 EndFunction 
 
+; ELLE can only be recharged once she has been found (stage 20)
+Bool Function CanRecharge()
+	Actor SexBotActor = SexBotAlias.GetReference() as Actor
+	return SexBotActor && (SexBotControlQuest.GetStageDone(20) == 1)
+EndFunction
+
+; Alternate recharge entry point (soul gems, dwemer cores, shock spells...)
+Bool Function RechargeSexBot(Int aiEnergy, String asSource)
+	Actor SexBotActor = SexBotAlias.GetReference() as Actor
+
+	if (aiEnergy <= 0) || !CanRecharge()
+		return false
+	endif
+
+	_ApplyRecharge(SexBotActor, aiEnergy)
+	SexBotControlQuest.SetObjectiveDisplayed(22, false)
+
+	Debug.Notification("E.L.L.E absorbs the energy from the " + asSource + ".")
+	Debug.Notification("Energy level: " + StorageUtil.GetIntValue(SexBotActor, "_SLS_SexBotEnergyLevel") )
+	Debug.Trace("[SLS_QST_SexBot] RechargeSexBot: +" + aiEnergy + " from " + asSource)
+	return true
+EndFunction
+
+Function _ApplyRecharge(Actor SexBotActor, Int aiEnergy)
+	SLS_SexBotOnOff.SetValue(1)
+
+	; ELLE is recharged - restore combat posture
+	SexBotActor.ForceAV("Aggression", 1 )
+	SexBotActor.ForceAV("Confidence", 4 )
+
+	StorageUtil.SetIntValue(SexBotActor, "_SLS_SexBotEnergyLevel", StorageUtil.GetIntValue(SexBotActor, "_SLS_SexBotEnergyLevel") + aiEnergy)
+	UpdateSexBotState()
+	SexBotActor.EvaluatePackage()
+EndFunction
+
 Function ResetSexBotSkin()
 	ObjectReference SexBotREF= SexBotAlias.GetReference()
 	Actor SexBotActor = SexBotAlias.GetReference() as Actor
@@ -212,26 +247,7 @@ Event OnSexLabOrgasm(String _eventName, String _args, Float _argc, Form _sender)
 	victims[0] = victim
 
 	If (_hasActor(actors, SexBotActor)) ; || ((_hasPlayer(actors)) && animation.HasTag("Dwemer")) )
-		; Debug.Trace("SexLab Stories: Orgasm!") 
-
-		; If (SLS_SexBotOnOff.GetValue() == 0)
-			SLS_SexBotOnOff.SetValue(1) 
-			; StorageUtil.SetIntValue(SexBotActor, "_SLS_SexBotEnergyLevel", 1)
-
-			; Debug.Notification("E.L.L.E is now recharged")
-
-			; ELLE is recharged - set Confidence to Coward
-            SexBotActor.ForceAV("Aggression", 1 )
-            SexBotActor.ForceAV("Confidence", 4 )
-			SexBotActor.EvaluatePackage()
-			Utility.Wait(1.0)
-			; Debug.SendAnimationEvent(Target, "IdleForceDefaultState")	
-		; EndIf
-
-		; SexBotControlQuest.SetObjectiveDisplayed(22, false)
-
-        StorageUtil.SetIntValue(SexBotActor, "_SLS_SexBotEnergyLevel", StorageUtil.GetIntValue(SexBotActor, "_SLS_SexBotEnergyLevel") + 1)
-        UpdateSexBotState()
+		_ApplyRecharge(SexBotActor, 1)
 
     	Debug.trace("[SLS_QST_SexBot] _SLS_SexBotEnergyLevel: " + StorageUtil.GetIntValue(SexBotActor, "_SLS_SexBotEnergyLevel"))
 	EndIf

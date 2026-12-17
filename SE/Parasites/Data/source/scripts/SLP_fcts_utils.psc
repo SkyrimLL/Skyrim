@@ -76,6 +76,23 @@ EndFunction
 
 
 ;------------------------------------------------------------------------------
+; Linear growth shared by all parasites: 1.0 (no effect) at fProgress 0.0 up to fValueMax at fProgress 1.0
+Float Function GetLinearNodeScale(Float fValueMax, Float fProgress)
+	If (fValueMax <= 1.0) || (fProgress <= 0.0)
+		Return 1.0
+	ElseIf (fProgress > 1.0)
+		fProgress = 1.0
+	EndIf
+
+	Return 1.0 + (fValueMax - 1.0) * fProgress
+EndFunction
+
+; Removes the parasite's own layer from the node (1.0 removes the NiOverride key)
+Function ClearBodyChange(Actor kActor, String sParasite, String sBodyPart)
+	ApplyBodyChange(kActor, sParasite, sBodyPart, 1.0, 1.0)
+EndFunction
+
+;------------------------------------------------------------------------------
 Function ApplyBodyChange(Actor kActor, String sParasite, String sBodyPart, Float fValue=1.0, Float fValueMax=1.0)
   ActorBase pActorBase = kActor.GetActorBase()
  	Actor PlayerActor = Game.GetPlayer()
@@ -84,6 +101,7 @@ Function ApplyBodyChange(Actor kActor, String sParasite, String sBodyPart, Float
 	  
 	Debug.Trace("[SLP]Receiving body change: " + sBodyPart)
 	Debug.Trace("[SLP] 	Node string: " + sParasite)
+	Debug.Trace("[SLP] 	Value: " + fValue)
 	Debug.Trace("[SLP] 	Max node: " + fValueMax)
 
 	if ( StorageUtil.GetIntValue(none, "_SLH_SlifON") == 0  )
@@ -91,13 +109,21 @@ Function ApplyBodyChange(Actor kActor, String sParasite, String sBodyPart, Float
 			fValue = 1.0     ; NiO node is reset with value of 1.0 - not 0.0!
 		Endif		
 
-		if (fValue > fValueMax)
+		; A max below 1.0 means the setting is not initialized - clamping would shrink the node to nothing
+		if (fValueMax >= 1.0) && (fValue > fValueMax)
 			fValue = fValueMax
 		Endif
 	Endif
 
-	; Defer to Hormones if available
-	If (StorageUtil.GetIntValue(none, "_SLH_iHormones")==1) && (kActor == PlayerActor)
+	; Parasites applies its own keyed layer on top of Hormones (NiOverride combines keys) instead of overwriting the shared Hormones value.
+	; Defer to Hormones only when no layered backend is available (e.g. BodyMorphs only setups).
+	Bool bLayeredBackendAvailable = (StorageUtil.GetIntValue(none, "_SLH_SlifON") == 1) || (StorageUtil.GetIntValue(none, "_SLH_NiNodeOverrideON") == 1)
+	Bool bDeferToHormones = (!bLayeredBackendAvailable) && (StorageUtil.GetIntValue(none, "_SLH_iHormones")==1) && (kActor == PlayerActor)
+
+	recordBodyChange(kActor, sParasite, sBodyPart, fValue, getBodyChangeBackend(kActor, sBodyPart, bDeferToHormones))
+
+	If (bDeferToHormones)
+		Debug.Trace("[SLP]    No layered backend - deferring to Hormones")
 
 		if ( sBodyPart == "Breast"  )
 			; StorageUtil.SetFloatValue(kActor, "_SLH_fBreast", fValue )  
@@ -171,6 +197,104 @@ Function ApplyBodyChange(Actor kActor, String sParasite, String sBodyPart, Float
 		Endif
 	endif
 
+EndFunction
+
+;------------------------------------------------------------------------------
+; Body change registry - debug record of the layers each parasite applied (one entry per "Parasite:BodyPart")
+String Property BODY_CHANGE_LIST = "_SLP_BodyChangeLayers" AutoReadOnly
+
+; Mirrors the backend selection in ApplyBodyChange
+String Function getBodyChangeBackend(Actor kActor, String sBodyPart, Bool bDeferToHormones)
+	If (bDeferToHormones)
+		Return "Hormones"
+	ElseIf ((sBodyPart == "Breast") || (sBodyPart == "Belly")) && (kActor.GetActorBase().GetSex() != 1)
+		Return "None (male)"
+	ElseIf (StorageUtil.GetIntValue(none, "_SLH_SlifON") == 1)
+		Return "SLIF"
+	ElseIf (StorageUtil.GetIntValue(none, "_SLH_NiNodeOverrideON") == 1)
+		Return "NiOverride"
+	EndIf
+
+	Return "None"
+EndFunction
+
+Function recordBodyChange(Actor kActor, String sParasite, String sBodyPart, Float fValue, String sBackend)
+	String sEntry = sParasite + ":" + sBodyPart
+
+	If (fValue == 1.0)
+		StorageUtil.StringListRemove(kActor, BODY_CHANGE_LIST, sEntry, true)
+		StorageUtil.UnsetFloatValue(kActor, BODY_CHANGE_LIST + "_value_" + sEntry)
+		StorageUtil.UnsetStringValue(kActor, BODY_CHANGE_LIST + "_backend_" + sEntry)
+	Else
+		StorageUtil.StringListAdd(kActor, BODY_CHANGE_LIST, sEntry, false)
+		StorageUtil.SetFloatValue(kActor, BODY_CHANGE_LIST + "_value_" + sEntry, fValue)
+		StorageUtil.SetStringValue(kActor, BODY_CHANGE_LIST + "_backend_" + sEntry, sBackend)
+	EndIf
+EndFunction
+
+Int Function getBodyChangeCount(Actor kActor)
+	Return StorageUtil.StringListCount(kActor, BODY_CHANGE_LIST)
+EndFunction
+
+Bool Function hasBodyChange(Actor kActor, String sEntry)
+	Return StorageUtil.StringListFind(kActor, BODY_CHANGE_LIST, sEntry) >= 0
+EndFunction
+
+; "Parasite - BodyPart"
+String Function getBodyChangeLabel(Actor kActor, Int iIndex)
+	String sEntry = StorageUtil.StringListGet(kActor, BODY_CHANGE_LIST, iIndex)
+	Int iSeparator = StringUtil.Find(sEntry, ":")
+
+	Return StringUtil.Substring(sEntry, 0, iSeparator) + " - " + StringUtil.Substring(sEntry, iSeparator + 1)
+EndFunction
+
+; Applied scale and backend, with the live NiOverride scale to confirm the layer is really on the skeleton
+String Function getBodyChangeValue(Actor kActor, Int iIndex)
+	String sEntry = StorageUtil.StringListGet(kActor, BODY_CHANGE_LIST, iIndex)
+	Int iSeparator = StringUtil.Find(sEntry, ":")
+	String sParasite = StringUtil.Substring(sEntry, 0, iSeparator)
+	String sBodyPart = StringUtil.Substring(sEntry, iSeparator + 1)
+	String sBackend = StorageUtil.GetStringValue(kActor, BODY_CHANGE_LIST + "_backend_" + sEntry)
+	String sValue = formatDecimal(StorageUtil.GetFloatValue(kActor, BODY_CHANGE_LIST + "_value_" + sEntry)) + " " + sBackend
+
+	If (sBackend == "NiOverride")
+		String sNode = getBodyPartNode(sBodyPart)
+		Bool bIsFemale = (sBodyPart == "Breast") || (sBodyPart == "Belly") || (kActor.GetActorBase().GetSex() == 1)
+
+		If (NiOverride.HasNodeTransformScale(kActor, false, bIsFemale, sNode, "SLP_" + sParasite))
+			sValue += " (live " + formatDecimal(NiOverride.GetNodeTransformScale(kActor, false, bIsFemale, sNode, "SLP_" + sParasite)) + ")"
+		Else
+			sValue += " (live MISSING)"
+		EndIf
+	EndIf
+
+	Return sValue
+EndFunction
+
+; Two decimals - enough to read node scales and chances
+String Function formatDecimal(Float fValue)
+	Int iHundredths = Math.Floor(fValue * 100.0 + 0.5)
+	String sDecimals = (iHundredths % 100) as String
+
+	If (iHundredths % 100 < 10)
+		sDecimals = "0" + sDecimals
+	EndIf
+
+	Return (iHundredths / 100) + "." + sDecimals
+EndFunction
+
+String Function getBodyPartNode(String sBodyPart)
+	If (sBodyPart == "Breast")
+		Return NINODE_RIGHT_BREAST
+	ElseIf (sBodyPart == "Belly")
+		Return NINODE_BELLY
+	ElseIf (sBodyPart == "Butt")
+		Return NINODE_RIGHT_BUTT
+	ElseIf (sBodyPart == "Schlong")
+		Return NINODE_SCHLONG
+	EndIf
+
+	Return ""
 EndFunction
 
 ; -------------------------------------------------------

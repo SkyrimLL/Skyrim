@@ -30,7 +30,7 @@ int iDaysPassed
 Int iDaysInYear = 365
 Int iDaysCount = -1
 Int iSeason
-Int iHourLastCheck 
+Float fLastHourlyCheck = 0.0
 
 
 
@@ -63,6 +63,9 @@ function maintenance()
 
 	Utility.Wait(3)
 
+	kPlayerRef = Game.GetPlayer()
+	kPlayer = kPlayerRef as Actor
+
 	If (FrostUtil.GetAPIVersion() > 0) && !bFrostFallInit
 		; exposurePoints.SetValue( FrostUtil.GetPlayerExposure() )
 		bFrostFallInit = true
@@ -80,6 +83,8 @@ function maintenance()
  	RegisterForModEvent("SIPSetDaysCount",   "OnSetDaysCountEvent") 
 
 	RegisterForModEvent("SLFFModExposure", "OnSLFFModExposure")
+
+	debugTrace("maintenance - Frostfall API: " + FrostUtil.GetAPIVersion() + " init: " + bFrostFallInit + " exposure: " + FrostUtil.GetPlayerExposure() + " temperature: " + FrostUtil.GetCurrentTemperature() + " baseRate: " + _baseRate.GetValue())
 
 	updateExposure()
 
@@ -113,12 +118,13 @@ event OnSLFFModExposure(String _eventName, String _args, Float _argc = 1.0, Form
 	if bFrostFallInit && (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneSexDrive") >= 20)
  	    updateExposure()
 
-		debugTrace("Receiving event 'Mod exposure'")
+		debugTrace("Receiving event 'Mod exposure' - argc: " + _argc + " args: " + _args)
 		if (_args != "") 
 			debug.notification(_args)
 		endIf
-		FrostUtil.ModPlayerExposure(  (-1.0 * _argc * _baseRate.GetValue()) * 0.1  )
-
+		modExposure( (-1.0 * _argc * _baseRate.GetValue()) * 0.1, "Heat from SLFFModExposure event" )
+	else
+		debugTrace("Ignoring event 'Mod exposure' - init: " + bFrostFallInit + " sex drive: " + StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneSexDrive"))
 	endIf
 endEvent
 
@@ -133,13 +139,11 @@ Event OnLocationChange(Location akOldLoc, Location akNewLoc)
 	kPlayer        = kPlayerRef as Actor
 	; Debug.Notification("[SLFF] Changing location - Exposure: " + FrostUtil.GetPlayerExposure())
 
-	if (iHourLastCheck==-1)
-		iHourLastCheck = iThisHour
-	endif
-
 	; Base bonus for changing location
+	debugTrace("Changing location - interior: " + kPlayerRef.IsInInterior() + " hour: " + iThisHour + " exposure: " + FrostUtil.GetPlayerExposure())
+
 	if (FrostUtil.GetPlayerExposure() >= (frostfallColdLimit / 4))
-		FrostUtil.ModPlayerExposure( -0.2 * _baseRate.GetValue() )
+		modExposure( -0.2 * _baseRate.GetValue(), "Heat from changing location" )
 	endIf
 
 	if kPlayerRef.IsInInterior()
@@ -164,7 +168,7 @@ Event OnLocationChange(Location akOldLoc, Location akNewLoc)
 			endif
 
 			; day / night adjustment
-			if ( (iThisHour<=8) || (iThisHour>=8) )
+			if ( (iThisHour < 8) || (iThisHour >= 20) ) ; night
 				if (iSeason == 0) ; Spring
 					fSeasonalExposure =  1.2 * fSeasonalExposure 
 				elseif (iSeason == 1) ; Summer
@@ -176,17 +180,16 @@ Event OnLocationChange(Location akOldLoc, Location akNewLoc)
 				endif
 			endif
 
-			FrostUtil.ModPlayerExposure( fSeasonalExposure * _baseRate.GetValue() )
-
-			; debug.notification("[SLFF] Changing location - iSeason: " + iSeason) 
-			debug.trace("[SLFF] Changing location - fSeasonalExposure: " + fSeasonalExposure) 
+			modExposure( fSeasonalExposure * _baseRate.GetValue(), "Seasonal exposure (season " + iSeason + ", day " + iDaysCount + "/" + iDaysInYear + ")" )
 		endif
 
 	endif
 
-	if ((iThisHour - iHourLastCheck) >=1) 
+	; Game time is in days; compare elapsed hours so the check survives midnight rollover
+	float fNow = Utility.GetCurrentGameTime()
+	if ((fNow - fLastHourlyCheck) * 24.0 >= 1.0) 
 		updateExposure()
-		iHourLastCheck = iThisHour
+		fLastHourlyCheck = fNow
 	endif
 
 
@@ -199,8 +202,7 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 		; exposureDelta = exposureMax - FrostUtil.GetPlayerExposure()
 
 		; exposurePoints.Mod( minFloat( 1.0, exposureDelta) )
-		debugTrace("Heat from combat " + FrostUtil.GetPlayerExposure())
-		FrostUtil.ModPlayerExposure( _baseRate.GetValue() )
+		modExposure( _baseRate.GetValue(), "Combat hit" )
 
 	EndIf
 
@@ -217,12 +219,12 @@ event stageStart(string eventName, string argString, float argNum, form sender)
 
 		if (FrostUtil.GetPlayerExposure() >= (frostfallColdLimit/2)) && (FrostUtil.GetCurrentTemperature() < 10) ; it's cold
 			; exposurePoints.Mod( minFloat(exposureAdjust, exposureDelta) ) 
-			debugTrace("Heat from sex - cold temp " + FrostUtil.GetPlayerExposure())
-			FrostUtil.ModPlayerExposure( exposureAdjust * _baseRate.GetValue() )
+			modExposure( exposureAdjust * _baseRate.GetValue(), "Heat from sex stage - cold temp" )
 
 		elseif (FrostUtil.GetPlayerExposure() >= (frostfallColdLimit / 2) )
-			debugTrace("Heat from sex - warm temp "  + FrostUtil.GetPlayerExposure())
-			FrostUtil.ModPlayerExposure( exposureAdjust * _baseRate.GetValue() )
+			modExposure( exposureAdjust * _baseRate.GetValue(), "Heat from sex stage - warm temp" )
+		else
+			debugTrace("Sex stage - not cold enough for heat, exposure: " + FrostUtil.GetPlayerExposure())
 		endIf
 	endIf
 endEvent
@@ -233,12 +235,12 @@ event OnSexLabEnd(string eventName, string argString, float argNum, form sender)
 
 		if (FrostUtil.GetPlayerExposure() >= (frostfallColdLimit/2)) && (FrostUtil.GetCurrentTemperature() < 10) ; it's cold
 			; exposurePoints.Mod( minFloat(exposureAdjust, exposureDelta) ) 
-			debugTrace("Heat from sex end - cold temp "  + FrostUtil.GetPlayerExposure())
-			FrostUtil.ModPlayerExposure( (exposureAdjust  * _baseRate.GetValue() )/ 2 )
+			modExposure( (exposureAdjust * _baseRate.GetValue()) / 2, "Heat from sex end - cold temp" )
 
 		elseif (FrostUtil.GetPlayerExposure() >= (frostfallColdLimit / 2) )
-			debugTrace("Heat from sex end - warm temp " + FrostUtil.GetPlayerExposure())
-			FrostUtil.ModPlayerExposure( (exposureAdjust  * _baseRate.GetValue()) / 2 )
+			modExposure( (exposureAdjust * _baseRate.GetValue()) / 2, "Heat from sex end - warm temp" )
+		else
+			debugTrace("Sex end - not cold enough for heat, exposure: " + FrostUtil.GetPlayerExposure())
 		endIf
 	endIf
 endEvent
@@ -266,16 +268,19 @@ Event OnUpdate()
 
 	if (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 1)
 		kMaster = StorageUtil.GetFormValue(kPlayer, "_SD_CurrentOwner") as Actor
-		fMasterDistance = kPlayer.GetDistance( kMaster )
+		if (kMaster != None)
+			fMasterDistance = kPlayer.GetDistance( kMaster )
+			debugTrace("Enslaved - master distance: " + fMasterDistance)
 
-		if (fMasterDistance < 150) && (FrostUtil.GetPlayerExposure() >= 40 ) ; Cold and close to master
-			FrostUtil.ModPlayerExposure( -5.0 * _baseRate.GetValue() )
-			; Debug.Notification("[SLFF]  Master warmth: " + FrostUtil.GetPlayerExposure() )
+			if (fMasterDistance < 80) && (FrostUtil.GetPlayerExposure() >= 40 ) ; Cold and very close to master
+				modExposure( -10.0 * _baseRate.GetValue(), "Master heat" )
 
-		elseif (fMasterDistance < 80) && (FrostUtil.GetPlayerExposure() >= 40 ) ; Cold and very close to master
-			FrostUtil.ModPlayerExposure( -10.0 * _baseRate.GetValue() )
-			; Debug.Notification("[SLFF]  Master heat: " + FrostUtil.GetPlayerExposure() )
+			elseif (fMasterDistance < 150) && (FrostUtil.GetPlayerExposure() >= 40 ) ; Cold and close to master
+				modExposure( -5.0 * _baseRate.GetValue(), "Master warmth" )
 
+			endIf
+		else
+			debugTrace("Enslaved but no master found (_SD_CurrentOwner is None)")
 		endIf
 	endif
 
@@ -283,9 +288,9 @@ Event OnUpdate()
 		If (FrostUtil.GetPlayerExposure() >= 100 )
 		;	Game.GetPlayer().EndDeferredKill()
 
-			If (StorageUtil.GetIntValue( kPlayer, "_SD_iSanguineBlessings") >= 1) && (kPlayerRef.GetParentCell() != kPlayerStorageRef.GetParentCell())
+			If (StorageUtil.GetIntValue( kPlayer, "_SD_iSanguineBlessings") >= 1) && (kPlayerStorageRef != None) && (kPlayerRef.GetParentCell() != kPlayerStorageRef.GetParentCell())
 
-				debugTrace("[SD] Frostfall: Sending SD Dreamworld event " )
+				debugTrace("Frostfall mortality: Sending SD Dreamworld event, exposure: " + FrostUtil.GetPlayerExposure())
 				Debug.MessageBox("You collapse after nearly freezing to death and wake up back into Sanguine's lap." )
 				SendModEvent("SDDreamworldPull")
 
@@ -301,7 +306,7 @@ Event OnUpdate()
 
     ; Parasites integration 
     If (StorageUtil.GetIntValue(kPlayer, "_SD_iSprigganInfected")==1) || (StorageUtil.GetIntValue(kPlayer, "_SLP_toggleSprigganRoot")==1)
-		FrostUtil.ModPlayerExposure( exposureAdjust * 2, 10 )
+		modExposure( exposureAdjust * 2, "Heat from spriggan infection", 10 )
 		playersHealth = kPlayer.GetActorValuePercentage("health")
 		if ((playersHealth < 0.8) && (FrostUtil.GetPlayerWetnessLevel()>=1))
 		  	; debugTrace("The player has over half their health left")
@@ -310,7 +315,7 @@ Event OnUpdate()
 	endif
 
     If ( (StorageUtil.GetIntValue(kPlayer, "_SLP_toggleLivingArmor")==1) || (StorageUtil.GetIntValue(kPlayer, "_SLP_toggleTentacleMonster")==1) )
-		FrostUtil.ModPlayerExposure( exposureAdjust * 2, 10 )
+		modExposure( exposureAdjust * 2, "Heat from living armor / tentacle monster", 10 )
 		playersHealth = kPlayer.GetActorValuePercentage("health")
 		if ((playersHealth < 0.8) && (FrostUtil.GetPlayerWetnessLevel()>=1))
 		  	; debugTrace("The player has over half their health left")
@@ -319,44 +324,40 @@ Event OnUpdate()
 	endif
 
     If (StorageUtil.GetIntValue(kPlayer, "_SLP_toggleChaurusQueenArmor")==1) || (StorageUtil.GetIntValue(kPlayer, "_SLP_toggleChaurusQueenBody")==1)
-		FrostUtil.ModPlayerExposure( exposureAdjust * 1.5, 10 )
+		modExposure( exposureAdjust * 1.5, "Heat from chaurus queen", 10 )
 		playersHealth = kPlayer.GetActorValuePercentage("health")
 	endif
 			
     ; Hormones Succubus/Bimbo integration
     If (StorageUtil.GetIntValue(kPlayer, "_SLH_iSuccubus")==1) 
-		FrostUtil.ModPlayerExposure( (exposureAdjust * 2) , StorageUtil.GetFloatValue(kPlayer, "_SLH_fHormoneSuccubus") as Int )
+		modExposure( (exposureAdjust * 2), "Heat from succubus", StorageUtil.GetFloatValue(kPlayer, "_SLH_fHormoneSuccubus") as Int )
 	endif
 
     If (StorageUtil.GetIntValue(kPlayer, "_SLH_iBimbo")==1) 
-		FrostUtil.ModPlayerExposure( (exposureAdjust ) , (StorageUtil.GetFloatValue(kPlayer, "_SLH_fHormoneSexDrive") as Int) / 4 )
+		modExposure( exposureAdjust, "Heat from bimbo", (StorageUtil.GetFloatValue(kPlayer, "_SLH_fHormoneSexDrive") as Int) / 4 )
 	endif
 
     ; SexLab Stories integration
     If (StorageUtil.GetIntValue(none, "_SLS_iPlayerStartNordQueen")==1)
 
 		If (StorageUtil.GetIntValue(kPlayer, "_SLSL_iNordQueenPolymorphStage")<=3)
-			FrostUtil.ModPlayerExposure( (exposureAdjust * _baseRate.GetValue()) * 10 )
+			modExposure( (exposureAdjust * _baseRate.GetValue()) * 10, "Heat from Nord Queen start" )
 		endIf
 
     ElseIf (StorageUtil.GetIntValue(none, "_SLS_iPlayerStartSexbot")==1)
 
-		FrostUtil.ModPlayerExposure( (exposureAdjust * _baseRate.GetValue()) * 10 )
+		modExposure( (exposureAdjust * _baseRate.GetValue()) * 10, "Heat from Sexbot start" )
 
 	endif
 
 
     ;RegisterForSingleUpdate( fRFSU )
     RegisterForSingleUpdate( fRFSU * 30 ) ;performance
-	;debugTrace("[slh+] bimbo OnUpdate, Done")
+	debugTrace("OnUpdate done - exposure: " + FrostUtil.GetPlayerExposure() + " temperature: " + FrostUtil.GetCurrentTemperature() + " wetness level: " + FrostUtil.GetPlayerWetnessLevel())
 EndEvent
 
 
 function updateExposure()
-	; debug.notification("[SLFF] updateExposure: " + FrostUtil.GetPlayerExposure())
-	debugTrace("updateExposure: " + FrostUtil.GetPlayerExposure())
-	debugTrace("frostfallColdLimit: " + frostfallColdLimit)
-
 	; Hormones compatibility - High metabolism = Better cold resistance
 	float _SLH_fHormoneMetabolismToken = StorageUtil.GetFloatValue(kPlayer, "_SLH_fHormoneMetabolismToken") 
 	float fMetabolismRate = 0.1 + (StorageUtil.GetFloatValue(kPlayer, "_SLH_fHormoneMetabolism") / 100.0)
@@ -367,7 +368,7 @@ function updateExposure()
 		bFrostFallInit = true
 	endIf
 
-	debugTrace("bFrostFallInit: " + bFrostFallInit)
+	debugTrace("updateExposure - init: " + bFrostFallInit + " exposure: " + FrostUtil.GetPlayerExposure() + " cold limit: " + frostfallColdLimit + " metabolism rate: " + fMetabolismRate)
 
 	If (  !StorageUtil.HasFloatValue(kPlayer, "_SLFF_fBaseRate" )  )
 		StorageUtil.SetFloatValue(kPlayer, "_SLFF_fBaseRate",  _baseRate.GetValue() )
@@ -379,41 +380,29 @@ function updateExposure()
 	Endif
 
 	if bFrostFallInit && (FrostUtil.GetPlayerExposure() >= frostfallColdLimit)
-	    debugTrace("Checkpoint - Exposure: " + FrostUtil.GetPlayerExposure())
-
 		if (kPlayer.IsOnMount())
-			debugTrace("Heat from horse "+ FrostUtil.GetPlayerExposure())
 			; exposureDelta = exposureMax - FrostUtil.GetPlayerExposure()
 
 			; exposurePoints.Mod( minFloat(exposureAdjust + 5.0, exposureDelta) )
-			FrostUtil.ModPlayerExposure( (-1.0 * exposureAdjust * _baseRate.GetValue()) - 10.0  )
+			modExposure( (-1.0 * exposureAdjust * _baseRate.GetValue()) - 10.0, "Heat from horse" )
 
 		elseif (kPlayer.IsSprinting() )
-			debugTrace("Heat from sprinting "+ FrostUtil.GetPlayerExposure()) 
-
 			; exposurePoints.Mod( minFloat(exposureAdjust, exposureDelta) )
-			FrostUtil.ModPlayerExposure( (-1.0 * _baseRate.GetValue()) * (fMetabolismRate * 2.0) )	
+			modExposure( (-1.0 * _baseRate.GetValue()) * (fMetabolismRate * 2.0), "Heat from sprinting" )
 
 		elseif (kPlayer.IsRunning() )
-			debugTrace("Heat from running "+ FrostUtil.GetPlayerExposure()) 
-
 			; exposurePoints.Mod( minFloat(exposureAdjust / 2.0, exposureDelta) )
-			FrostUtil.ModPlayerExposure(  (-1.0 * _baseRate.GetValue()) * fMetabolismRate  )
+			modExposure( (-1.0 * _baseRate.GetValue()) * fMetabolismRate, "Heat from running" )
 
 		else 
-			; debugTrace("Heat from idle") 
-
 			; exposurePoints.Mod( minFloat(1.0, exposureDelta) )
-			FrostUtil.ModPlayerExposure(  (-1.0 * _baseRate.GetValue()) * (fMetabolismRate / 2.0) )
-			; FrostUtil.ModPlayerExposure( -1.0  )
+			modExposure( (-1.0 * _baseRate.GetValue()) * (fMetabolismRate / 2.0), "Heat from idle metabolism" )
 
 		endif
 
 		if ((kPlayer.GetEquippedItemType(0)==11) || (kPlayer.GetEquippedItemType(1)==11))
-			debugTrace("Heat from holding a torch "+ FrostUtil.GetPlayerExposure()) 
-
 			; exposurePoints.Mod( minFloat(exposureAdjust / 2.0, exposureDelta) )
-			FrostUtil.ModPlayerExposure(  (-1.0 * exposureAdjust * _baseRate.GetValue()) - 3.0  )
+			modExposure( (-1.0 * exposureAdjust * _baseRate.GetValue()) - 3.0, "Heat from holding a torch" )
 		endif
 	endIf
 
@@ -437,10 +426,15 @@ float function minFloat(float afA, float afB)
 endFunction
 
 
+; Single entry point for Frostfall exposure changes, so every change is traced with its cause.
+function modExposure(float afAmount, string asReason, float afLimit = -1.0)
+	float fBefore = FrostUtil.GetPlayerExposure()
+	FrostUtil.ModPlayerExposure(afAmount, afLimit)
+	debugTrace(asReason + " - amount: " + afAmount + " limit: " + afLimit + " exposure: " + fBefore + " -> " + FrostUtil.GetPlayerExposure())
+endFunction
+
 Function debugTrace(string traceMsg)
-	; if (StorageUtil.GetIntValue(none, "_SLH_debugTraceON")==1)
-	;	Debug.Trace("[SLFF]" + traceMsg)
-	; endif
+	Debug.Trace("[SLFF] " + traceMsg)
 endFunction
 
 

@@ -927,6 +927,23 @@ Function getRandomChaurusEggs(Actor kActor, int iMinEggs = 0, int iMaxEggs = 20 
 	kActor.AddItem(ChaurusEgg, iRandomNum)
 EndFunction
 
+;------------------------------------------------------------------------------
+; Eggs carried by the Queen (stage 5+). The womb releases a cluster from this count on.
+Int Property QUEEN_CHAURUS_EGGS_FULL = 50 AutoReadOnly
+
+Function setQueenChaurusEggCount(Actor kActor, Int iNumChaurusEggs)
+	StorageUtil.SetIntValue(kActor, "_SLP_iChaurusEggCount", iNumChaurusEggs )
+	applyQueenChaurusEggBelly(kActor)
+EndFunction
+
+; Belly grows linearly with the eggs carried, up to the configured max
+Function applyQueenChaurusEggBelly(Actor kActor)
+	Float fBellyMax = StorageUtil.GetFloatValue(Game.GetPlayer(), "_SLP_bellyMaxChaurusQueen" )
+	Int iNumChaurusEggs = StorageUtil.GetIntValue(kActor, "_SLP_iChaurusEggCount" )
+
+	fctUtils.ApplyBodyChange( kActor, "ChaurusQueen", "Belly", fctUtils.GetLinearNodeScale(fBellyMax, (iNumChaurusEggs as Float) / (QUEEN_CHAURUS_EGGS_FULL as Float)), fBellyMax )
+EndFunction
+
 
 
 ;------------------------------------------------------------------------------

@@ -124,6 +124,16 @@ Bool Function applyLivingArmor( Actor kActor  )
 	Return True
 EndFunction
 
+Int Property LIVING_ARMOR_GROWTH_DAYS = 10 AutoReadOnly
+
+; Breasts grow linearly with the infection duration, up to the configured max
+Function applyLivingArmorBreast( Actor kActor )
+	Float fBreastMax = StorageUtil.GetFloatValue(Game.GetPlayer(), "_SLP_breastMaxLivingArmor" )
+	Int iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(kActor, "_SLP_iLivingArmorDate")
+
+	fctUtils.ApplyBodyChange( kActor, "LivingArmor", "Breast", fctUtils.GetLinearNodeScale(fBreastMax, (iParasiteDuration as Float) / (LIVING_ARMOR_GROWTH_DAYS as Float)), fBreastMax )
+EndFunction
+
 Function cureLivingArmor( Actor kActor, Bool bHarvestParasite = False   )
  	Actor PlayerActor = Game.GetPlayer()
  
@@ -134,7 +144,7 @@ Function cureLivingArmor( Actor kActor, Bool bHarvestParasite = False   )
 	If (isInfectedByString( kActor,  "LivingArmor" ))
 		StorageUtil.SetIntValue(kActor, "_SLP_toggleLivingArmor", 0 )
 		clearParasiteNPCByString (kActor, "LivingArmor")
-		fctUtils.ApplyBodyChange( kActor, "LivingArmor", "Breast", 1.0, StorageUtil.GetFloatValue(PlayerActor, "_SLP_breastMaxLivingArmor" ))
+		fctUtils.ClearBodyChange( kActor, "LivingArmor", "Breast" )
 
 		If (bHarvestParasite)
 			PlayerActor.AddItem(SLP_harnessLivingArmorInventory,1)

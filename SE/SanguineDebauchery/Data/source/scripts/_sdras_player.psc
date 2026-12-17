@@ -706,7 +706,11 @@ Event OnSDEnslaveMenu(String _eventName, String _args, Float _argc = 1.0, Form _
 		_exhaustStruggle(kTempAggressor)
 		If (bOverwhelmed)
 			Debug.MessageBox("You try to resist with all your strength, but at the end the aggressor overwhelm you...")
-			SDSurrender(kTempAggressor, sSurrenderModeChosen )
+			If _isPacifiedCreature(kTempAggressor)
+				funct.SanguineRape( kTempAggressor, kPlayer)
+			Else
+				SDSurrender(kTempAggressor, sSurrenderModeChosen )
+			EndIf
 		EndIf
 
 	EndIf
@@ -764,12 +768,23 @@ Int Function _promptEnslavementChoice(Actor kAggressor, String SurrenderMode)
 			Return iEnslaveOutcomeSexOnly
 		EndIf
 		Debug.MessageBox("You try to resist with all your strength, but at the end the aggressor overwhelm you...")
+		If _isPacifiedCreature(kAggressor)
+			Return iEnslaveOutcomeSexOnly
+		EndIf
 		Return iEnslaveOutcomeProceed
 	EndIf
 
 	; Cancel
 	_modPlayerStat("_SD_iDom", 1)
 	Return iEnslaveOutcomeLeftForDead
+EndFunction
+
+; A creature calmed by pheromones / charm (faction truce) only wants sex, never ownership
+Bool Function _isPacifiedCreature(Actor kAggressor)
+	If (kAggressor == None) || fctFactions.checkIfNPC(kAggressor)
+		Return False
+	EndIf
+	Return !kAggressor.IsHostileToActor(kPlayer)
 EndFunction
 
 Bool Function _isResistSuccessful(Actor kAggressor)

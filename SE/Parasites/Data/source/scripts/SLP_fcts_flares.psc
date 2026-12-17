@@ -120,6 +120,21 @@ EndFunction
 
 ; ------- Chance
 
+; Days with the parasite since its infection date (0 on the infection day)
+Int Function GetDaysInfected(Actor kActor, String sParasite) Global
+	String sDateKey = "_SLP_i" + sParasite + "Date"
+	If (sParasite == "SprigganRoot")
+		sDateKey = "_SLP_iSprigganRootArmsDate"
+	EndIf
+	Return Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(kActor, sDateKey)
+EndFunction
+
+; Spriggan roots only flare while the host is wet
+Bool Function IsHostWet(Actor kActor) Global
+	Weather currentWeather = Weather.GetCurrentWeather()
+	Return kActor.IsSwimming() || ((currentWeather != None) && (currentWeather.GetClassification() == 2))
+EndFunction
+
 ; % chance for this hour = per-parasite chance x days with the parasite (infection day counts as 1) x global frequency
 Float Function GetHourlyFlareChance(Actor kActor, String sParasite, Int iDaysInfected) Global
 	Float fFrequency = StorageUtil.GetFloatValue(kActor, "_SLP_flareDelay")

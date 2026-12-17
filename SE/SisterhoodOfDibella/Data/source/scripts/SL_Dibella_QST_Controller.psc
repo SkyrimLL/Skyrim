@@ -41,6 +41,11 @@ Bool isPlayerSuccubus = False
 Form SisterHood = None
 Keyword SisterHoodKeyword = None
 
+; OnPlayerLoadGame does not fire on a fresh install, so register events when the alias first fills
+Event OnInit()
+	_maintenance()
+EndEvent
+
 Event OnPlayerLoadGame()
 	_maintenance()
 

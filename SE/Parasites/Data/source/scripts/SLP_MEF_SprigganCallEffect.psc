@@ -10,6 +10,10 @@ objectReference casterRef
 
 float myConfidence
 float myAggression
+bool bEnthralled = False
+
+; Number of active enthrallments relying on the player being in sprigganFaction (shared across all effect instances)
+string property sEnthralledCountKey = "_SLP_iSprigganCallEnthralledCount" autoReadOnly
 
 bool property bDebug = FALSE auto
 
@@ -32,11 +36,12 @@ EVENT OnEffectStart(Actor akTarget, Actor akCaster)
 		; save my conf/aggro values so they can be reset
 		myConfidence = akTarget.getActorValue("confidence")
 		myAggression = akTarget.getActorValue("aggression")
+		bEnthralled = True
 		
 		; make my enemies the spriggan's enemies temporarily
 		akTarget.addToFaction(MagicCharmFaction)
 		akTarget.addToFaction(playerFaction)
-		kPlayer.addToFaction(sprigganFaction)
+		AddPlayerToSprigganFaction(kPlayer)
 		
 		; if the spriggan caster has a combat target (she should) then I will beeline to attack it!
 		if (akTarget.getCombatTarget() == kPlayer)
@@ -58,7 +63,11 @@ EVENT OnEffectStart(Actor akTarget, Actor akCaster)
 endEVENT
 
 EVENT OnEffectFinish(Actor akTarget, Actor akCaster)
-	Actor kPlayer = Game.GetPlayer()
+	; Targets that were not enthralled in OnEffectStart have nothing to restore
+	if !bEnthralled
+		return
+	endif
+	bEnthralled = False
 
 ; 	debug.trace("TEST: Released from Spriggan Enthrallment: "+self)
 
@@ -66,7 +75,20 @@ EVENT OnEffectFinish(Actor akTarget, Actor akCaster)
 	akTarget.setActorValue("aggression", myAggression)
 	akTarget.RemoveFromFaction(MagicCharmFaction)
 	akTarget.RemoveFromFaction(playerFaction)
-	kPlayer.RemoveFromFaction(sprigganFaction)
+	RemovePlayerFromSprigganFaction(Game.GetPlayer())
 	akTarget.SetPlayerTeammate(false, false)
 	akTarget.evaluatePackage()
 endEVENT
+
+Function AddPlayerToSprigganFaction(Actor kPlayer)
+	StorageUtil.AdjustIntValue(kPlayer, sEnthralledCountKey, 1)
+	kPlayer.addToFaction(sprigganFaction)
+EndFunction
+
+; Only the last enthralled target to be released removes the player from the faction
+Function RemovePlayerFromSprigganFaction(Actor kPlayer)
+	if StorageUtil.AdjustIntValue(kPlayer, sEnthralledCountKey, -1) <= 0
+		StorageUtil.UnsetIntValue(kPlayer, sEnthralledCountKey)
+		kPlayer.RemoveFromFaction(sprigganFaction)
+	endif
+EndFunction

@@ -136,6 +136,21 @@ Bool Function applyFaceHugger( Actor kActor  )
 	Return True
 EndFunction
 
+Int Property FACE_HUGGER_GROWTH_DAYS = 5 AutoReadOnly
+
+; Belly fills linearly with the days since the last expulsion, up to the configured max.
+; The belly layer is shared by the critter and the gag critter.
+Function applyFaceHuggerBelly( Actor kActor )
+	Float fBellyMax = StorageUtil.GetFloatValue(Game.GetPlayer(), "_SLP_bellyMaxFaceHugger" )
+	Int iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(kActor, "_SLP_iFaceHuggerDate")
+
+	fctUtils.ApplyBodyChange( kActor, "FaceHugger", "Belly", fctUtils.GetLinearNodeScale(fBellyMax, ((iParasiteDuration + 1) as Float) / (FACE_HUGGER_GROWTH_DAYS as Float)), fBellyMax )
+EndFunction
+
+Function clearFaceHuggerBelly( Actor kActor )
+	fctUtils.ClearBodyChange( kActor, "FaceHugger", "Belly" )
+EndFunction
+
 Function cureFaceHugger( Actor kActor, Bool bHarvestParasite = False   )
  	Actor PlayerActor = Game.GetPlayer()
  
@@ -146,7 +161,9 @@ Function cureFaceHugger( Actor kActor, Bool bHarvestParasite = False   )
 	If (isInfectedByString( kActor,  "FaceHugger" ))
 		StorageUtil.SetIntValue(kActor, "_SLP_toggleFaceHugger", 0 )
 		clearParasiteNPCByString (kActor, "FaceHugger")
-		fctUtils.ApplyBodyChange( kActor, "FaceHugger", "Belly", 1.0, StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxFaceHugger" ))
+		If !(isInfectedByString( kActor,  "FaceHuggerGag" ))
+			clearFaceHuggerBelly( kActor )
+		EndIf
 
 		If (bHarvestParasite)
 			PlayerActor.AddItem(SLP_harnessFaceHuggerInventory,1)
@@ -239,7 +256,9 @@ Function cureFaceHuggerGag( Actor kActor, Bool bHarvestParasite = False   )
 	If (isInfectedByString( kActor,  "FaceHuggerGag" ))
 		StorageUtil.SetIntValue(kActor, "_SLP_toggleFaceHuggerGag", 0 )
 		clearParasiteNPCByString (kActor, "FaceHuggerGag")
-		fctUtils.ApplyBodyChange( kActor, "FaceHugger", "Belly", 1.0, StorageUtil.GetFloatValue(PlayerActor, "_SLP_bellyMaxFaceHugger" ))
+		If !(isInfectedByString( kActor,  "FaceHugger" ))
+			clearFaceHuggerBelly( kActor )
+		EndIf
 
 		If (bHarvestParasite)
 			PlayerActor.AddItem(SLP_harnessFaceHuggerGagInventory,1)

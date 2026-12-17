@@ -16,7 +16,7 @@ EndFunction
 int Function OnEquippedFilter(actor akActor, bool silent=false)
 	ActorBase 	pActorBase  
 	if akActor == none
-		akActor == libs.PlayerRef
+		akActor = libs.PlayerRef
 	EndIf
 	pActorBase = akActor.GetActorBase()
 

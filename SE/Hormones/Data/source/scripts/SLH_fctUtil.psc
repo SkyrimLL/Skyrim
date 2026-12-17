@@ -1603,6 +1603,8 @@ endfunction
 ; - BIMBO_COMPULSION_HEADWEAR   remove hats or helmets (hair)
 ;
 ; tryBimboCompulsion only applies safeguards (config, busy state, anti-spam).
+; BIMBO_COMPULSION_BEGFORSEX only toggles a dialogue option, so it skips the
+; busy state and anti-spam checks.
 ;
 ; Config (StorageUtil on none):
 ;   _SLH_iBimboCompulsionON   Int   (default 0)
@@ -1621,7 +1623,7 @@ String Property BIMBO_COMPULSION_HEADWEAR = "RemoveHeadwear" AutoReadOnly Hidden
 
 Float Property BIMBO_COMPULSION_MIN_HORMONE = 50.0 AutoReadOnly Hidden
 Float Property BIMBO_COMPULSION_COOLDOWN_HOURS = 1.0 AutoReadOnly Hidden
-Float Property BIMBO_COMPULSION_PARTNER_RADIUS = 1000.0 AutoReadOnly Hidden
+Float Property BIMBO_COMPULSION_PARTNER_RADIUS = 2000.0 AutoReadOnly Hidden
 Float Property BIMBO_COMPULSION_AGGRESSOR_RADIUS = 2000.0 AutoReadOnly Hidden
 Float Property BIMBO_COMPULSION_SLOWDOWN_SPEED = 50.0 AutoReadOnly Hidden
 Float Property BIMBO_COMPULSION_SLOWDOWN_SECONDS = 6.0 AutoReadOnly Hidden
@@ -1655,6 +1657,14 @@ function tryBimboCompulsion(Actor bimbo, String sCompulsion)
 		Return
 	EndIf
 
+	; Only toggles a dialogue option: allowed in any situation, and kept out of the anti-spam cooldown
+	If sCompulsion == BIMBO_COMPULSION_BEGFORSEX
+		If bimboCompulsionUnlockBegForSex(bimbo)
+			SLH_Control.playGiggle(bimbo)
+		EndIf
+		Return
+	EndIf
+
 	If isBimboBusy(bimbo)
 		debugTrace(" Bimbo compulsion aborted (busy): " + sCompulsion)
 		Return
@@ -1671,6 +1681,7 @@ function tryBimboCompulsion(Actor bimbo, String sCompulsion)
 	bBimboCompulsionActive = True
 	If bimboCompulsion(bimbo, sCompulsion)
 		StorageUtil.SetFloatValue(bimbo, "_SLH_fBimboCompulsionLast", fNow)
+		SLH_Control.playGiggle(bimbo)
 	EndIf
 	bBimboCompulsionActive = False
 endFunction
@@ -1807,6 +1818,7 @@ Bool function bimboCompulsionBegForSex(Actor bimbo)
 	Actor kPartner = SexLab.FindAvailableActor(bimbo as ObjectReference, BIMBO_COMPULSION_PARTNER_RADIUS, -1, bimbo)
 
 	If !kPartner || kPartner.IsDead() || kPartner.IsHostileToActor(bimbo) || (SexLab.ValidateActor(kPartner) <= 0)
+		debugTrace(" Bimbo compulsion aborted (no partner): beg for sex - found: " + kPartner)
 		Return False
 	EndIf
 

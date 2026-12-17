@@ -148,6 +148,8 @@ Event OnActivate(ObjectReference akActionRef)
 		_SLS_doomStoneFetish.SetObjectiveDisplayed(_SLS_FetishID.GetValue() as Int, False, False) 
 	EndIf
 
+	SendModEvent("_SLS_FetishChanged")
+
 EndEvent
 
 GlobalVariable Property _SLS_FetishID  Auto  

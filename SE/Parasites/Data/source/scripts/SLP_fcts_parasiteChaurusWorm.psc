@@ -103,6 +103,14 @@ Bool Function infectChaurusWorm( Actor kActor  )
 
 EndFunction
 
+Function applyChaurusWormButt( Actor kActor )
+	fctUtils.ApplyBodyChange( kActor, "ChaurusWorm", "Butt", 1.5, StorageUtil.GetFloatValue(Game.GetPlayer(), "_SLP_buttMaxChaurusWorm" ))
+EndFunction
+
+Function applyChaurusWormVagBelly( Actor kActor )
+	fctUtils.ApplyBodyChange( kActor, "ChaurusWormVag", "Belly", 1.5, StorageUtil.GetFloatValue(Game.GetPlayer(), "_SLP_bellyMaxChaurusWormVag" ))
+EndFunction
+
 Bool Function applyChaurusWorm( Actor kActor  )
  	Actor PlayerActor = Game.GetPlayer()
 
@@ -110,7 +118,7 @@ Bool Function applyChaurusWorm( Actor kActor  )
 		ChaurusWormInfectedAlias.ForceRefTo(PlayerActor)
 	endIf
 
-	fctUtils.ApplyBodyChange( kActor, "ChaurusWorm", "Butt", 1.5, StorageUtil.GetFloatValue(PlayerActor, "_SLP_buttMaxChaurusWorm" ))
+	applyChaurusWormButt( kActor )
 
 	If !StorageUtil.HasIntValue(kActor, "_SLP_iChaurusWormInfections")
 			StorageUtil.SetIntValue(kActor, "_SLP_iChaurusWormInfections",  0)
@@ -157,7 +165,7 @@ Function cureChaurusWorm( Actor kActor, Bool bHarvestParasite = False   )
 	If (isInfectedByString( kActor,  "ChaurusWorm" ))
 		StorageUtil.SetIntValue(kActor, "_SLP_toggleChaurusWorm", 0)
 		clearParasiteNPCByString (kActor, "ChaurusWorm")
-		fctUtils.ApplyBodyChange( kActor, "ChaurusWorm", "Butt", 1.0, StorageUtil.GetFloatValue(PlayerActor, "_SLP_buttMaxChaurusWorm" ))
+		fctUtils.ClearBodyChange( kActor, "ChaurusWorm", "Butt" )
 
 		If (bHarvestParasite)
 			PlayerActor.AddItem(SLP_plugChaurusWormInventory,1)
@@ -217,7 +225,7 @@ Bool Function applyChaurusWormVag( Actor kActor  )
 		ChaurusWormInfectedAlias.ForceRefTo(PlayerActor)
 	endIf
 
-	fctUtils.ApplyBodyChange( kActor, "ChaurusWormVag", "Belly", 1.5, StorageUtil.GetFloatValue(PlayerActor, "_SLP_buttMaxChaurusWorm" ))
+	applyChaurusWormVagBelly( kActor )
 
 	If !StorageUtil.HasIntValue(kActor, "_SLP_iChaurusWormVagInfections")
 			StorageUtil.SetIntValue(kActor, "_SLP_iChaurusWormVagInfections",  0)
@@ -265,7 +273,7 @@ Function cureChaurusWormVag( Actor kActor, Bool bHarvestParasite = False   )
 	If (isInfectedByString( kActor,  "ChaurusWormVag" ))
 		StorageUtil.SetIntValue(kActor, "_SLP_toggleChaurusWormVag", 0)
 		clearParasiteNPCByString (kActor, "ChaurusWormVag")
-		fctUtils.ApplyBodyChange( kActor, "ChaurusWormVag", "Belly", 1.0, StorageUtil.GetFloatValue(PlayerActor, "_SLP_buttMaxChaurusWorm" ))
+		fctUtils.ClearBodyChange( kActor, "ChaurusWormVag", "Belly" )
 
 		If (bHarvestParasite)
 			PlayerActor.AddItem(SLP_plugChaurusWormVagInventory,1)

@@ -583,112 +583,121 @@ Function clearParasiteNPCByString(Actor kActor, String sParasiteKeyword = ""  )
 
 EndFunction
 
-Function applyHiddenParasiteEffect(Actor akActor, String sParasite = ""  )
-	Actor kPlayer = Game.GetPlayer()
-	Float fMaxNodeValue
- 
-	if (sParasite == "SpiderEgg" )  
-		fMaxNodeValue = StorageUtil.GetFloatValue(kPlayer, "_SLP_bellyMaxSpiderEgg" )
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Belly", 2.0, fMaxNodeValue )
+; Shape a parasite gives while it is inside the host (device worn or hidden) - single source for refresh and hidden parasites
+Function applyParasiteBodyShape(Actor akActor, String sParasite = ""  )
 
-	elseif (sParasite == "SpiderPenis" )  
-		; ApplyBodyChange( akActor, sParasite, "Belly", 2.0, 2.0 )
+	if (StorageUtil.GetIntValue(akActor, "_SLP_iHiddenParasite_" + sParasite) == 1) && (getHiddenParasiteBodyPart( sParasite ) != "")
+		applyHiddenParasiteEffect( akActor, sParasite )
 
-	elseif (sParasite == "ChaurusWorm" )  
-		fMaxNodeValue = StorageUtil.GetFloatValue(kPlayer, "_SLP_buttMaxChaurusWorm" )
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Butt", 2.0, fMaxNodeValue )
-		
-	elseif (sParasite == "ChaurusWormVag" )  
-		fMaxNodeValue = StorageUtil.GetFloatValue(kPlayer, "_SLP_bellyMaxChaurusWormVag" )
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Belly", 2.0, fMaxNodeValue )
-		
-	elseif (sParasite == "ChaurusQueenGag" )  
-		; ApplyBodyChange( akActor, sParasite, "Belly", 2.0, 2.0 )
-		
-	elseif (sParasite == "ChaurusQueenVag" )  
-		fMaxNodeValue = StorageUtil.GetFloatValue(kPlayer, "_SLP_bellyMaxChaurusQueen" ) 
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Belly", 2.0, fMaxNodeValue)
-		
-	elseif (sParasite == "ChaurusQueenSkin" )  
-		; fctUtils.ApplyBodyChange( akActor, sParasite, "Breast", 2.0, 2.0 )
-		
-	elseif (sParasite == "ChaurusQueenArmor" )  
-		; fctUtils.ApplyBodyChange( akActor, sParasite, "Breast", 2.0, 2.0 )
-		
-	elseif (sParasite == "ChaurusQueenBody" )  
-		; fctUtils.ApplyBodyChange( akActor, sParasite, "Breast", 2.0, 2.0 )
+	elseif (sParasite == "SpiderEgg" ) || (sParasite == "SpiderPenis" )
+		fctParasiteSpiderEgg.applySpiderEggBelly( akActor, StorageUtil.GetIntValue(akActor, "_SLP_iSpiderEggCount") )
 
-		fMaxNodeValue = StorageUtil.GetFloatValue(kPlayer, "_SLP_bellyMaxChaurusQueen" ) 
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Belly", 2.0, fMaxNodeValue)
-		
-	elseif (sParasite == "TentacleMonster" )  
-		fMaxNodeValue = StorageUtil.GetFloatValue(kPlayer, "_SLP_breastMaxTentacleMonster" )
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Belly", 2.0, fMaxNodeValue )
-		
-	elseif (sParasite == "LivingArmor" )  
-		fMaxNodeValue = StorageUtil.GetFloatValue(kPlayer, "_SLP_breastMaxLivingArmor" )
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Belly", 2.0, fMaxNodeValue )
-		
-	elseif (sParasite == "FaceHugger" ) || (sParasite == "HipHugger" ) 
-		fMaxNodeValue = StorageUtil.GetFloatValue(kPlayer, "_SLP_bellyMaxFaceHugger"  )
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Belly", 2.0, fMaxNodeValue )
-		
-	elseif (sParasite == "FaceHuggerGag" )  
-		fMaxNodeValue = StorageUtil.GetFloatValue(kPlayer, "_SLP_bellyMaxFaceHugger"  )
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Belly", 2.0, fMaxNodeValue )
-		
-	elseif (sParasite == "Barnacles" )  
-		; ApplyBodyChange( akActor, sParasite, "Belly", 2.0, 2.0 )
+	elseif (sParasite == "ChaurusWorm" )
+		fctParasiteChaurusWorm.applyChaurusWormButt( akActor )
+
+	elseif (sParasite == "ChaurusWormVag" )
+		fctParasiteChaurusWorm.applyChaurusWormVagBelly( akActor )
+
+	elseif (sParasite == "TentacleMonster" )
+		fctParasiteTentacleMonster.applyTentacleMonsterBreast( akActor )
+
+	elseif (sParasite == "LivingArmor" )
+		fctParasiteLivingArmor.applyLivingArmorBreast( akActor )
+
+	elseif (sParasite == "FaceHugger" ) || (sParasite == "FaceHuggerGag" )
+		fctParasiteFaceHugger.applyFaceHuggerBelly( akActor )
 
 	endif
 
 EndFunction
 
+; Body change layer ("Parasite:BodyPart") a parasite applies while inside the host - "" when it has no body change
+String Function getBodyShapeLayer(String sParasite = ""  )
+
+	if (sParasite == "SpiderEgg" ) || (sParasite == "SpiderPenis" )
+		return "SpiderEgg:Belly"
+
+	elseif (sParasite == "ChaurusWorm" )
+		return "ChaurusWorm:Butt"
+
+	elseif (sParasite == "ChaurusWormVag" )
+		return "ChaurusWormVag:Belly"
+
+	elseif (sParasite == "TentacleMonster" )
+		return "TentacleMonster:Breast"
+
+	elseif (sParasite == "LivingArmor" )
+		return "LivingArmor:Breast"
+
+	elseif (sParasite == "FaceHugger" ) || (sParasite == "FaceHuggerGag" )
+		return "FaceHugger:Belly"
+
+	endif
+
+	return ""
+EndFunction
+
+; Hidden parasites (device removed, parasite still inside) use the same layer key and body part as the worn parasite
+String Function getHiddenParasiteBodyPart(String sParasite = ""  )
+
+	if (sParasite == "SpiderEgg" ) || (sParasite == "ChaurusWormVag" ) || (sParasite == "ChaurusQueenVag" ) || (sParasite == "ChaurusQueenBody" ) || (sParasite == "FaceHugger" ) || (sParasite == "HipHugger" ) || (sParasite == "FaceHuggerGag" )
+		return "Belly"
+
+	elseif (sParasite == "ChaurusWorm" )
+		return "Butt"
+
+	elseif (sParasite == "TentacleMonster" ) || (sParasite == "LivingArmor" )
+		return "Breast"
+
+	endif
+
+	return ""
+EndFunction
+
+String Function getHiddenParasiteMaxKey(String sParasite = ""  )
+
+	if (sParasite == "SpiderEgg" )
+		return "_SLP_bellyMaxSpiderEgg"
+
+	elseif (sParasite == "ChaurusWorm" )
+		return "_SLP_buttMaxChaurusWorm"
+
+	elseif (sParasite == "ChaurusWormVag" )
+		return "_SLP_bellyMaxChaurusWormVag"
+
+	elseif (sParasite == "ChaurusQueenVag" ) || (sParasite == "ChaurusQueenBody" )
+		return "_SLP_bellyMaxChaurusQueen"
+
+	elseif (sParasite == "TentacleMonster" )
+		return "_SLP_breastMaxTentacleMonster"
+
+	elseif (sParasite == "LivingArmor" )
+		return "_SLP_breastMaxLivingArmor"
+
+	elseif (sParasite == "FaceHugger" ) || (sParasite == "HipHugger" ) || (sParasite == "FaceHuggerGag" )
+		return "_SLP_bellyMaxFaceHugger"
+
+	endif
+
+	return ""
+EndFunction
+
+Function applyHiddenParasiteEffect(Actor akActor, String sParasite = ""  )
+	String sBodyPart = getHiddenParasiteBodyPart( sParasite )
+
+	if (sBodyPart != "")
+		fctUtils.ApplyBodyChange( akActor, sParasite, sBodyPart, 2.0, StorageUtil.GetFloatValue(Game.GetPlayer(), getHiddenParasiteMaxKey( sParasite ) ) )
+	endif
+
+EndFunction
+
+; The parasite is visible again but still inside - restore its regular shape on the shared layer
 Function clearHiddenParasiteEffect(Actor akActor, String sParasite = ""  )
- 
-	if (sParasite == "SpiderEgg" )  
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Belly", 0.5, 2.0 )
+	String sBodyPart = getHiddenParasiteBodyPart( sParasite )
 
-	elseif (sParasite == "SpiderPenis" )  
-		; ApplyBodyChange( akActor, sParasite, "Belly", 0.5, 2.0 )
-
-	elseif (sParasite == "ChaurusWorm" )  
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Butt", 0.5, 2.0 )
-		
-	elseif (sParasite == "ChaurusWormVag" )  
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Belly", 0.5, 2.0 )
-		
-	elseif (sParasite == "ChaurusQueenGag" )  
-		; ApplyBodyChange( akActor, sParasite, "Belly", 0.5, 2.0 )
-		
-	elseif (sParasite == "ChaurusQueenVag" )  
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Belly", 0.5, 2.0 )
-		
-	elseif (sParasite == "ChaurusQueenSkin" )  
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Breast", 0.5, 2.0 )
-		
-	elseif (sParasite == "ChaurusQueenArmor" )  
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Breast", 0.5, 2.0 )
-		
-	elseif (sParasite == "ChaurusQueenBody" )  
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Belly", 0.5, 2.0 )
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Breast", 0.5, 2.0 )
-		
-	elseif (sParasite == "TentacleMonster" )  
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Belly", 0.5, 2.0 )
-		
-	elseif (sParasite == "LivingArmor" )  
-		fctUtils.ApplyBodyChange( akActor, sParasite, "Belly", 0.5, 2.0 )
-		
-	elseif (sParasite == "FaceHugger" )  || (sParasite == "HipHugger" )  
-		; ApplyBodyChange( akActor, sParasite, "Belly", 0.5, 2.0 )
-		
-	elseif (sParasite == "FaceHuggerGag" )  
-		; ApplyBodyChange( akActor, sParasite, "Belly", 0.5, 2.0 )
-		
-	elseif (sParasite == "Barnacles" )  
-		; ApplyBodyChange( akActor, sParasite, "Belly", 0.5, 2.0 )
-
+	if (sBodyPart != "")
+		fctUtils.ClearBodyChange( akActor, sParasite, sBodyPart )
+		applyParasiteBodyShape( akActor, sParasite )
 	endif
 
 EndFunction
@@ -1108,7 +1117,7 @@ Bool Function tryParasiteNextStage(Actor kActor, String sParasite)
 		            Debug.SendAnimationEvent(kActor, "IdleForceDefaultState")
 
 				 	kActor.AddItem(ChaurusEgg, (iNumChaurusEggs))
-				 	StorageUtil.SetIntValue(kActor, "_SLP_iChaurusEggCount", 0 )
+				 	fctParasiteChaurusQueen.setQueenChaurusEggCount(kActor, 0)
 	
 				 	; if (iChaurusEggsCount>5)
 				 	;	fctParasiteEstrus.triggerEstrusChaurusBirth(  kActor, "ChaurusEgg", 5  )
@@ -1193,25 +1202,11 @@ Bool Function tryParasiteNextStage(Actor kActor, String sParasite)
 	return bSuccess
 EndFunction
 
+; Pheromones guarantee the charm: every hit or activation forces a scene
 Function tryCharmSpider(Actor Target)
 	Actor kPlayer = Game.GetPlayer()
- 	Int iChaurusQueenStage = StorageUtil.GetIntValue(kPlayer, "_SLP_iChaurusQueenStage")
- 	Int iCharmThreshold = 50
 
- 	if (StorageUtil.GetIntValue(kPlayer, "_SLP_iSpiderCharmON")==1)
- 		; Charm is in progress - no need for more checks (needed for magic attackes)
- 		return
- 	endif
-
-
-	if fctUtils.checkIfSpider ( Target ) && (StorageUtil.GetIntValue(kPlayer, "_SLP_iSpiderCharmON") == 0) && (StorageUtil.GetIntValue(kPlayer, "_SLP_iSpiderPheromoneON") == 1)
-
-		; Add code using Hormones pheromone levels
-		iCharmThreshold = iCharmThreshold + ((StorageUtil.GetFloatValue(kPlayer, "_SLH_fHormonePheromones") as Int) / 2)
-		Debug.Trace("[SLP] Charm Spider - iCharmThreshold: " + iCharmThreshold)
-		; Debug.Notification("[SLP] Charm Spider - iCharmThreshold: " + iCharmThreshold)
-
-		If (Utility.RandomInt(0,100)<=iCharmThreshold)  
+	if fctUtils.checkIfSpider ( Target ) && (StorageUtil.GetIntValue(kPlayer, "_SLP_iSpiderPheromoneON") == 1)
 			Debug.Notification("[SLP] Charm Spider" )
 		    Debug.Messagebox(" The spider is under your spell.") 
 		 	kPlayer.AddToFaction(SpiderFaction)
@@ -1232,18 +1227,11 @@ Function tryCharmSpider(Actor Target)
 
 			_SLP_GV_numCharmSpider.Mod(1.0)
 			ParasiteSex(kPlayer, Target)			
-		else
-			; Debug.Notification("[SLP] Charm Spider - Failed" )
-			debugTrace("[SLP] Charm Spider - Failed" )
-			debugTrace("[SLP]       iCharmThreshold: " + iCharmThreshold)
-			debugTrace("[SLP]       checkIfSpider: " + fctUtils.checkIfSpider ( Target ))
-			debugTrace("[SLP]       _SLP_iSpiderPheromoneON: " + StorageUtil.GetIntValue(kPlayer, "_SLP_iSpiderPheromoneON"))
-			debugTrace("[SLP]       _SLH_fHormonePheromones: " + StorageUtil.GetFloatValue(kPlayer, "_SLH_fHormonePheromones"))			
-		endif
 
 	else
-		; Debug.Notification("[SLP] Charm Spider - Failed" )
 		debugTrace("[SLP] Charm Spider - Failed" )
+		debugTrace("[SLP]       checkIfSpider: " + fctUtils.checkIfSpider ( Target ))
+		debugTrace("[SLP]       _SLP_iSpiderPheromoneON: " + StorageUtil.GetIntValue(kPlayer, "_SLP_iSpiderPheromoneON"))
 
 	endif
 
@@ -1276,24 +1264,11 @@ Function tryPlayerSpiderStage()
 	endif
 Endfunction
 
+; Pheromones guarantee the charm: every hit or activation forces a scene
 Function tryCharmChaurus(Actor Target)
 	Actor kPlayer = Game.GetPlayer()
- 	Int iChaurusQueenStage = StorageUtil.GetIntValue(kPlayer, "_SLP_iChaurusQueenStage")
- 	Int iCharmThreshold = 50
 
- 	; if (StorageUtil.GetIntValue(kPlayer, "_SLP_iChaurusCharmON")==1)
- 		; Charm is in progress - no need for more checks (needed for magic attackes)
- 	;	return
- 	; endif
-
-	if fctUtils.checkIfChaurus ( Target ) && (StorageUtil.GetIntValue(kPlayer, "_SLP_iChaurusCharmON") == 0) && (StorageUtil.GetIntValue(kPlayer, "_SLP_iChaurusPheromoneON") == 1)
-
-		; Add code using Hormones pheromone levels
-		iCharmThreshold = iCharmThreshold + ((StorageUtil.GetFloatValue(kPlayer, "_SLH_fHormonePheromones") as Int) / 2)
-		Debug.Trace("[SLP] Charm Chaurus - iCharmThreshold: " + iCharmThreshold)
-		; Debug.Notification("[SLP] Charm Chaurus - iCharmThreshold: " + iCharmThreshold)
-
-		If (Utility.RandomInt(0,100)<=iCharmThreshold)   
+	if fctUtils.checkIfChaurus ( Target ) && (StorageUtil.GetIntValue(kPlayer, "_SLP_iChaurusPheromoneON") == 1)
 			Debug.Notification("[SLP] Charm Chaurus - success" )
 		    Debug.Messagebox(" The Chaurus is under your spell")    
 		 	kPlayer.AddToFaction(ChaurusFaction)
@@ -1317,18 +1292,11 @@ Function tryCharmChaurus(Actor Target)
 			endif
 
 			ParasiteSex(kPlayer, Target)
-		else
-			; Debug.Notification("[SLP] Charm Chaurus - Failed" )
-			debugTrace("[SLP] Charm Chaurus - Failed" )
-			debugTrace("[SLP]       iCharmThreshold: " + iCharmThreshold)
-			debugTrace("[SLP]       checkIfChaurus: " + fctUtils.checkIfChaurus ( Target ))
-			debugTrace("[SLP]       _SLP_iChaurusPheromoneON: " + StorageUtil.GetIntValue(kPlayer, "_SLP_iChaurusPheromoneON"))
-			debugTrace("[SLP]       _SLH_fHormonePheromones: " + StorageUtil.GetFloatValue(kPlayer, "_SLH_fHormonePheromones"))
-		endif
 
 	else
-		; Debug.Notification("[SLP] Charm Chaurus - Failed" )
 		debugTrace("[SLP] Charm Chaurus - Failed" )
+		debugTrace("[SLP]       checkIfChaurus: " + fctUtils.checkIfChaurus ( Target ))
+		debugTrace("[SLP]       _SLP_iChaurusPheromoneON: " + StorageUtil.GetIntValue(kPlayer, "_SLP_iChaurusPheromoneON"))
 
 	endif
 EndFunction
@@ -1546,6 +1514,25 @@ EndFunction
 
 ; -------------------------------------------------------
 ; Wrapper functions for compatibility 
+; Parasite currently rolls hourly flares (Spriggan roots only while wet, Chaurus Queen during its transformation stages)
+Bool Function isFlareEligible( Actor akActor,  String sParasite  )
+	If (sParasite == "SprigganRoot")
+		Return isInfectedByString( akActor,  "SprigganRoot" ) && SLP_fcts_flares.IsHostWet(akActor)
+	EndIf
+
+	Return isFlareParasitePresent( akActor,  sParasite )
+EndFunction
+
+; Parasite is carried by the host, regardless of conditions that pause its flares
+Bool Function isFlareParasitePresent( Actor akActor,  String sParasite  )
+	If (sParasite == "ChaurusQueen")
+		Int iChaurusQueenStage = StorageUtil.GetIntValue(akActor, "_SLP_iChaurusQueenStage")
+		Return (iChaurusQueenStage>=1) && (iChaurusQueenStage<=5)
+	EndIf
+
+	Return isInfectedByString( akActor,  sParasite )
+EndFunction
+
 Bool Function isInfectedByString( Actor akActor,  String sParasite  )
 	Bool isInfected = False
 

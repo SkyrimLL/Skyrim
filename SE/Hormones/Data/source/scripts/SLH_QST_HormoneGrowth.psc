@@ -548,6 +548,7 @@ Event OnSleepStop(bool abInterrupted)
 	debugTrace("Time slept: " + fHoursSleep)
 
 	; After sleep
+	SLH_fctBimboBegForSex.closeWindow()
 	applyHormonalChanges(PlayerActor)
 
 	bShapeChangeEvent = fctBodyShape.tryTGEvent(PlayerActor,fHoursSleep)
