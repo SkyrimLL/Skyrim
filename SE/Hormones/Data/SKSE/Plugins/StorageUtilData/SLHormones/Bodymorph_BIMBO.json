@@ -1,0 +1,30 @@
+{
+	"float" : 
+	{
+		"breasts" : 0.6, 
+		"breastgravity" : 0.0,
+		"breastcleavage" : 0.25,
+		"breaststogether" : 0.1, 
+		"breastsfantasy" : 0.35,
+
+		"nippleperkiness" : 0.1,
+		"nipplelength" : 0.2,
+		"nipplesize" : 0.3,
+
+		"belly" : 0.0,
+		"bigbelly" : 0.0,
+		"pregnancybelly": 0.25,
+		"bellyfrontdownfat_v2" : 0.0,
+		"bellyunder_v2" : 0.0,
+		"hips" : 0.08,
+		"hipsupperwidth" : -0.25,
+		"widewaistline" : -0.1,
+
+		"butt" : 0.1,
+		"applecheeks" : 0.12,
+		"chubbybutt" : 0.0,
+		"musclebutt" : 0.0,
+
+		"thighs" : 0.08
+	}
+}

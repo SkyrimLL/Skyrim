@@ -134,6 +134,7 @@ float Property XPMSELIB_VERSION = 3.0 AutoReadOnly
 int			_startingLibido			= 30
 int			_sexActivityThreshold	= 2
 int			_sexActivityBuffer		= 3
+int			_bodyTypeCooldownDays	= 5
 float 		_baseSwellFactor 		= 10.0
 float 		_baseShrinkFactor 		= 5.0
 bool		_linkFactorsToGrowth	= true
@@ -340,6 +341,7 @@ event OnPageReset(string a_page)
 	_startingLibido = GV_startingLibido.GetValue() as Int
 	_sexActivityThreshold = StorageUtil.GetIntValue(PlayerActor, "_SLH_iSexActivityThreshold") 
 	_sexActivityBuffer = StorageUtil.GetIntValue(PlayerActor, "_SLH_iSexActivityBuffer") 
+	_bodyTypeCooldownDays = SLH_fctBodyShape.getBodyTypeCooldownDays(PlayerActor)
 	_baseSwellFactor = StorageUtil.GetFloatValue(PlayerActor, "_SLH_fBaseSwellFactor")
 	_baseShrinkFactor = StorageUtil.GetFloatValue(PlayerActor, "_SLH_fBaseShrinkFactor")
 	_linkFactorsToGrowth = StorageUtil.GetIntValue(PlayerActor, "_SLH_iLinkFactorsToGrowth") as Bool
@@ -566,6 +568,8 @@ event OnPageReset(string a_page)
 			sBodyType = "Slim to Fit"
 		elseif (iBodyType == 4)
 			sBodyType = "Succubus"
+		elseif (iBodyType == 5)
+			sBodyType = "Bimbo"
 		endif
 
 		AddTextOption("$ BodyType = {" + sBodyType + "}", "", OPTION_FLAG_DISABLED)
@@ -716,6 +720,7 @@ event OnPageReset(string a_page)
 		; AddSliderOptionST("STATE_LIBIDO","Starting libido", _startingLibido as Float) 
 		AddSliderOptionST("STATE_SEX_TRIGGER","$SLH_sSEX_TRIGGER", _sexActivityThreshold as Float)		
 		AddSliderOptionST("STATE_SEX_BUFFER","$SLH_sSEX_BUFFER", _sexActivityBuffer as Float)
+		AddSliderOptionST("STATE_BODY_TYPE_COOLDOWN","$SLH_sBODY_TYPE_COOLDOWN", _bodyTypeCooldownDays as Float)
 
 		AddEmptyOption()
 		SetCursorPosition(1)
@@ -1371,6 +1376,31 @@ state STATE_SEX_BUFFER ; SLIDER
 
 	event OnHighlightST()
 		SetInfoText("$SLH_sSEX_BUFFER_DESC")
+	endEvent
+endState
+; AddSliderOptionST("STATE_BODY_TYPE_COOLDOWN","Body type change cooldown", _bodyTypeCooldownDays)
+state STATE_BODY_TYPE_COOLDOWN ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( SLH_fctBodyShape.getBodyTypeCooldownDays(PlayerActor) )
+		SetSliderDialogDefaultValue( 5 )
+		SetSliderDialogRange( 0, 30 )
+		SetSliderDialogInterval( 1 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		int thisValue = value as int
+		StorageUtil.SetIntValue(PlayerActor, "_SLH_iBodyTypeCooldownDays",thisValue)
+		SetSliderOptionValueST( thisValue )
+	endEvent
+
+	event OnDefaultST()
+		Int thisValue = 5
+		StorageUtil.SetIntValue(PlayerActor, "_SLH_iBodyTypeCooldownDays",thisValue)
+		SetSliderOptionValueST( thisValue )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLH_sBODY_TYPE_COOLDOWN_DESC")
 	endEvent
 endState
 ; AddToggleOptionST("STATE_CHANGE_NODES","Change NetImmerse Nodes", _useNodes)

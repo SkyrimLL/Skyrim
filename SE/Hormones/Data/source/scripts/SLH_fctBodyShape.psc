@@ -38,6 +38,7 @@ Int                   	Property SLIM_TO_FAT          = 1 AutoReadOnly
 Int                   	Property SLIM_TO_SEXY         = 2 AutoReadOnly
 Int                   	Property SLIM_TO_FIT          = 3 AutoReadOnly
 Int                   	Property SUCCUBUS             = 4 AutoReadOnly
+Int                   	Property BIMBO                = 5 AutoReadOnly
 
 int Property MAX_PRESETS = 4 AutoReadOnly
 int Property MAX_MORPHS = 19 AutoReadOnly
@@ -547,24 +548,23 @@ function alterBodyAfterRest(Actor kActor)
 	if (iLockedBodyType != 0)
 		; Permanent transformation - body type is forced and always behaves as a sexy body
 		bWeightIsFat = False
-		StorageUtil.SetIntValue(kActor, "_SLH_iBodyType", iLockedBodyType)
+		applyLockedBodyType(kActor, iLockedBodyType)
 		if (iLockedBodyType == SUCCUBUS)
 			Debug.Notification("Your daedric body grows more alluring")
 		else
-			Debug.Notification("You feel sexier")
+			Debug.Notification("Your bimbo body grows even curvier")
 		endif
 
-	elseif (fLibido >= 80)
-		StorageUtil.SetIntValue(kActor, "_SLH_iBodyType", SLIM_TO_SEXY) ; slim to sexy
-		Debug.Notification("You feel sexier")
+	else
+		Int iBodyType = applyBodyTypeInertia(kActor, selectHormoneBodyType(fLibido, fMetabolism))
 
-	elseif (fMetabolism >= 60)
-		StorageUtil.SetIntValue(kActor, "_SLH_iBodyType", SLIM_TO_FIT) ; slim to fit / muscular
-		Debug.Notification("You feel more fit")
-
-	else  
-		StorageUtil.SetIntValue(kActor, "_SLH_iBodyType", SLIM_TO_FAT) ; slim to fat
-		Debug.Notification("You feel more voluptuous")
+		if (iBodyType == SLIM_TO_SEXY)
+			Debug.Notification("You feel sexier")
+		elseif (iBodyType == SLIM_TO_FIT)
+			Debug.Notification("You feel more fit")
+		else
+			Debug.Notification("You feel more voluptuous")
+		endif
 
 	endif
 
@@ -2714,6 +2714,8 @@ EndFunction
 ;  	1 - slim to fat
 ;  	2 - slim to sexy
 ; 	3 - slim to fit
+; 	4 - succubus (locked succubus transformation only)
+; 	5 - bimbo (locked bimbo transformation only)
 
 Function SLHSetNodeScale(Actor akActor, string nodeName, float value, bool isFemale)
 	; string modName = "SexLab_Hormones.esp"
@@ -2753,14 +2755,63 @@ Function SLHSetNodeScale(Actor akActor, string nodeName, float value, bool isFem
 	EndIf
 EndFunction
 
-; Permanent transformations override the hormone-driven body type. Returns 0 when no transformation lock applies.
+; Permanent transformations override the hormone-driven body type with their dedicated body type.
+; Succubus takes precedence over bimbo when both are locked in. Returns 0 when no transformation lock applies.
 Int Function getLockedBodyType(Actor kActor)
 	If (StorageUtil.GetIntValue(kActor, "_SLH_succubusTransformFinal") == 1)
 		Return SUCCUBUS
 	ElseIf (StorageUtil.GetIntValue(kActor, "_SLH_bimboTransformLocked") == 1)
-		Return SLIM_TO_SEXY
+		Return BIMBO
 	EndIf
 	Return 0
+EndFunction
+
+; Locked transformations bypass the cooldown, but still record the change date so hormones
+; cannot immediately swap the body type back once the lock is lifted.
+Function applyLockedBodyType(Actor kActor, Int iLockedBodyType)
+	If (StorageUtil.GetIntValue(kActor, "_SLH_iBodyType") != iLockedBodyType)
+		StorageUtil.SetIntValue(kActor, "_SLH_iBodyType", iLockedBodyType)
+		StorageUtil.SetFloatValue(kActor, "_SLH_fBodyTypeChangeDate", Utility.GetCurrentGameTime())
+	EndIf
+EndFunction
+
+; Body type the current hormone levels are pulling towards
+Int Function selectHormoneBodyType(Float fLibido, Float fMetabolism)
+	If (fLibido >= 80)
+		Return SLIM_TO_SEXY
+	ElseIf (fMetabolism >= 60)
+		Return SLIM_TO_FIT
+	EndIf
+	Return SLIM_TO_FAT
+EndFunction
+
+; Days a body type must be held before hormones can switch it again. 0 disables the cooldown.
+Int Function getBodyTypeCooldownDays(Actor kActor) global
+	Return StorageUtil.GetIntValue(kActor, "_SLH_iBodyTypeCooldownDays", 5)
+EndFunction
+
+; Gives body types inertia: a new body type is only adopted once the current one has been held
+; for the cooldown period, preventing flip flopping when hormones hover around a threshold.
+; Returns the body type in effect after the check.
+Int Function applyBodyTypeInertia(Actor kActor, Int iDesiredBodyType)
+	Int iCurrentBodyType = StorageUtil.GetIntValue(kActor, "_SLH_iBodyType")
+	If (iDesiredBodyType == iCurrentBodyType)
+		Return iCurrentBodyType
+	EndIf
+
+	Float fNow = Utility.GetCurrentGameTime()
+	If StorageUtil.HasFloatValue(kActor, "_SLH_fBodyTypeChangeDate")
+		Float fDaysHeld = fNow - StorageUtil.GetFloatValue(kActor, "_SLH_fBodyTypeChangeDate")
+		If (fDaysHeld < getBodyTypeCooldownDays(kActor) as Float)
+			debugTrace("  body type change to " + iDesiredBodyType + " on cooldown - keeping " + iCurrentBodyType + " (held " + fDaysHeld + " days)")
+			Return iCurrentBodyType
+		EndIf
+	EndIf
+
+	StorageUtil.SetIntValue(kActor, "_SLH_iBodyType", iDesiredBodyType)
+	StorageUtil.SetFloatValue(kActor, "_SLH_fBodyTypeChangeDate", fNow)
+	debugTrace("  body type changed from " + iCurrentBodyType + " to " + iDesiredBodyType)
+	Return iDesiredBodyType
 EndFunction
 
 Int Function getBodyType(Actor kActor)
@@ -2780,6 +2831,8 @@ String Function getBodymorphProfile(Int iBodyType)
 		Return "/SLHormones/Bodymorph_SLIM_TO_SEXY"
 	ElseIf (iBodyType == SUCCUBUS)
 		Return "/SLHormones/Bodymorph_SUCCUBUS"
+	ElseIf (iBodyType == BIMBO)
+		Return "/SLHormones/Bodymorph_BIMBO"
 	EndIf
 	Return "/SLHormones/Bodymorph"
 EndFunction
