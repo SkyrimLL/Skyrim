@@ -1686,7 +1686,7 @@ function tryBimboCompulsion(Actor bimbo, String sCompulsion)
 	bBimboCompulsionActive = False
 endFunction
 
-; Riding, in a SexLab scene, in furniture/animation, scripted scene, or player controls locked
+; Riding, in a SexLab scene, in furniture/animation, scripted scene, in dialogue, or player controls locked
 Bool function isBimboBusy(Actor bimbo)
 	If bimbo.IsDead() || bimbo.IsOnMount() || bimbo.IsBleedingOut() || bimbo.IsInKillMove()
 		Return True
@@ -1697,6 +1697,11 @@ Bool function isBimboBusy(Actor bimbo)
 	EndIf
 
 	If (bimbo.GetSitState() != 0) || (bimbo.GetCurrentScene() != None) || Utility.IsInMenuMode()
+		Return True
+	EndIf
+
+	; The Dialogue Menu does not pause the game, so IsInMenuMode() misses it
+	If UI.IsMenuOpen("Dialogue Menu") || bimbo.IsInDialogueWithPlayer()
 		Return True
 	EndIf
 

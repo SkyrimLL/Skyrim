@@ -492,6 +492,8 @@ function StopSlavery( Actor kMaster, Actor kSlave)
 
 	StorageUtil.SetIntValue(kSlave, "_SD_iEnslaved", 0)
 	StorageUtil.SetIntValue(kSlave, "_SD_iSold", 0)
+	SetSlavePunished(kSlave, False)
+	ReleaseLeashedSlave(kMaster, kSlave)
 	_SDGVP_enslaved.SetValue( 0 )
 
 	; Compatibility with other mods
@@ -1343,6 +1345,8 @@ Function InitMasterSatisfaction(Actor kMaster, Actor kSlave)
 	StorageUtil.SetIntValue(kMaster, "_SD_iSatDaysElapsed", 0)
 	StorageUtil.SetIntValue(kMaster, "_SD_iDebtPaidTotal", 0)
 	StorageUtil.SetFloatValue(kSlave, "_SD_fLastCheckpointTime", Utility.GetCurrentGameTime())
+	SetSlavePunished(kSlave, False)
+	SetSlaveLeashed(kSlave, False)
 
 	SyncSatisfactionLegacyValues(kMaster, kSlave)
 
@@ -1540,6 +1544,11 @@ Function SlaveryCheckpoint(Actor kMaster, Actor kSlave)
 
 	debugTrace(" Satisfaction checkpoint - satisfaction: " + iSatisfaction + "%")
 
+	If (kMaster)
+		UpdatePunishedState(kSlave, iSatisfaction)
+		UpdateLeashedState(kMaster, kSlave, iSatisfaction)
+	EndIf
+
 	If (IsCreatureMaster(kMaster))
 		CheckpointCreatureMaster(kMaster, kSlave, iSatisfaction, iRandomNum)
 	Else
@@ -1651,6 +1660,135 @@ Function CheckpointHumanoidMaster(Actor kMaster, Actor kSlave, Int iSatisfaction
 			debugTrace(" Satisfaction checkpoint - master ignores you")
 		EndIf
 	EndIf
+EndFunction
+
+;----- Punished state
+; Satisfaction below the punished threshold at a checkpoint flags the slave as punished.
+; While punished, the arms are bound at each checkpoint (if free) until satisfaction rises above the pardon threshold.
+
+Int Function GetSatPunishedThreshold()
+	Return StorageUtil.GetIntValue(none, "_SD_iSatPunishedThreshold", 25)
+EndFunction
+
+Int Function GetSatPardonThreshold()
+	Return StorageUtil.GetIntValue(none, "_SD_iSatPardonThreshold", 75)
+EndFunction
+
+Bool Function IsSlavePunished(Actor kSlave)
+	Return (StorageUtil.GetIntValue(kSlave, "_SD_iPunishedState") == 1)
+EndFunction
+
+Function SetSlavePunished(Actor kSlave, Bool bPunished)
+	StorageUtil.SetIntValue(kSlave, "_SD_iPunishedState", bPunished as Int)
+EndFunction
+
+Function UpdatePunishedState(Actor kSlave, Int iSatisfaction)
+	If (!IsSlavePunished(kSlave)) && (iSatisfaction < GetSatPunishedThreshold())
+		SetSlavePunished(kSlave, True)
+		Debug.Notification("Your owner has run out of patience with you.")
+		debugTrace(" Punished state - ON (satisfaction: " + iSatisfaction + "%)")
+	EndIf
+
+	If (!IsSlavePunished(kSlave))
+		Return
+	EndIf
+
+	If (iSatisfaction > GetSatPardonThreshold())
+		ReleasePunishedSlave(kSlave)
+	ElseIf (!fctOutfit.isWristRestraintEquipped(kSlave))
+		BindPunishedSlave(kSlave)
+	EndIf
+EndFunction
+
+Function BindPunishedSlave(Actor kSlave)
+	; Punishment length is in units of 0.075 days - long enough that the timer never releases the arms before the pardon
+	Debug.Notification("Your owner binds your arms as punishment.")
+	fctOutfit.QueueSlavePunishment(kSlave, "WristRestraint", 1000.0)
+	debugTrace(" Punished state - arms bound")
+EndFunction
+
+Function ReleasePunishedSlave(Actor kSlave)
+	SetSlavePunished(kSlave, False)
+	Debug.Notification("Your owner releases your arms.")
+	debugTrace(" Punished state - OFF")
+
+	; Only remove a binding managed by the SD punishment queue - leave devices from other sources alone
+	Form kwArmBinding = fctOutfit.getDeviousKeywordByString("WristRestraint") as Form
+	If (kwArmBinding == None) || (StorageUtil.GetFloatValue(kwArmBinding, "_SD_fPunishmentDuration") <= 0.0)
+		Return
+	EndIf
+
+	If (fctOutfit.isDeviceEquippedString(kSlave, "WristRestraint"))
+		fctOutfit.ClearSlavePunishment(kSlave, "WristRestraint", True)
+	Else
+		; Not worn anymore - reset the queued duration so it is not re-equipped
+		fctOutfit.ClearSinglePunishmentDevice(kSlave, "WristRestraint")
+	EndIf
+EndFunction
+
+;----- Leashed state
+; Satisfaction below the leashed threshold at a checkpoint puts the slave on a Leash Framework leash held by the master.
+; Creature masters cannot use a leash, except Falmer.
+; The leash is held by the master, and re-applied at checkpoints if lost or changed, until satisfaction rises above the unleash threshold.
+
+Int Function GetSatLeashedThreshold()
+	Return StorageUtil.GetIntValue(none, "_SD_iSatLeashedThreshold", 10)
+EndFunction
+
+Int Function GetSatUnleashThreshold()
+	Return StorageUtil.GetIntValue(none, "_SD_iSatUnleashThreshold", 50)
+EndFunction
+
+Bool Function IsSlaveLeashed(Actor kSlave)
+	Return (StorageUtil.GetIntValue(kSlave, "_SD_iLeashedState") == 1)
+EndFunction
+
+Function SetSlaveLeashed(Actor kSlave, Bool bLeashed)
+	StorageUtil.SetIntValue(kSlave, "_SD_iLeashedState", bLeashed as Int)
+EndFunction
+
+Bool Function CanMasterLeashSlave(Actor kMaster)
+	; Only humanoid masters can handle a leash - Falmer are the one creature exception
+	If (kMaster == None)
+		Return False
+	ElseIf (fctFactions.checkIfFalmer(kMaster))
+		Return True
+	EndIf
+	Return (StorageUtil.GetIntValue(kMaster, "_SD_iMasterIsCreature") == 0) && fctFactions.checkIfNPC(kMaster)
+EndFunction
+
+Function UpdateLeashedState(Actor kMaster, Actor kSlave, Int iSatisfaction)
+	If (!CanMasterLeashSlave(kMaster))
+		If (IsSlaveLeashed(kSlave))
+			ReleaseLeashedSlave(kMaster, kSlave)
+		EndIf
+		Return
+	EndIf
+
+	If (!IsSlaveLeashed(kSlave)) && (iSatisfaction < GetSatLeashedThreshold())
+		SetSlaveLeashed(kSlave, True)
+		Debug.Notification("Your owner puts you on a leash.")
+		debugTrace(" Leashed state - ON (satisfaction: " + iSatisfaction + "%)")
+	EndIf
+
+	If (!IsSlaveLeashed(kSlave))
+		Return
+	EndIf
+
+	If (iSatisfaction > GetSatUnleashThreshold())
+		ReleaseLeashedSlave(kMaster, kSlave)
+		Debug.Notification("Your owner takes you off the leash.")
+	ElseIf (!_SDQS_fcts_leash.Leash(kMaster, kSlave))
+		debugTrace(" Leashed state - leash could not be applied (Leash Framework missing or rejected)")
+	EndIf
+EndFunction
+
+Function ReleaseLeashedSlave(Actor kMaster, Actor kSlave)
+	If (IsSlaveLeashed(kSlave))
+		debugTrace(" Leashed state - OFF")
+	EndIf
+	SetSlaveLeashed(kSlave, False)
+	_SDQS_fcts_leash.Unleash(kMaster, kSlave)
 EndFunction
 
 String Function PickRandomPunishmentDevice()
