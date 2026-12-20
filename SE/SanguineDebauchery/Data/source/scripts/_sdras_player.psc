@@ -268,6 +268,7 @@ Function _Maintenance()
 	RegisterForModEvent("PCSubLeash",   "OnSDLeash")
 	RegisterForModEvent("PCSubMasterFollow",   "OnSDMasterFollow")
 	RegisterForModEvent("PCSubMasterTravel",   "OnSDMasterTravel")
+	RegisterForModEvent("SDToggleLeash",   "OnSDToggleLeash")
 	RegisterForModEvent("SDSanguineBlessingMod",   "OnSDModSanguineBlessing") ; obsolete
 	RegisterForModEvent("SDModSanguineBlessing",   "OnSDModSanguineBlessing")
 	RegisterForModEvent("SDModMasterTrust",   "OnSDModMasterTrust")
@@ -1901,6 +1902,11 @@ Event OnSDMasterFollow(String _eventName, String _args, Float _argc = -1.0, Form
 	StorageUtil.SetIntValue(kActor,"_SD_iFollowSlave",1)
 EndEvent
  
+Event OnSDToggleLeash(String _eventName, String _args, Float _argc = -1.0, Form _sender)
+	Debug.Trace("[_sdras_player] Receiving manual leash toggle event")
+	fctSlavery.ToggleManualLeash(StorageUtil.GetFormValue(kPlayer, "_SD_CurrentOwner") as Actor, kPlayer)
+EndEvent
+
 Event OnSDMasterTravel(String _eventName, String _args, Float _argc = -1.0, Form _sender)
  	Actor kActor = _sender as Actor
 	Int iEventCode = _argc as Int

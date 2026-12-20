@@ -1348,6 +1348,7 @@ Function InitMasterSatisfaction(Actor kMaster, Actor kSlave)
 	SetSlavePunished(kSlave, False)
 	SetSlaveLeashed(kSlave, False)
 	SetMasterWalkActive(kSlave, False)
+	SetManualLeashActive(kSlave, False)
 
 	SyncSatisfactionLegacyValues(kMaster, kSlave)
 
@@ -1793,7 +1794,7 @@ EndFunction
 
 Function UpdateLeashedState(Actor kMaster, Actor kSlave, Int iSatisfaction)
 	If (!CanMasterLeashSlave(kMaster))
-		If (IsSlaveLeashed(kSlave)) || (IsMasterWalkActive(kSlave))
+		If (IsSlaveLeashed(kSlave)) || (HasNonSatisfactionLeashReason(kSlave))
 			ReleaseLeashedSlave(kMaster, kSlave)
 		EndIf
 		Return
@@ -1806,10 +1807,10 @@ Function UpdateLeashedState(Actor kMaster, Actor kSlave, Int iSatisfaction)
 	EndIf
 
 	If (IsSlaveLeashed(kSlave)) && (iSatisfaction > GetSatUnleashThreshold())
-		If (IsMasterWalkActive(kSlave))
-			; Satisfaction lifts the punishment, but the walk still requires the leash
+		If (HasNonSatisfactionLeashReason(kSlave))
+			; Satisfaction lifts the punishment, but the walk or manual leash still requires it
 			SetSlaveLeashed(kSlave, False)
-			debugTrace(" Leashed state - OFF (leash kept for the walk)")
+			debugTrace(" Leashed state - OFF (leash kept for walk or manual leash)")
 		Else
 			ReleaseLeashedSlave(kMaster, kSlave)
 			Debug.Notification("Your owner takes you off the leash.")
@@ -1817,9 +1818,13 @@ Function UpdateLeashedState(Actor kMaster, Actor kSlave, Int iSatisfaction)
 		EndIf
 	EndIf
 
-	If (IsSlaveLeashed(kSlave)) || (IsMasterWalkActive(kSlave))
+	If (IsSlaveLeashed(kSlave)) || (HasNonSatisfactionLeashReason(kSlave))
 		ApplyLeash(kMaster, kSlave)
 	EndIf
+EndFunction
+
+Bool Function HasNonSatisfactionLeashReason(Actor kSlave)
+	Return IsMasterWalkActive(kSlave) || IsManualLeashActive(kSlave)
 EndFunction
 
 Function ApplyLeash(Actor kMaster, Actor kSlave)
@@ -1846,6 +1851,7 @@ Function ReleaseLeashedSlave(Actor kMaster, Actor kSlave)
 	EndIf
 	SetSlaveLeashed(kSlave, False)
 	SetMasterWalkActive(kSlave, False)
+	SetManualLeashActive(kSlave, False)
 	_SDQS_fcts_leash.Unleash(kMaster, kSlave)
 EndFunction
 
@@ -1881,10 +1887,47 @@ Function EndMasterWalk(Actor kMaster, Actor kSlave)
 
 	SetMasterWalkActive(kSlave, False)
 	debugTrace(" Walk leash - OFF")
-	If (!IsSlaveLeashed(kSlave))
+	If (!IsSlaveLeashed(kSlave)) && (!IsManualLeashActive(kSlave))
 		_SDQS_fcts_leash.Unleash(kMaster, kSlave)
 		Debug.Notification("Your owner takes you off the leash.")
 	EndIf
+EndFunction
+
+;----- Manual leash (MCM)
+; Lets the player put the leash on for role play, or pull it off in an emergency (stuck actor, broken package, etc).
+; Turning it on keeps the slave leashed to the owner, re-applied at checkpoints, until turned off.
+; Turning it off is an emergency release: every leash reason is cleared and the leash is disconnected whoever holds it.
+; Low satisfaction or a new walk can still leash the slave again afterwards.
+
+Bool Function IsManualLeashActive(Actor kSlave)
+	Return (StorageUtil.GetIntValue(kSlave, "_SD_iManualLeash") == 1)
+EndFunction
+
+Function SetManualLeashActive(Actor kSlave, Bool bActive)
+	StorageUtil.SetIntValue(kSlave, "_SD_iManualLeash", bActive as Int)
+EndFunction
+
+Function ToggleManualLeash(Actor kMaster, Actor kSlave)
+	If (_SDQS_fcts_leash.IsLeashed(kSlave))
+		ReleaseLeashedSlave(kMaster, kSlave)
+		_SDQS_fcts_leash.ForceUnleash(kSlave)
+		Debug.Notification("You are released from the leash.")
+		debugTrace(" Manual leash - OFF (emergency release)")
+		Return
+	EndIf
+
+	If (!_SDQS_fcts_leash.IsAvailable())
+		Debug.Notification("Leash Framework is not installed.")
+		Return
+	ElseIf (StorageUtil.GetIntValue(kSlave, "_SD_iEnslaved") != 1) || (!CanMasterLeashSlave(kMaster))
+		Debug.Notification("You need an owner who can hold a leash.")
+		Return
+	EndIf
+
+	SetManualLeashActive(kSlave, True)
+	Debug.Notification("Your owner puts you on a leash.")
+	debugTrace(" Manual leash - ON")
+	ApplyLeash(kMaster, kSlave)
 EndFunction
 
 String Function PickRandomPunishmentDevice()

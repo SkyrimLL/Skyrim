@@ -51,3 +51,18 @@ Bool Function Unleash(Actor kHolder, Actor kLeashed) Global
 	EndIf
 	Return LeashFramework.DisconnectLeash(kHolder, kLeashed)
 EndFunction
+
+Bool Function IsLeashed(Actor kLeashed) Global
+	If (!IsAvailable()) || (kLeashed == None)
+		Return False
+	EndIf
+	Return LeashFramework.IsLeashed(kLeashed)
+EndFunction
+
+Bool Function ForceUnleash(Actor kLeashed) Global
+	; Emergency release - disconnects the leash whoever holds it (None holder = world-anchored leash)
+	If (!IsLeashed(kLeashed))
+		Return False
+	EndIf
+	Return LeashFramework.DisconnectLeash(LeashFramework.GetLeashHolder(kLeashed), kLeashed)
+EndFunction

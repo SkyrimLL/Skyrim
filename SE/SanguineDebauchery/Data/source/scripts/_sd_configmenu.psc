@@ -99,7 +99,7 @@ Int _SDOID_config_B11
 Int _SDOID_config_B12
 Int _SDOID_config_B13
 Int _SDOID_config_B14
-
+Int _SDOID_config_B22
 Int _SDOID_config_S1
 Float _SDOID_config_S1_min = 0.0
 Float _SDOID_config_S1_max = 100.0 ; 3.0
@@ -315,6 +315,14 @@ string Function unitsToRealWorld( Float afUnits, Bool abMetric = False )
 		EndIf
 	EndIf
 
+EndFunction
+
+Int Function GetLeashToggleFlag()
+	; Releasing is always allowed (emergency) - leashing needs Leash Framework and an active enslavement
+	If ( _SDQS_fcts_leash.IsLeashed(kPlayer) ) || ( _SDQS_fcts_leash.IsAvailable() && (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 1) )
+		Return OPTION_FLAG_NONE
+	EndIf
+	Return OPTION_FLAG_DISABLED
 EndFunction
 
 Bool Function modInstalled( String asMod )
@@ -637,6 +645,7 @@ event OnPageReset(string a_page)
 			; Else
 			;	AddToggleOption("SAFE WORD", _SDGVP_config_safeword.GetValue() as Bool, OPTION_FLAG_DISABLED )
 			; EndIf
+			_SDOID_config_B22 = AddToggleOption("$SD_TOGGLE_P1_LEASH", _SDQS_fcts_leash.IsLeashed(kPlayer), GetLeashToggleFlag())
 
 			; ------ List slavery factions
 			; // iterate list from first added to last added 
@@ -800,6 +809,8 @@ event OnOptionHighlight(int a_option)
 		SetInfoText("$_SDOID_config_B14_desc")
 	ElseIf ( a_option == _SDOID_config_B21 )
 		SetInfoText("$_SDOID_config_B21_desc")
+	ElseIf ( a_option == _SDOID_config_B22 )
+		SetInfoText("$_SDOID_config_B22_desc")
 	ElseIf ( a_option == _SDOID_config_B3 )
 		SetInfoText("$_SDOID_config_B3")
 	ElseIf ( a_option == _SDOID_config_B4 )
@@ -921,6 +932,11 @@ event OnOptionSelect(int a_option)
 			Debug.MessageBox("FPOON! (Safe word. Quit this menu to apply clean up events.)")
 		Endif
 		SendModEvent("SDClearSanguineDevices")
+	ElseIf ( a_option == _SDOID_config_B22 )
+		; Handled by the player alias - the toggle shows the requested state until the page is reopened
+		SendModEvent("SDToggleLeash")
+		SetToggleOptionValue(a_option, !_SDQS_fcts_leash.IsLeashed(Game.GetPlayer()))
+		Return
 	ElseIf ( a_option == _SDOID_config_B3 )
 		_SDGVP_config_itemRemovalType.SetValue( Math.LogicalXor( 1, _SDGVP_config_itemRemovalType.GetValueInt() ) )
 		SetToggleOptionValue(a_option, _SDGVP_config_itemRemovalType.GetValue() as Bool )
