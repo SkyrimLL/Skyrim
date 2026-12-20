@@ -1008,17 +1008,21 @@ Function equipDeviceNPCByString ( Actor akActor, String sDeviceString = "", Stri
 				bDeviceEquipSuccess = equipDeviceNPC(akActor,aWornDevice)
 			endif
 
-			If (!bDeviceEquipSuccess)
-				debugTrace(" 		equipDeviceByString - device equip FAILED for " + sDeviceString)
-				Debug.Notification("[SD] equipDeviceByString FAILED: " + sDeviceString)
+			If (aWornDevice == none)
+				debugTrace(" 		equipDeviceByString - device equip FAILED for " + sDeviceString + " - no device found (missing inventory form in override)")
+				Debug.Notification("[SD] Cannot equip " + sDeviceString + ": no device found")
+			ElseIf (!bDeviceEquipSuccess)
+				debugTrace(" 		equipDeviceByString - device equip FAILED for " + sDeviceString + " - LockDevice refused " + aWornDevice)
+				Debug.Notification("[SD] Cannot equip " + sDeviceString + ": Devious Devices refused the lock")
 			endIf
  
 		else
 			debugTrace(" player is already wearing: " + sDeviceString)  
 		endIf
 
-	else
+	elseif (!bDeviceOverride)
 		debugTrace(" unknown device to equip " +  sDeviceString)  
+		Debug.Notification("[SD] Cannot equip " + sDeviceString + ": unknown device")
 
 	endif
 
@@ -2279,10 +2283,27 @@ EndFunction
 
 ; ======================== Punishment items
 
-Function QueueSlavePunishment(Actor kActor , String sDevice, Float fPunishmentLength = 1.0)
-	Keyword kwDeviceKeyword = getDeviousKeywordByString(sDevice)
+; Returns "" when a punishment device can be queued, otherwise a player-readable reason
+String Function GetQueuePunishmentBlockReason(Actor kActor, String sDevice, Keyword kwDeviceKeyword)
+	If (!kwDeviceKeyword)
+		Return "no device keyword for " + sDevice
+	ElseIf (kActor != Game.GetPlayer())
+		Return "target is not the player"
+	ElseIf (kActor.IsInCombat())
+		Return "you are in combat"
+	ElseIf (StorageUtil.GetIntValue(kActor, "_SD_iSlaveryPunishmentOn") != 1)
+		Return "punishment devices are disabled for this owner"
+	ElseIf (isDeviceEquippedString(kActor, sDevice))
+		Return sDevice + " already equipped"
+	EndIf
+	Return ""
+EndFunction
 
-	If ((kwDeviceKeyword) && (kActor == Game.GetPlayer()) && (!kActor.IsInCombat()) && (StorageUtil.GetIntValue(kActor, "_SD_iSlaveryPunishmentOn") == 1)  && (!isDeviceEquippedString(  kActor,  sDevice  )) )
+Bool Function QueueSlavePunishment(Actor kActor , String sDevice, Float fPunishmentLength = 1.0)
+	Keyword kwDeviceKeyword = getDeviousKeywordByString(sDevice)
+	String sBlockReason = GetQueuePunishmentBlockReason(kActor, sDevice, kwDeviceKeyword)
+
+	If (sBlockReason == "")
 		if (StorageUtil.FormListFind( kActor, "_SD_lActivePunishmentDevices", kwDeviceKeyword as Form) <0)
 			StorageUtil.FormListAdd( kActor, "_SD_lActivePunishmentDevices", kwDeviceKeyword as Form )
 		endif
@@ -2304,25 +2325,12 @@ Function QueueSlavePunishment(Actor kActor , String sDevice, Float fPunishmentLe
 		; check if not in list first!!!!
 		; uiPunishmentsEarned = uiPunishmentsEarned + 1
 
-
-	Else
-		If (!kwDeviceKeyword) 
-			Debug.Trace("[_sdqs_enslavement] Queue punishment: Device keyword not found ")
-		Endif
-		If (kActor == Game.GetPlayer())
-			Debug.Trace("[_sdqs_enslavement] Queue punishment: Target is not the player - not supported yet ")
-		Endif
-		If (!kActor.IsInCombat())
-			Debug.Trace("[_sdqs_enslavement] Queue punishment: Actor in combat - ignoring")
-		EndIf
-		If (StorageUtil.GetIntValue(kActor, "_SD_iSlaveryPunishmentOn") != 1)
-			Debug.Trace("[_sdqs_enslavement] Queue punishment: Punishment not allowed with this master ")
-		Endif
-		If (isDeviceEquippedString(  kActor,  sDevice  ))
-			Debug.Trace("[_sdqs_enslavement] Queue punishment: Punishment already equipped -  "+ sDevice)
-		Endif
+		Return True
 	EndIf
 
+	Debug.Notification("[SD] Punishment " + sDevice + " not applied: " + sBlockReason)
+	Debug.Trace("[_sdqs_enslavement] Queue punishment: " + sDevice + " not applied - " + sBlockReason)
+	Return False
 EndFunction
 
 Function ClearSlavePunishment(Actor kActor , String sDevice, Bool bClearNow = false)

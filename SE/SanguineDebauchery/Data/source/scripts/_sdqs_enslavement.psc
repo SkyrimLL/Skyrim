@@ -326,8 +326,12 @@ Function EnslavePlayer(Actor akMaster, Actor akSlave, Bool bLimitedRemoval = Fal
 		fctOutfit.lockDeviceByString( kSlave,  "Collar")
 	EndIf
 
+	; Must run after StartSlavery (which resets both states) and after the punishment device list is cleared
+	fctSlavery.ApplyEnslavementEntryStates(kMaster, kSlave)
+
 	if (StorageUtil.GetIntValue(kMaster, "_SD_iForcedSlavery") == 1) && (StorageUtil.GetIntValue(kSlave, "_SD_iSlaveryBindingsOn")==1)
-		if (!bIsArmBound)
+		; The punished state already binds the arms until the next checkpoint
+		if (!bIsArmBound) && (!fctSlavery.IsSlavePunished(kSlave))
 			; fctOutfit.equipDeviceByString ( "Armbinder", "" )
 			PunishSlave(kMaster, kSlave, "WristRestraint")
 		EndIf

@@ -180,6 +180,20 @@ Float _SDOID_config_S16_min = 1.0
 Float _SDOID_config_S16_max = 12.0
 Float _SDOID_config_S16_default = 2.0
 Float _SDOID_config_S16_inc = 0.5
+; Punished / leashed state satisfaction thresholds - each trigger stays below its matching clear threshold
+Int _SDOID_config_S17
+Float _SDOID_config_S17_default = 25.0
+Int _SDOID_config_S18
+Float _SDOID_config_S18_default = 75.0
+Int _SDOID_config_S19
+Float _SDOID_config_S19_default = 10.0
+Int _SDOID_config_S20
+Float _SDOID_config_S20_default = 50.0
+Float _SDOID_config_satTrigger_min = 0.0
+Float _SDOID_config_satTrigger_max = 99.0
+Float _SDOID_config_satClear_min = 1.0
+Float _SDOID_config_satClear_max = 100.0
+Float _SDOID_config_satState_inc = 1.0
 
 Int _SDOID_config_M1 ;unused
 
@@ -354,6 +368,12 @@ Function initMod( Bool bResetGlobals = False )
 		StorageUtil.SetIntValue(none, "_SD_iSatUnhappyThreshold", 20)
 		StorageUtil.SetIntValue(none, "_SD_iSatEvaluationDays", 10)
 		StorageUtil.SetFloatValue(none, "_SD_fSatCheckpointHours", 2.0)
+	EndIf
+	If (!StorageUtil.HasIntValue(none, "_SD_iSatPunishedThreshold")) || (bResetGlobals)
+		StorageUtil.SetIntValue(none, "_SD_iSatPunishedThreshold", _SDOID_config_S17_default as Int)
+		StorageUtil.SetIntValue(none, "_SD_iSatPardonThreshold", _SDOID_config_S18_default as Int)
+		StorageUtil.SetIntValue(none, "_SD_iSatLeashedThreshold", _SDOID_config_S19_default as Int)
+		StorageUtil.SetIntValue(none, "_SD_iSatUnleashThreshold", _SDOID_config_S20_default as Int)
 	EndIf
 
 	Debug.Trace("=============== _SD::START IGNORE: Testing loaded addons & mods. ==================")
@@ -543,6 +563,10 @@ event OnPageReset(string a_page)
 		_SDOID_config_S14 = AddSliderOption("$Unhappy day threshold", StorageUtil.GetIntValue(none, "_SD_iSatUnhappyThreshold", 20) as Float, "{0} %")
 		_SDOID_config_S15 = AddSliderOption("$Evaluation period", StorageUtil.GetIntValue(none, "_SD_iSatEvaluationDays", 10) as Float, "$SD_DAYS")
 		_SDOID_config_S16 = AddSliderOption("$Checkpoint interval", StorageUtil.GetFloatValue(none, "_SD_fSatCheckpointHours", 2.0), "{1} hours")
+		_SDOID_config_S17 = AddSliderOption("$SD_SLIDER_P0_SAT_PUNISHED", StorageUtil.GetIntValue(none, "_SD_iSatPunishedThreshold", 25) as Float, "{0} %")
+		_SDOID_config_S18 = AddSliderOption("$SD_SLIDER_P0_SAT_PARDON", StorageUtil.GetIntValue(none, "_SD_iSatPardonThreshold", 75) as Float, "{0} %")
+		_SDOID_config_S19 = AddSliderOption("$SD_SLIDER_P0_SAT_LEASHED", StorageUtil.GetIntValue(none, "_SD_iSatLeashedThreshold", 10) as Float, "{0} %")
+		_SDOID_config_S20 = AddSliderOption("$SD_SLIDER_P0_SAT_UNLEASH", StorageUtil.GetIntValue(none, "_SD_iSatUnleashThreshold", 50) as Float, "{0} %")
 		;###############################################################################################
 		SetCursorPosition(1)
 		AddHeaderOption("$SD_HEADER_P0_BODY") ;1 - 1
@@ -817,6 +841,14 @@ event OnOptionHighlight(int a_option)
 		SetInfoText("$Number of days before the master evaluates the slave for promotion or disposal")
 	ElseIf ( a_option == _SDOID_config_S16 )
 		SetInfoText("$Game hours between timed slavery events (punishment, sex, tasks)")
+	ElseIf ( a_option == _SDOID_config_S17 )
+		SetInfoText("$_SDOID_config_S17_desc")
+	ElseIf ( a_option == _SDOID_config_S18 )
+		SetInfoText("$_SDOID_config_S18_desc")
+	ElseIf ( a_option == _SDOID_config_S19 )
+		SetInfoText("$_SDOID_config_S19_desc")
+	ElseIf ( a_option == _SDOID_config_S20 )
+		SetInfoText("$_SDOID_config_S20_desc")
 	;#################################################################################################			
 	ElseIf ( a_option == _SDOID_config_S1 )
 		; SetInfoText("$_SDOID_config_S1")
@@ -1098,6 +1130,14 @@ event OnOptionSliderOpen(int a_option)
 		SetSliderDialogDefaultValue( _SDOID_config_S16_default )
 		SetSliderDialogRange( _SDOID_config_S16_min, _SDOID_config_S16_max )
 		SetSliderDialogInterval( _SDOID_config_S16_inc )
+	ElseIf ( a_option == _SDOID_config_S17 )
+		OpenSatStateSliderDialog("_SD_iSatPunishedThreshold", _SDOID_config_S17_default, True)
+	ElseIf ( a_option == _SDOID_config_S18 )
+		OpenSatStateSliderDialog("_SD_iSatPardonThreshold", _SDOID_config_S18_default, False)
+	ElseIf ( a_option == _SDOID_config_S19 )
+		OpenSatStateSliderDialog("_SD_iSatLeashedThreshold", _SDOID_config_S19_default, True)
+	ElseIf ( a_option == _SDOID_config_S20 )
+		OpenSatStateSliderDialog("_SD_iSatUnleashThreshold", _SDOID_config_S20_default, False)
 	EndIf
 endEvent
 
@@ -1170,8 +1210,47 @@ event OnOptionSliderAccept(int a_option, float a_value)
 	ElseIf ( a_option == _SDOID_config_S16 )
 		StorageUtil.SetFloatValue(none, "_SD_fSatCheckpointHours", a_value)
 		SetSliderOptionValue(_SDOID_config_S16, a_value, "{1} hours")
+	ElseIf ( a_option == _SDOID_config_S17 )
+		AcceptSatTriggerSlider(_SDOID_config_S17, a_value, "_SD_iSatPunishedThreshold", "_SD_iSatPardonThreshold", _SDOID_config_S18_default)
+	ElseIf ( a_option == _SDOID_config_S18 )
+		AcceptSatClearSlider(_SDOID_config_S18, a_value, "_SD_iSatPardonThreshold", "_SD_iSatPunishedThreshold", _SDOID_config_S17_default)
+	ElseIf ( a_option == _SDOID_config_S19 )
+		AcceptSatTriggerSlider(_SDOID_config_S19, a_value, "_SD_iSatLeashedThreshold", "_SD_iSatUnleashThreshold", _SDOID_config_S20_default)
+	ElseIf ( a_option == _SDOID_config_S20 )
+		AcceptSatClearSlider(_SDOID_config_S20, a_value, "_SD_iSatUnleashThreshold", "_SD_iSatLeashedThreshold", _SDOID_config_S19_default)
 	EndIf
 endEvent
+
+Function OpenSatStateSliderDialog(String sThresholdKey, Float fDefault, Bool bIsTrigger)
+	SetSliderDialogStartValue( StorageUtil.GetIntValue(none, sThresholdKey, fDefault as Int) as Float )
+	SetSliderDialogDefaultValue( fDefault )
+	If (bIsTrigger)
+		SetSliderDialogRange( _SDOID_config_satTrigger_min, _SDOID_config_satTrigger_max )
+	Else
+		SetSliderDialogRange( _SDOID_config_satClear_min, _SDOID_config_satClear_max )
+	EndIf
+	SetSliderDialogInterval( _SDOID_config_satState_inc )
+EndFunction
+
+Function AcceptSatTriggerSlider(Int iOption, Float a_value, String sTriggerKey, String sClearKey, Float fClearDefault)
+	; The state must be triggered below the satisfaction level that clears it
+	Float fClear = StorageUtil.GetIntValue(none, sClearKey, fClearDefault as Int) as Float
+	If ( a_value >= fClear )
+		a_value = fClear - 1.0
+	EndIf
+	StorageUtil.SetIntValue(none, sTriggerKey, a_value as Int)
+	SetSliderOptionValue(iOption, a_value, "{0} %")
+EndFunction
+
+Function AcceptSatClearSlider(Int iOption, Float a_value, String sClearKey, String sTriggerKey, Float fTriggerDefault)
+	; The state must be cleared above the satisfaction level that triggers it
+	Float fTrigger = StorageUtil.GetIntValue(none, sTriggerKey, fTriggerDefault as Int) as Float
+	If ( a_value <= fTrigger )
+		a_value = fTrigger + 1.0
+	EndIf
+	StorageUtil.SetIntValue(none, sClearKey, a_value as Int)
+	SetSliderOptionValue(iOption, a_value, "{0} %")
+EndFunction
 
 
 ; @implements SKI_ConfigBase

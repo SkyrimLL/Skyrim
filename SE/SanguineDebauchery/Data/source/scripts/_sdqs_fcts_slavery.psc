@@ -1347,6 +1347,7 @@ Function InitMasterSatisfaction(Actor kMaster, Actor kSlave)
 	StorageUtil.SetFloatValue(kSlave, "_SD_fLastCheckpointTime", Utility.GetCurrentGameTime())
 	SetSlavePunished(kSlave, False)
 	SetSlaveLeashed(kSlave, False)
+	SetMasterWalkActive(kSlave, False)
 
 	SyncSatisfactionLegacyValues(kMaster, kSlave)
 
@@ -1387,10 +1388,15 @@ Int Function ModMasterSatisfaction(Actor kMaster, Int iModValue, String sReason 
 	StorageUtil.SetIntValue(kMaster, "_SD_iSatisfaction", iSatisfaction)
 
 	If (iModValue != 0) && (enslavement._SDGVP_config_verboseMerits.GetValue() as Bool)
+		String sDirection = " (DOWN)"
+		If (iModValue > 0)
+			sDirection = " (UP)"
+		EndIf
+
 		If (sReason != "")
-			Debug.Notification("[SD] Satisfaction: " + iSatisfaction + "% (" + sReason + ")")
+			Debug.Notification("[SD] Satisfaction" + sDirection + ": " + iSatisfaction + "% (" + sReason + ")")
 		Else
-			Debug.Notification("[SD] Satisfaction: " + iSatisfaction + "%")
+			Debug.Notification("[SD] Satisfaction" + sDirection + ": " + iSatisfaction + "%")
 		EndIf
 	EndIf
 
@@ -1662,6 +1668,14 @@ Function CheckpointHumanoidMaster(Actor kMaster, Actor kSlave, Int iSatisfaction
 	EndIf
 EndFunction
 
+;----- Enslavement entry states
+; A new slave starts out punished and leashed - the next satisfaction checkpoint keeps or lifts each state
+
+Function ApplyEnslavementEntryStates(Actor kMaster, Actor kSlave)
+	PunishNewSlave(kSlave)
+	LeashNewSlave(kMaster, kSlave)
+EndFunction
+
 ;----- Punished state
 ; Satisfaction below the punished threshold at a checkpoint flags the slave as punished.
 ; While punished, the arms are bound at each checkpoint (if free) until satisfaction rises above the pardon threshold.
@@ -1700,11 +1714,31 @@ Function UpdatePunishedState(Actor kSlave, Int iSatisfaction)
 	EndIf
 EndFunction
 
+Function PunishNewSlave(Actor kSlave)
+	SetSlavePunished(kSlave, True)
+	debugTrace(" Punished state - ON (new slave)")
+	If (!fctOutfit.isWristRestraintEquipped(kSlave))
+		BindPunishedSlave(kSlave)
+	EndIf
+EndFunction
+
 Function BindPunishedSlave(Actor kSlave)
 	; Punishment length is in units of 0.075 days - long enough that the timer never releases the arms before the pardon
-	Debug.Notification("Your owner binds your arms as punishment.")
-	fctOutfit.QueueSlavePunishment(kSlave, "WristRestraint", 1000.0)
-	debugTrace(" Punished state - arms bound")
+	If (!fctOutfit.QueueSlavePunishment(kSlave, "WristRestraint", 1000.0))
+		Debug.Notification("Your owner tries to bind your arms, but cannot.")
+		debugTrace(" Punished state - arm binding not queued")
+		Return
+	EndIf
+
+	; Devious Devices finishes the equip asynchronously - give it a moment before checking
+	Utility.Wait(2.0)
+	If (fctOutfit.isWristRestraintEquipped(kSlave))
+		Debug.Notification("Your owner binds your arms as punishment.")
+		debugTrace(" Punished state - arms bound")
+	Else
+		Debug.Notification("Your owner tries to bind your arms, but the restraint would not lock.")
+		debugTrace(" Punished state - arm binding queued but no WristRestraint worn")
+	EndIf
 EndFunction
 
 Function ReleasePunishedSlave(Actor kSlave)
@@ -1759,7 +1793,7 @@ EndFunction
 
 Function UpdateLeashedState(Actor kMaster, Actor kSlave, Int iSatisfaction)
 	If (!CanMasterLeashSlave(kMaster))
-		If (IsSlaveLeashed(kSlave))
+		If (IsSlaveLeashed(kSlave)) || (IsMasterWalkActive(kSlave))
 			ReleaseLeashedSlave(kMaster, kSlave)
 		EndIf
 		Return
@@ -1771,16 +1805,39 @@ Function UpdateLeashedState(Actor kMaster, Actor kSlave, Int iSatisfaction)
 		debugTrace(" Leashed state - ON (satisfaction: " + iSatisfaction + "%)")
 	EndIf
 
-	If (!IsSlaveLeashed(kSlave))
+	If (IsSlaveLeashed(kSlave)) && (iSatisfaction > GetSatUnleashThreshold())
+		If (IsMasterWalkActive(kSlave))
+			; Satisfaction lifts the punishment, but the walk still requires the leash
+			SetSlaveLeashed(kSlave, False)
+			debugTrace(" Leashed state - OFF (leash kept for the walk)")
+		Else
+			ReleaseLeashedSlave(kMaster, kSlave)
+			Debug.Notification("Your owner takes you off the leash.")
+			Return
+		EndIf
+	EndIf
+
+	If (IsSlaveLeashed(kSlave)) || (IsMasterWalkActive(kSlave))
+		ApplyLeash(kMaster, kSlave)
+	EndIf
+EndFunction
+
+Function ApplyLeash(Actor kMaster, Actor kSlave)
+	; Re-applies the leash if it was lost or changed - no-op when already held by the master
+	If (!_SDQS_fcts_leash.Leash(kMaster, kSlave))
+		debugTrace(" Leashed state - leash could not be applied (Leash Framework missing or rejected)")
+	EndIf
+EndFunction
+
+Function LeashNewSlave(Actor kMaster, Actor kSlave)
+	If (!CanMasterLeashSlave(kMaster))
 		Return
 	EndIf
 
-	If (iSatisfaction > GetSatUnleashThreshold())
-		ReleaseLeashedSlave(kMaster, kSlave)
-		Debug.Notification("Your owner takes you off the leash.")
-	ElseIf (!_SDQS_fcts_leash.Leash(kMaster, kSlave))
-		debugTrace(" Leashed state - leash could not be applied (Leash Framework missing or rejected)")
-	EndIf
+	SetSlaveLeashed(kSlave, True)
+	Debug.Notification("Your owner puts you on a leash.")
+	debugTrace(" Leashed state - ON (new slave)")
+	ApplyLeash(kMaster, kSlave)
 EndFunction
 
 Function ReleaseLeashedSlave(Actor kMaster, Actor kSlave)
@@ -1788,7 +1845,46 @@ Function ReleaseLeashedSlave(Actor kMaster, Actor kSlave)
 		debugTrace(" Leashed state - OFF")
 	EndIf
 	SetSlaveLeashed(kSlave, False)
+	SetMasterWalkActive(kSlave, False)
 	_SDQS_fcts_leash.Unleash(kMaster, kSlave)
+EndFunction
+
+;----- Walk leash
+; While the master walk package is on, a humanoid (or Falmer) master keeps the slave on a leash.
+; The leash is re-applied at checkpoints if lost, and removed when the walk ends unless the slave is still in the leashed state.
+
+Bool Function IsMasterWalkActive(Actor kSlave)
+	Return (StorageUtil.GetIntValue(kSlave, "_SD_iMasterWalkLeash") == 1)
+EndFunction
+
+Function SetMasterWalkActive(Actor kSlave, Bool bActive)
+	StorageUtil.SetIntValue(kSlave, "_SD_iMasterWalkLeash", bActive as Int)
+EndFunction
+
+Function StartMasterWalk(Actor kMaster, Actor kSlave)
+	If (!CanMasterLeashSlave(kMaster))
+		Return
+	EndIf
+
+	If (!IsMasterWalkActive(kSlave)) && (!_SDQS_fcts_leash.IsLeashedTo(kMaster, kSlave))
+		Debug.Notification("Your owner puts you on a leash for the walk.")
+	EndIf
+	SetMasterWalkActive(kSlave, True)
+	debugTrace(" Walk leash - ON")
+	ApplyLeash(kMaster, kSlave)
+EndFunction
+
+Function EndMasterWalk(Actor kMaster, Actor kSlave)
+	If (!IsMasterWalkActive(kSlave))
+		Return
+	EndIf
+
+	SetMasterWalkActive(kSlave, False)
+	debugTrace(" Walk leash - OFF")
+	If (!IsSlaveLeashed(kSlave))
+		_SDQS_fcts_leash.Unleash(kMaster, kSlave)
+		Debug.Notification("Your owner takes you off the leash.")
+	EndIf
 EndFunction
 
 String Function PickRandomPunishmentDevice()

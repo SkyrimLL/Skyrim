@@ -1925,7 +1925,7 @@ Event OnSDMasterTravel(String _eventName, String _args, Float _argc = -1.0, Form
 
 		kActor.EvaluatePackage()
  		_SDGVP_enable_masterTravel.SetValue(1)
-
+		fctSlavery.StartMasterWalk(kActor, kPlayer)
 
 		If !( _SDQP_thugs.IsRunning() )
  			Debug.Trace("[_sdras_player]  >>> Starting Thugs quest")
@@ -1950,6 +1950,7 @@ Event OnSDMasterTravel(String _eventName, String _args, Float _argc = -1.0, Form
 		_SDGVP_isLeashON.SetValue(0)
 		_SDGVP_state_isMasterInTransit.SetValue(0)
 		_SD_Enslaved.ResetCage( kPlayer)
+		fctSlavery.EndMasterWalk(kActor, kPlayer)
 
 
 		kActor.EvaluatePackage()

@@ -100,7 +100,9 @@ Event OnEffectStart(Actor akTarget, Actor akCaster)
 endEvent
 
 Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
-	self.Dispel()
+	If (_isInterruptingHit(akAggressor, akSource))
+		self.Dispel()
+	EndIf
 endEvent
 
 Event OnKeyDown(Int KeyCode)
@@ -142,6 +144,21 @@ Bool Function _isRestControlledByMaster(Actor kPlayer)
 	EndIf
 
 	Return (kPlayer.GetDistance(kMaster) <= fMaxDistance)
+EndFunction
+
+; Self-cast spells (this spell's own hit, SD collar vibrations/shocks, Warm Bodies heals...) and
+; non-hostile spells from others also fire OnHit - only real attacks should wake the player up
+Bool Function _isInterruptingHit(ObjectReference akAggressor, Form akSource)
+	If (!akAggressor) || (akAggressor == Target)
+		Return false
+	EndIf
+
+	Spell kSpell = akSource as Spell
+	If (kSpell) && (!kSpell.IsHostile())
+		Return false
+	EndIf
+
+	Return true
 EndFunction
 	
 	
