@@ -1903,8 +1903,13 @@ Event OnSDMasterFollow(String _eventName, String _args, Float _argc = -1.0, Form
 EndEvent
  
 Event OnSDToggleLeash(String _eventName, String _args, Float _argc = -1.0, Form _sender)
-	Debug.Trace("[_sdras_player] Receiving manual leash toggle event")
-	fctSlavery.ToggleManualLeash(StorageUtil.GetFormValue(kPlayer, "_SD_CurrentOwner") as Actor, kPlayer)
+	; _argc: 1 = leash, 0 = release, anything else = toggle based on the current leash
+	Bool bLeashed = (_argc as Int == 1)
+	If (_argc < 0.0)
+		bLeashed = !_SDQS_fcts_leash.IsLeashed(kPlayer)
+	EndIf
+	Debug.Trace("[_sdras_player] Receiving manual leash event - requested: " + bLeashed)
+	fctSlavery.SetManualLeash(StorageUtil.GetFormValue(kPlayer, "_SD_CurrentOwner") as Actor, kPlayer, bLeashed)
 EndEvent
 
 Event OnSDMasterTravel(String _eventName, String _args, Float _argc = -1.0, Form _sender)

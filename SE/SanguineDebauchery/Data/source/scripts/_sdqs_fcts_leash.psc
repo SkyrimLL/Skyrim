@@ -2,7 +2,7 @@ Scriptname _SDQS_fcts_leash Hidden
 { Adapter for the Leash Framework (Leash.esm) - soft dependency, every call is a no-op when the framework is not installed }
 
 String Function GetModelPath() Global
-	Return StorageUtil.GetStringValue(none, "_SD_sLeashModelPath", "Leash/neck_chain.nif")
+	Return StorageUtil.GetStringValue(none, "_SD_sLeashModelPath", "Leash/hand_chain.nif")
 EndFunction
 
 Float Function GetMinLength() Global
@@ -31,6 +31,7 @@ Bool Function Leash(Actor kHolder, Actor kLeashed) Global
 	EndIf
 	If (!IsLeashedTo(kHolder, kLeashed))
 		If (!LeashFramework.ApplyStandaloneLeash(kHolder, kLeashed, GetModelPath(), "NPC Neck [Neck]", "", "Leash1_", GetMinLength(), GetMaxLength(), True, True))
+		; If (!LeashFramework.ApplyLeash(kHolder, kLeashed, "NPC Neck [Neck]", "Leash1_", GetMinLength(), GetMaxLength(), True))
 			Return False
 		EndIf
 	EndIf

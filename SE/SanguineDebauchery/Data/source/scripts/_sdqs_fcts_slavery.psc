@@ -1349,6 +1349,7 @@ Function InitMasterSatisfaction(Actor kMaster, Actor kSlave)
 	SetSlaveLeashed(kSlave, False)
 	SetMasterWalkActive(kSlave, False)
 	SetManualLeashActive(kSlave, False)
+	SetLeashSuspended(kSlave, False)
 
 	SyncSatisfactionLegacyValues(kMaster, kSlave)
 
@@ -1793,6 +1794,9 @@ Bool Function CanMasterLeashSlave(Actor kMaster)
 EndFunction
 
 Function UpdateLeashedState(Actor kMaster, Actor kSlave, Int iSatisfaction)
+	; A checkpoint ends any manual release - the owner may leash the slave again from here
+	SetLeashSuspended(kSlave, False)
+
 	If (!CanMasterLeashSlave(kMaster))
 		If (IsSlaveLeashed(kSlave)) || (HasNonSatisfactionLeashReason(kSlave))
 			ReleaseLeashedSlave(kMaster, kSlave)
@@ -1829,6 +1833,10 @@ EndFunction
 
 Function ApplyLeash(Actor kMaster, Actor kSlave)
 	; Re-applies the leash if it was lost or changed - no-op when already held by the master
+	If (IsLeashSuspended(kSlave))
+		debugTrace(" Leashed state - leash suspended by manual release until the next checkpoint")
+		Return
+	EndIf
 	If (!_SDQS_fcts_leash.Leash(kMaster, kSlave))
 		debugTrace(" Leashed state - leash could not be applied (Leash Framework missing or rejected)")
 	EndIf
@@ -1852,6 +1860,7 @@ Function ReleaseLeashedSlave(Actor kMaster, Actor kSlave)
 	SetSlaveLeashed(kSlave, False)
 	SetMasterWalkActive(kSlave, False)
 	SetManualLeashActive(kSlave, False)
+	SetLeashSuspended(kSlave, False)
 	_SDQS_fcts_leash.Unleash(kMaster, kSlave)
 EndFunction
 
@@ -1872,7 +1881,7 @@ Function StartMasterWalk(Actor kMaster, Actor kSlave)
 		Return
 	EndIf
 
-	If (!IsMasterWalkActive(kSlave)) && (!_SDQS_fcts_leash.IsLeashedTo(kMaster, kSlave))
+	If (!IsMasterWalkActive(kSlave)) && (!IsLeashSuspended(kSlave)) && (!_SDQS_fcts_leash.IsLeashedTo(kMaster, kSlave))
 		Debug.Notification("Your owner puts you on a leash for the walk.")
 	EndIf
 	SetMasterWalkActive(kSlave, True)
@@ -1896,8 +1905,8 @@ EndFunction
 ;----- Manual leash (MCM)
 ; Lets the player put the leash on for role play, or pull it off in an emergency (stuck actor, broken package, etc).
 ; Turning it on keeps the slave leashed to the owner, re-applied at checkpoints, until turned off.
-; Turning it off is an emergency release: every leash reason is cleared and the leash is disconnected whoever holds it.
-; Low satisfaction or a new walk can still leash the slave again afterwards.
+; Turning it off is an emergency release: the leash is disconnected whoever holds it, and the owner cannot
+; put it back (walk, entry states, ...) until the next satisfaction checkpoint re-evaluates the leash reasons.
 
 Bool Function IsManualLeashActive(Actor kSlave)
 	Return (StorageUtil.GetIntValue(kSlave, "_SD_iManualLeash") == 1)
@@ -1907,12 +1916,22 @@ Function SetManualLeashActive(Actor kSlave, Bool bActive)
 	StorageUtil.SetIntValue(kSlave, "_SD_iManualLeash", bActive as Int)
 EndFunction
 
-Function ToggleManualLeash(Actor kMaster, Actor kSlave)
-	If (_SDQS_fcts_leash.IsLeashed(kSlave))
-		ReleaseLeashedSlave(kMaster, kSlave)
+Bool Function IsLeashSuspended(Actor kSlave)
+	Return (StorageUtil.GetIntValue(kSlave, "_SD_iLeashSuspended") == 1)
+EndFunction
+
+Function SetLeashSuspended(Actor kSlave, Bool bSuspended)
+	StorageUtil.SetIntValue(kSlave, "_SD_iLeashSuspended", bSuspended as Int)
+EndFunction
+
+Function SetManualLeash(Actor kMaster, Actor kSlave, Bool bLeashed)
+	; Idempotent - the MCM sends the requested state, so repeated or delayed events cannot flip the leash back
+	If (!bLeashed)
+		SetManualLeashActive(kSlave, False)
+		SetLeashSuspended(kSlave, True)
 		_SDQS_fcts_leash.ForceUnleash(kSlave)
 		Debug.Notification("You are released from the leash.")
-		debugTrace(" Manual leash - OFF (emergency release)")
+		debugTrace(" Manual leash - OFF (emergency release, suspended until next checkpoint)")
 		Return
 	EndIf
 
@@ -1924,6 +1943,7 @@ Function ToggleManualLeash(Actor kMaster, Actor kSlave)
 		Return
 	EndIf
 
+	SetLeashSuspended(kSlave, False)
 	SetManualLeashActive(kSlave, True)
 	Debug.Notification("Your owner puts you on a leash.")
 	debugTrace(" Manual leash - ON")

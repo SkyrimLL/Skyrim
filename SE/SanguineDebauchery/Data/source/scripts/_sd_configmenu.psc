@@ -100,6 +100,7 @@ Int _SDOID_config_B12
 Int _SDOID_config_B13
 Int _SDOID_config_B14
 Int _SDOID_config_B22
+Bool b_config_B22_leashRequested
 Int _SDOID_config_S1
 Float _SDOID_config_S1_min = 0.0
 Float _SDOID_config_S1_max = 100.0 ; 3.0
@@ -213,6 +214,10 @@ Int _SDOID_quests_o_flag
 Int[] _SDOID_quests_a
 Int[] _SDOID_quests_ast
 
+; Slave faction toggles - parallel arrays (option id -> faction)
+Int[] _SDOID_factions
+Form[] _SDFP_factions
+
 Int _SDOID_help_T1
 Int _SDOID_help_T2
 Int _SDOID_help_T3
@@ -317,12 +322,143 @@ string Function unitsToRealWorld( Float afUnits, Bool abMetric = False )
 
 EndFunction
 
+Function ResetOptionIds()
+	; Option IDs are only valid for the page that assigned them. Without a reset, an ID kept from another page
+	; (or from an older layout saved in the game) can equal a current option ID and hijack its highlight/select
+	; handling. Real option IDs are never 0 (page number * 256 + position, pages start at 1).
+	_SDOID_config_T1 = 0
+	_SDOID_config_T2 = 0
+	_SDOID_config_T3 = 0
+	_SDOID_config_B1 = 0
+	_SDOID_config_B2 = 0
+	_SDOID_config_B3 = 0
+	_SDOID_config_B4 = 0
+	_SDOID_config_B5 = 0
+	_SDOID_config_B6 = 0
+	_SDOID_config_B7 = 0
+	_SDOID_config_B8 = 0
+	_SDOID_config_B9 = 0
+	_SDOID_config_B10 = 0
+	_SDOID_config_B11 = 0
+	_SDOID_config_B12 = 0
+	_SDOID_config_B13 = 0
+	_SDOID_config_B14 = 0
+	_SDOID_config_B21 = 0
+	_SDOID_config_B22 = 0
+	_SDOID_config_S1 = 0
+	_SDOID_config_S2 = 0
+	_SDOID_config_S3 = 0
+	_SDOID_config_S4 = 0
+	_SDOID_config_S5 = 0
+	_SDOID_config_S6 = 0
+	_SDOID_config_S7 = 0
+	_SDOID_config_S8 = 0
+	_SDOID_config_S9 = 0
+	_SDOID_config_S10 = 0
+	_SDOID_config_S11 = 0
+	_SDOID_config_S12 = 0
+	_SDOID_config_S13 = 0
+	_SDOID_config_S14 = 0
+	_SDOID_config_S15 = 0
+	_SDOID_config_S16 = 0
+	_SDOID_config_S17 = 0
+	_SDOID_config_S18 = 0
+	_SDOID_config_S19 = 0
+	_SDOID_config_S20 = 0
+	_SDOID_config_M1 = 0
+	_SDOID_config_K1 = 0
+	_SDOID_config_K2 = 0
+	_SDOID_config_K3 = 0
+	_SDOID_config_K4 = 0
+	_SDOID_config_K5 = 0
+	_SDOID_config_K6 = 0
+	_SDOID_config_K7 = 0
+	_SDOID_help_T1 = 0
+	_SDOID_help_T2 = 0
+	_SDOID_help_T3 = 0
+	_SDOID_help_T4 = 0
+	_SDOID_help_T5 = 0
+	_SDOID_help_T6 = 0
+	_SDOID_help_T7 = 0
+	_SDOID_help_T8 = 0
+	ResetOptionIdArray(_SDOID_quests_p)
+	ResetOptionIdArray(_SDOID_quests_s)
+	ResetOptionIdArray(_SDOID_quests_o)
+	ResetOptionIdArray(_SDOID_quests_a)
+	ResetOptionIdArray(_SDOID_quests_ast)
+	ResetOptionIdArray(_SDOID_factions)
+EndFunction
+
+Function ResetOptionIdArray(Int[] aiOptionIds)
+	Int i = 0
+	While (i < aiOptionIds.Length)
+		aiOptionIds[i] = -1
+		i += 1
+	EndWhile
+EndFunction
+
 Int Function GetLeashToggleFlag()
 	; Releasing is always allowed (emergency) - leashing needs Leash Framework and an active enslavement
 	If ( _SDQS_fcts_leash.IsLeashed(kPlayer) ) || ( _SDQS_fcts_leash.IsAvailable() && (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 1) )
 		Return OPTION_FLAG_NONE
 	EndIf
 	Return OPTION_FLAG_DISABLED
+EndFunction
+
+; SLAVE FACTIONS ----------------------------------------------------------------------------------
+; Factions matching these rules are dropped silently instead of being listed
+Bool Function IsSlaveFactionExpired( Faction akFaction, Int aiDaysJoined )
+	String sFactionName = akFaction.GetName()
+	Return ( aiDaysJoined > StorageUtil.GetIntValue( kPlayer, "_SD_iDaysMaxJoinedFaction") ) || (!kPlayer.IsInFaction( akFaction )) || (StringUtil.Find(sFactionName, "SexLab") != -1) || (StringUtil.Find(sFactionName, "SOS") != -1) || (StringUtil.Find(sFactionName, "Schlong") != -1) || (StringUtil.Find(sFactionName, "Dialogue Disable") != -1)
+EndFunction
+
+Function RemovePlayerFromSlaveFaction( Faction akFaction )
+	Debug.Trace("[SD] Slave faction removed from MCM: " + akFaction.GetName())
+	StorageUtil.SetIntValue( akFaction, "_SD_iDaysPassedJoinedFaction", -1 )
+	kPlayer.RemoveFromFaction( akFaction )
+EndFunction
+
+; Renders one toggle per active slave faction (left column) with its age (right column)
+Function AddSlaveFactionOptions()
+	Debug.Trace("[SD] Expire Slave Factions")
+
+	Int currentDaysPassed = Game.QueryStat("Days Passed")
+	Int valueCount = StorageUtil.FormListCount(kPlayer, "_SD_lSlaveFactions")
+	_SDOID_factions = Utility.CreateIntArray(valueCount, -1)
+	_SDFP_factions = Utility.CreateFormArray(valueCount)
+
+	Int iListed = 0
+	Int i = 0
+	Int daysJoined
+	Faction slaveFaction
+
+	While (i < valueCount)
+		slaveFaction = StorageUtil.FormListGet(kPlayer, "_SD_lSlaveFactions", i) as Faction
+		If (slaveFaction != None)
+			daysJoined = currentDaysPassed - StorageUtil.GetIntValue( slaveFaction, "_SD_iDaysPassedJoinedFaction")
+
+			If ( IsSlaveFactionExpired(slaveFaction, daysJoined) )
+				kPlayer.RemoveFromFaction( slaveFaction )
+			Else
+				_SDOID_factions[i] = AddToggleOption(slaveFaction.GetName(), True)
+				_SDFP_factions[i] = slaveFaction
+				AddTextOption("$SD_TEXT_FACTION_DAYS_JOINED", daysJoined as String, OPTION_FLAG_DISABLED)
+				iListed += 1
+			EndIf
+		EndIf
+		i += 1
+	EndWhile
+
+	If (iListed == 0)
+		AddTextOption("$SD_TEXT_FACTION_NONE", "", OPTION_FLAG_DISABLED)
+	EndIf
+EndFunction
+
+Int Function FindSlaveFactionOption( Int a_option )
+	If ( _SDOID_factions.Length == 0 )
+		Return -1
+	EndIf
+	Return _SDOID_factions.Find( a_option )
 EndFunction
 
 Bool Function modInstalled( String asMod )
@@ -424,12 +560,7 @@ Function initMod( Bool bResetGlobals = False )
 	EndIf
 	WIAddItem03.Stop()
 
-	Pages = New String[5]
-	Pages[0] = "$SD_PAGE_CONFIG"
-	Pages[1] = "$SD_PAGE_STATUS"
-	Pages[2] = "$SD_PAGE_CONTROL"
-	Pages[3] = "$SD_PAGE_ADDONS"
-	Pages[4] = "$SD_PAGE_HELP"
+	InitPages()
 
 
 	_SDSP_config_genderRestrictions = New String[4]
@@ -499,10 +630,28 @@ Function initMod( Bool bResetGlobals = False )
 	i_config_B2_flag[4]   = OPTION_FLAG_DISABLED
 EndFunction
 
+Function InitPages()
+	Pages = New String[6]
+	Pages[0] = "$SD_PAGE_CONFIG"
+	Pages[1] = "$SD_PAGE_STATUS"
+	Pages[2] = "$SD_PAGE_FACTIONS"
+	Pages[3] = "$SD_PAGE_CONTROL"
+	Pages[4] = "$SD_PAGE_ADDONS"
+	Pages[5] = "$SD_PAGE_HELP"
+EndFunction
+
 ; @implements SKI_ConfigBase
 event OnConfigInit()
 	; {Called when this config menu is initialized}
 	initMod()
+endEvent
+
+; @implements SKI_ConfigBase
+event OnConfigOpen()
+	; Existing saves keep the old page list until initMod runs again
+	If ( Pages.Length != 6 )
+		InitPages()
+	EndIf
 endEvent
 
 ; @implements SKI_QuestBase
@@ -520,6 +669,7 @@ endEvent
 ; @implements SKI_ConfigBase
 event OnPageReset(string a_page)
 	kPlayer = Game.GetPlayer()
+	ResetOptionIds()
 
 	; {Called when a new page is selected, including the initial empty page}
 	; Load custom .swf for animated logo that's displayed when no page is selected yet.
@@ -554,6 +704,10 @@ event OnPageReset(string a_page)
 		_SDOID_config_T3 = AddTextOption("Sanguine gender", _SDSP_config_genderSanguine[ _SDGVP_config_genderSanguine.GetValueInt() ] as String ) ;14 - 8
 		; AddHeaderOption("$SD_HEADER_P0_NOTIFICATION") ;16 - 9
 		; _SDOID_config_B6 = AddToggleOption("$SD_OPTION_P0_SHOW_DEMERIT_CHANGES", _SDGVP_config_verboseMerits.GetValue() as Bool) ;18 - 10
+		_SDOID_config_S7 = AddSliderOption("$Chance of dreamworld visits", _SDGVP_config_blindnessLevel.GetValue() as Float, "{1} %") ; 23 - 12
+		; _SDOID_config_B2 = AddToggleOption("$SD_TOGGLE_P1_IS_ARTIFACT_ENABLED", _SDGVP_config_lust.GetValue() as Bool, i_config_B2_flag[i_T1_action] )
+		; _SDOID_config_B2 = AddToggleOption("Start after A Night to remember", _SDGVP_config_lust.GetValue() as Bool )
+		_SDOID_config_B14 = AddToggleOption("$Immersive starts", _SDGVP_config_auto_start.GetValue() as Bool )
 		AddHeaderOption("$SD_HEADER_P0_NPC_REACTION") ;20 - 11
 		_SDOID_config_B8 = AddToggleOption("$SD_OPTION_P0_ENABLE_TRAIN_RUN", _SDGVP_config_enableTrainRun.GetValue() as Bool) ;22 - 12
 		;# SDpatch #
@@ -636,49 +790,14 @@ event OnPageReset(string a_page)
 		If ( _SDGVP_state_mcm.GetValueInt() == 0 )
 			_SDOID_config_T1 = AddTextOption(s_config_T1_text[i_T1_action], s_config_T1_value[i_T1_action], i_config_T1_flag[i_T1_action])
 			AddToggleOption("$SD_TOGGLE_P1_IS_PLAYER_ENSLAVED", _SDGVP_enslaved.GetValue() as Bool, OPTION_FLAG_DISABLED)
-			_SDOID_config_S7 = AddSliderOption("$Chance of dreamworld visits", _SDGVP_config_blindnessLevel.GetValue() as Float, "{1} %") ; 23 - 12
-			; _SDOID_config_B2 = AddToggleOption("$SD_TOGGLE_P1_IS_ARTIFACT_ENABLED", _SDGVP_config_lust.GetValue() as Bool, i_config_B2_flag[i_T1_action] )
-			; _SDOID_config_B2 = AddToggleOption("Start after A Night to remember", _SDGVP_config_lust.GetValue() as Bool )
-			_SDOID_config_B14 = AddToggleOption("$Immersive starts", _SDGVP_config_auto_start.GetValue() as Bool )
 			; If (_SDGVP_enslaved.GetValue() as Bool) || (_SDGVP_sprigganenslaved.GetValue() as Bool)
 				_SDOID_config_B21 = AddToggleOption("$SAFE WORD", False )
 			; Else
 			;	AddToggleOption("SAFE WORD", _SDGVP_config_safeword.GetValue() as Bool, OPTION_FLAG_DISABLED )
 			; EndIf
-			_SDOID_config_B22 = AddToggleOption("$SD_TOGGLE_P1_LEASH", _SDQS_fcts_leash.IsLeashed(kPlayer), GetLeashToggleFlag())
+			b_config_B22_leashRequested = _SDQS_fcts_leash.IsLeashed(kPlayer)
+			_SDOID_config_B22 = AddToggleOption("$SD_TOGGLE_P1_LEASH", b_config_B22_leashRequested, GetLeashToggleFlag())
 
-			; ------ List slavery factions
-			; // iterate list from first added to last added 
-			Debug.Trace("[SD] Expire Slave Factions")
-
-			int currentDaysPassed = Game.QueryStat("Days Passed")
-			int valueCount = StorageUtil.FormListCount(kPlayer, "_SD_lSlaveFactions")
-			int i = 0
-			int daysJoined 
-			Form slaveFaction 
-			String sFactionName
-
-			while(i < valueCount)
-				slaveFaction = StorageUtil.FormListGet(kPlayer, "_SD_lSlaveFactions", i)
-				If (slaveFaction!=None)
-					daysJoined = currentDaysPassed - StorageUtil.GetIntValue( slaveFaction, "_SD_iDaysPassedJoinedFaction")
-					sFactionName = slaveFaction.GetName()
-
-					;	Debug.Trace("[SD]      Slave Faction[" + i + "] expired: " + slaveFaction.GetName() + " " + slaveFaction + " Days Since Joined: " + daysJoined )
-					if ( (daysJoined > StorageUtil.GetIntValue( kPlayer, "_SD_iDaysMaxJoinedFaction") ) || (!kPlayer.IsInFaction( slaveFaction as Faction )) || (StringUtil.Find(sFactionName, "SexLab")!= -1)  || (StringUtil.Find(sFactionName, "SOS")!= -1)  || (StringUtil.Find(sFactionName, "Schlong")!= -1) || (StringUtil.Find(sFactionName, "Dialogue Disable")!= -1) )
-						kPlayer.RemoveFromFaction( slaveFaction as Faction )
-					else
-						AddTextOption("$ Faction{" + i + "} : {" + slaveFaction.GetName() +"}" , OPTION_FLAG_DISABLED)
-						AddTextOption("$     Days Since Joined: {" + daysJoined +"}", "", OPTION_FLAG_DISABLED)
-					
-					Endif
-				Endif
-
-
-				i += 1
-			endwhile
-			; ------
-						
 			SetCursorPosition( _SDQP_quests_secondary.Length * 2 + 5)
 
 			; If ( i_T1_action > 1 && i_T1_action < 4 )
@@ -702,8 +821,15 @@ event OnPageReset(string a_page)
 			AddTextOption("$SD_UPDATING_QUEST_MSG_LINE_3", "", OPTION_FLAG_DISABLED)
 		EndIf
 
-	; CONTROLS
+	; FACTIONS
 	ElseIf ( a_page == Pages[2] )
+		SetCursorFillMode(LEFT_TO_RIGHT)
+		AddHeaderOption("$SD_HEADER_FACTIONS")
+		AddHeaderOption("")
+		AddSlaveFactionOptions()
+
+	; CONTROLS
+	ElseIf ( a_page == Pages[3] )
 		SetCursorFillMode(TOP_TO_BOTTOM)
 		AddHeaderOption("$SD_HEADER_P2_KEYS")
 		_SDOID_config_K1 = AddKeyMapOption("$SD_KEYMAP_P2_POSITION_RESET", config._SDUIP_keys[0])
@@ -729,7 +855,7 @@ event OnPageReset(string a_page)
 		AddTextOption("$SD_KEYMAP_P2_SURRENDER_desc", "", OPTION_FLAG_DISABLED)
 
 	; ADDONS
-	ElseIf ( a_page == Pages[3] )
+	ElseIf ( a_page == Pages[4] )
 		SetCursorFillMode(TOP_TO_BOTTOM)
 		AddHeaderOption("$SD_HEADER_P3_ADDONS")
 		If ( _SDGVP_state_mcm.GetValueInt() == 0 )
@@ -761,7 +887,7 @@ event OnPageReset(string a_page)
 		EndWhile
 
 	; HELP
-	ElseIf ( a_page == Pages[4] )
+	ElseIf ( a_page == Pages[5] )
 		SetCursorFillMode(TOP_TO_BOTTOM)
 		AddHeaderOption("$SD_HEADER_P4_HOWTO")
 		_SDOID_help_T1 = AddTextOption("$SD_TEXT_P4_START_HELP", "$SD_HELP", OPTION_FLAG_NONE)
@@ -883,6 +1009,8 @@ event OnOptionHighlight(int a_option)
 
 	ElseIf ( _SDOID_quests_a.Find( a_option ) >= 0 )
 
+	ElseIf ( FindSlaveFactionOption( a_option ) >= 0 )
+		SetInfoText("$SD_TEXT_FACTION_TOGGLE_desc")
 	EndIf
 endEvent
 
@@ -933,9 +1061,10 @@ event OnOptionSelect(int a_option)
 		Endif
 		SendModEvent("SDClearSanguineDevices")
 	ElseIf ( a_option == _SDOID_config_B22 )
-		; Handled by the player alias - the toggle shows the requested state until the page is reopened
-		SendModEvent("SDToggleLeash")
-		SetToggleOptionValue(a_option, !_SDQS_fcts_leash.IsLeashed(Game.GetPlayer()))
+		; Send the requested state (not a blind toggle) and show it right away - the player alias applies it asynchronously
+		b_config_B22_leashRequested = !b_config_B22_leashRequested
+		SetToggleOptionValue(a_option, b_config_B22_leashRequested)
+		SendModEvent("SDToggleLeash", "", b_config_B22_leashRequested as Float)
 		Return
 	ElseIf ( a_option == _SDOID_config_B3 )
 		_SDGVP_config_itemRemovalType.SetValue( Math.LogicalXor( 1, _SDGVP_config_itemRemovalType.GetValueInt() ) )
@@ -996,6 +1125,14 @@ event OnOptionSelect(int a_option)
 		idx = _SDOID_quests_ast.Find( a_option )
 		_SDGVP_quests_addon_subToggle[idx].SetValue( Math.LogicalXor( 1, _SDGVP_quests_addon_subToggle[idx].GetValueInt() ) )
 		SetToggleOptionValue(a_option, _SDGVP_quests_addon_subToggle[idx].GetValue() as Bool )
+	ElseIf ( FindSlaveFactionOption( a_option ) >= 0 )
+		idx = FindSlaveFactionOption( a_option )
+		If ( ShowMessage("$SD_MSG_FACTION_REMOVE_CONFIRM", True, "$SD_YES", "$SD_NO") )
+			kPlayer = Game.GetPlayer()
+			RemovePlayerFromSlaveFaction( _SDFP_factions[idx] as Faction )
+		Else
+			Return
+		EndIf
 	EndIf
 
 	ForcePageReset()
