@@ -1038,12 +1038,14 @@ Function clearDeviceByString(String sDeviceString = "", String sOutfitString = "
 
 EndFunction
 
-Function clearDeviceNPCByString(Actor akActor, String sDeviceString = "", String sOutfitString = "")
+; Returns True when the device was unlocked
+Bool Function clearDeviceNPCByString(Actor akActor, String sDeviceString = "", String sOutfitString = "")
 	Keyword kwDeviceKeyword = none 
 	Armor aWornDevice = none
 	Armor aRenderedDevice = none
 	String sGenericDeviceTags = ""
 	Form kForm
+	Bool bDeviceRemoved = False
 
  
 	debugTrace(" clearDeviceByString for " + akActor)  
@@ -1077,7 +1079,7 @@ Function clearDeviceNPCByString(Actor akActor, String sDeviceString = "", String
 					; Debug.Notification("[SD] removing zad_BlockGeneric device!")  
 					debugTrace("    zad_BlockGeneric keyword detected - Can't clear device")  
 				else
-					clearDeviceNPC ( akActor, aWornDevice,  aRenderedDevice,  kwDeviceKeyword)
+					bDeviceRemoved = clearDeviceNPC ( akActor, aWornDevice,  aRenderedDevice,  kwDeviceKeyword)
 				endif
 			else
 				debugTrace("    Can't get worn device")
@@ -1093,6 +1095,8 @@ Function clearDeviceNPCByString(Actor akActor, String sDeviceString = "", String
 		debugTrace(" unknown device to clear " )  
 
 	endif
+
+	Return bDeviceRemoved
 EndFunction
 
 Bool Function equipDevice(Armor ddArmorInventory)
@@ -2392,6 +2396,41 @@ Function ClearSlavePunishment(Actor kActor , String sDevice, Bool bClearNow = fa
 		Endif
 	EndIf
 
+EndFunction
+
+; The owner has to be alive and within leash range to physically handle the slave's devices
+Bool Function IsOwnerNearby(Actor kMaster, Actor kActor)
+	If (kMaster == None) || (kActor == None) || (kMaster.IsDead())
+		Return False
+	EndIf
+
+	Return ((kActor as ObjectReference).GetDistance(kMaster as ObjectReference) <= StorageUtil.GetIntValue(kActor, "_SD_iLeashLength"))
+EndFunction
+
+; Reward removal - unlike ClearSlavePunishment, not gated by owner punishment settings or timers
+; Returns True only when the device is actually off
+Bool Function ReleaseSlaveDevice(Actor kMaster, Actor kActor, String sDevice)
+	Keyword kwDeviceKeyword = getDeviousKeywordByString(sDevice)
+
+	If (!kwDeviceKeyword) || (!isDeviceEquippedString(kActor, sDevice))
+		Return False
+	EndIf
+
+	If (!IsOwnerNearby(kMaster, kActor))
+		debugTrace(" ReleaseSlaveDevice - owner is too far to remove " + sDevice)
+		Return False
+	EndIf
+
+	; Stop any running punishment timer so UpdateSlaveState does not put the device back on
+	StorageUtil.SetFloatValue(kwDeviceKeyword as Form, "_SD_fPunishmentDuration", 0.0)
+
+	Bool bReleased = clearDeviceNPCByString(kActor, sDevice, "") || !isDeviceEquippedString(kActor, sDevice)
+
+	If (!bReleased)
+		debugTrace(" ReleaseSlaveDevice - unable to remove " + sDevice + " (quest/blocked device or unlock failed)")
+	EndIf
+
+	Return bReleased
 EndFunction
 
 Function EquipSinglePunishmentDevice(Actor kActor, String sDeviceName )

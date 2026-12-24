@@ -792,6 +792,16 @@ event OnPageReset(string a_page)
 		AddSliderOptionST("STATE_BIMBO_MIND_FOG_DRAIN","$SLH_sBIMBO_MIND_FOG_DRAIN", SLH_fctBimboMindFog.getMaxDrainPercent(),"{0}%")
 		AddSliderOptionST("STATE_BIMBO_MIND_FOG_SEX","$SLH_sBIMBO_MIND_FOG_SEX", SLH_fctBimboMindFog.getSexPerDayMax() as Float,"{0}")
 
+		AddHeaderOption("$SLH_hWarmBodies")
+		AddToggleOptionST("STATE_WARM_BODIES","$SLH_bWARM_BODIES", SLH_fctWarmBodies.isEnabled())
+		if SLH_fctWarmBodies.isStandaloneLoaded()
+			AddTextOption("$SLH_sWARM_BODIES_STANDALONE", "", OPTION_FLAG_DISABLED)
+		elseif SLH_fctWarmBodies.detectFrostfall()
+			AddTextOption("$SLH_sWARM_BODIES_FROSTFALL", "", OPTION_FLAG_DISABLED)
+		else
+			AddTextOption("$SLH_sWARM_BODIES_NO_FROSTFALL", "", OPTION_FLAG_DISABLED)
+		endif
+
 
 		AddEmptyOption()
 		SetCursorPosition(1)
@@ -2921,6 +2931,24 @@ state STATE_BIMBO_COMPULSION ; TOGGLE
 
 	event OnHighlightST()
 		SetInfoText("$SLH_bBIMBO_COMPULSION_DESC")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_WARM_BODIES","$SLH_bWARM_BODIES", ...)
+state STATE_WARM_BODIES ; TOGGLE
+	event OnSelectST()
+		Bool bEnabled = !SLH_fctWarmBodies.isEnabled()
+		SLH_fctWarmBodies.setEnabled(bEnabled)
+		SetToggleOptionValueST( bEnabled )
+	endEvent
+
+	event OnDefaultST()
+		SLH_fctWarmBodies.setEnabled(true)
+		SetToggleOptionValueST( true )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLH_bWARM_BODIES_DESC")
 	endEvent
 endState
 

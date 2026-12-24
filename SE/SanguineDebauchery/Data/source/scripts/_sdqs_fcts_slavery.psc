@@ -1460,6 +1460,14 @@ Function ApplyGiftToDebt(Actor kMaster, Actor kSlave, Int iGiftValue)
 EndFunction
 
 Function RewardDebtPaid(Actor kMaster, Actor kSlave)
+	; Debt can be paid remotely (gold/items moved to the owner) - keep the reward until the owner is around
+	If (!fctOutfit.IsOwnerNearby(kMaster, kSlave))
+		StorageUtil.SetIntValue(kMaster, "_SD_iDebtRewardPending", 1)
+		debugTrace(" Debt paid off - owner is too far, reward deferred")
+		Return
+	EndIf
+
+	StorageUtil.SetIntValue(kMaster, "_SD_iDebtRewardPending", 0)
 	debugTrace(" Debt paid off - rewarding slave")
 
 	ModMasterTrust(kMaster, 3, "debt paid")
@@ -1474,8 +1482,7 @@ Function RewardDebtPaid(Actor kMaster, Actor kSlave)
 		Debug.Notification("Your owner takes you off the leash.")
 	EndIf
 
-	If (fctOutfit.isDeviceEquippedString(kSlave, "Gag"))
-		fctOutfit.ClearSlavePunishment(kSlave, "Gag", true)
+	If (fctOutfit.ReleaseSlaveDevice(kMaster, kSlave, "Gag"))
 		Debug.Notification("Your owner removes your gag.")
 	EndIf
 
@@ -1580,6 +1587,10 @@ Function SlaveryCheckpoint(Actor kMaster, Actor kSlave)
 		If (iGoldTaken > 0)
 			Debug.Notification("Your owner confiscates your gold.")
 			iSatisfaction = ModMasterSatisfaction(kMaster, GetGoldSatisfactionGain(iGoldTaken), "gold confiscated")
+		EndIf
+
+		If (StorageUtil.GetIntValue(kMaster, "_SD_iDebtRewardPending") == 1)
+			RewardDebtPaid(kMaster, kSlave)
 		EndIf
 	EndIf
 

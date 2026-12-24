@@ -188,6 +188,8 @@ Function Maintenance()
 
 	fctUtil.checkGender(PlayerActor)
 
+	SLH_fctWarmBodies.maintenance(PlayerActor)
+
 	; If (!StorageUtil.HasIntValue(none, "_SLH_iHormones"))
 		; StorageUtil.SetIntValue(none, "_SLH_iHormones", 1)
 	;	Return
@@ -391,6 +393,12 @@ Function maintenanceVersionEvents()
 	RegisterForModEvent("AnimationEnd",   "OnSexLabEnd")
 	RegisterForModEvent("OrgasmStart",    "OnSexLabOrgasm")
 	RegisterForModEvent("SexLabOrgasmSeparate",    "OnSexLabOrgasmSeparate")
+	RegisterForModEvent("StageStart",     "OnSexLabStageStart")
+
+	; Warm Bodies integration
+	RegisterForModEvent("SIPSetDaysInYear",   "OnSetDaysInYearEvent")
+	RegisterForModEvent("SIPSetDaysCount",    "OnSetDaysCountEvent")
+	RegisterForModEvent("SLFFModExposure",    "OnSLFFModExposure")
 
 
 	RegisterForModEvent("SLHSetNiNode",   "OnSetNiNodeEvent")
@@ -774,6 +782,7 @@ Event OnUpdate()
 
 	SLH_fctSuccubusStamina.updateArousalPenalty(PlayerActor, fctUtil.slaUtil)
 	SLH_fctBimboBegForSex.refresh()
+	SLH_fctWarmBodies.onUpdate(PlayerActor, updateIntervalSeconds())
 	
 	; Modifiers for each part - on update in case they were modified in MCM
 	; fctBodyShape.refreshGlobalValues()
@@ -1071,9 +1080,13 @@ Event OnUpdate()
 
 	iGameDateLastCheck = daysPassed  
 
-	RegisterForSingleUpdate(10)
+	RegisterForSingleUpdate(updateIntervalSeconds())
 	; RegisterForSingleUpdateGameTime(0.25)
 EndEvent
+
+Float Function updateIntervalSeconds()
+	Return 10.0
+EndFunction
 
 Event OnLocationChange(Location akOldLoc, Location akNewLoc)
   	If (GV_shapeUpdateOnCellChange.GetValue()==1) && PlayerActor != none
@@ -1626,6 +1639,28 @@ Event OnRemoveSchlongEvent(String _eventName, String _args, Float _argc = 1.0, F
 EndEvent
 
 
+Event OnSexLabStageStart(String _eventName, String _args, Float _argc, Form _sender)
+	if !Self || !SexLab
+		Return
+	EndIf
+
+	If (fctUtil.hasPlayer(SexLab.HookActors(_args)))
+		SLH_fctWarmBodies.onSexStage(Game.GetPlayer())
+	EndIf
+EndEvent
+
+Event OnSetDaysInYearEvent(String _eventName, String _args, Float _argc = 1.0, Form _sender)
+	SLH_fctWarmBodies.setDaysInYear(_argc as Int)
+EndEvent
+
+Event OnSetDaysCountEvent(String _eventName, String _args, Float _argc = 1.0, Form _sender)
+	SLH_fctWarmBodies.setDaysCount(_argc as Int)
+EndEvent
+
+Event OnSLFFModExposure(String _eventName, String _args, Float _argc = 1.0, Form _sender)
+	SLH_fctWarmBodies.onModExposure(_sender as Actor, _args, _argc)
+EndEvent
+
 Event OnSexLabEnd(String _eventName, String _args, Float _argc, Form _sender)
 	PlayerActor= Game.GetPlayer() ; PlayerAlias.GetReference()
     sslBaseAnimation animation = SexLab.HookAnimation(_args)
@@ -1657,6 +1692,8 @@ Event OnSexLabEnd(String _eventName, String _args, Float _argc, Form _sender)
 
 	If (fctUtil.hasPlayer(actors))
 	    debugTrace("  Sex end: " + animation.name)
+
+		SLH_fctWarmBodies.onSexEnd(PlayerActor)
 
 		; If victim  ;none consensual
 			;

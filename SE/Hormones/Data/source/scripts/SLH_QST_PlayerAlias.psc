@@ -46,4 +46,13 @@ Event OnPlayerLoadGame()
 	SLH_Control.Maintenance()
 
 EndEvent
+
+; Warm Bodies integration - actor events are not received by the main quest script
+Event OnLocationChange(Location akOldLoc, Location akNewLoc)
+	SLH_fctWarmBodies.onLocationChange(GetActorReference())
+EndEvent
+
+Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked)
+	SLH_fctWarmBodies.onHit(GetActorReference(), akAggressor)
+EndEvent
  
