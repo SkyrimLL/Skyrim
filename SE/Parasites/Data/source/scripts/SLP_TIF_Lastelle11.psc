@@ -6,7 +6,8 @@ Scriptname SLP_TIF_Lastelle11 Extends TopicInfo Hidden
 Function Fragment_0(ObjectReference akSpeakerRef)
 Actor akSpeaker = akSpeakerRef as Actor
 ;BEGIN CODE
-fctParasites.infectParasiteByString(akSpeaker, "EstrusTentacles")
+; fctParasites.infectParasiteByString(akSpeaker, "EstrusTentacles")
+	akSpeaker.SendModEvent("SLPInfectEstrusTentacles", "Force")
 fctParasites.infectParasiteByString(akSpeaker, "ChaurusEggSilent")
 
 

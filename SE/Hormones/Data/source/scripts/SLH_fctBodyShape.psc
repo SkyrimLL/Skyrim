@@ -1392,7 +1392,7 @@ function shaveHair ( Actor kActor)
  	ObjectReference kActorREF= kActor as ObjectReference
 	ActorBase pActorBase = kActor.GetActorBase()
 	ActorBase pLeveledActorBase = kActor.GetLeveledActorBase()
-	Int   iPlayerGender = pLeveledActorBase.GetSex() as Int
+	Int iPlayerGender = pLeveledActorBase.GetSex() as Int
 
 	If (StorageUtil.GetIntValue(kActor, "_SLH_iUseHair") == 1)
 		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)

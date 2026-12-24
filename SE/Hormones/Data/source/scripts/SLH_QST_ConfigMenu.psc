@@ -278,10 +278,15 @@ EndFunction
 
 ; @overrides SKI_ConfigBase
 event OnConfigInit()
-	Pages = new string[2]
-	Pages[0] = "$SLH_pCustomization"
-	Pages[1] = "$SLH_pAddons"
-
+	; Pages = new string[2]
+	; Pages[0] = "$SLH_pCustomization"
+	; Pages[1] = "$SLH_pAddons"
+	Pages = new string[5]
+	Pages[0] = "$SLH_pHormonelevels"
+	Pages[1] = "$SLH_pBodyChanges"
+	Pages[2] = "$SLH_pTriggers"
+	Pages[3] = "$SLH_pCurses"
+	Pages[4] = "$SLH_pDebug"
 endEvent
 
 ; @implements SKI_QuestBase
@@ -290,7 +295,7 @@ event OnVersionUpdate(int a_version)
 
 	; Version 4 specific updating code
 	if (a_version >= 2021 && CurrentVersion < 2021)
-		Debug.Trace(self + ": Updating script to version 2021")
+		Debug.Trace(self + ": Updating script to version " + a_version)
 		Pages = new string[5]
 		Pages[0] = "$SLH_pHormonelevels"
 		Pages[1] = "$SLH_pBodyChanges"
@@ -308,8 +313,8 @@ event OnPageReset(string a_page)
 	{Called when a new page is selected, including the initial empty page}
 
 	; workaround to force a refresh for first version change
-	Debug.Notification("[SLH] Updating MCM to version 2021")
-	Debug.Trace(self + ": Updating script to version 2021")
+	; Debug.Notification("[SLH] Updating MCM to version 2021")
+	; Debug.Trace(self + ": Updating script to version "  + CurrentVersion + " -> " + a_version)
 	Debug.Trace(self + ": CurrentVersion = " + CurrentVersion)
 	Pages = new string[5]
 	Pages[0] = "$SLH_pHormonelevels"

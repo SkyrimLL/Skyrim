@@ -325,6 +325,28 @@ Bool Function isArrayClear(Form[] myArray)
 	Return bClear
 EndFunction
 
+Float Property fOwnerInteractionRange = 900.0 AutoReadOnly
+
+; Owner must be within earshot to assign tasks, reward or punish the slave
+Bool Function isOwnerInRange(Actor akOwner, Actor akSlave)
+	If (akOwner == None) || (akSlave == None)
+		Return False
+	EndIf
+	Return akSlave.GetDistance(akOwner) < fOwnerInteractionRange
+EndFunction
+
+; True only when akActor is the current owner of the enslaved player and is too far away to act
+Bool Function isAbsentOwner(Actor akActor)
+	Actor kPlayer = Game.GetPlayer()
+	If (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") != 1)
+		Return False
+	EndIf
+	If (akActor != (StorageUtil.GetFormValue(kPlayer, "_SD_CurrentOwner") as Actor))
+		Return False
+	EndIf
+	Return !isOwnerInRange(akActor, kPlayer)
+EndFunction
+
 Bool Function checkGenderRestriction(Actor akSpeaker, Actor akTarget)
 	Int    speakerGender = akSpeaker.GetLeveledActorBase().GetSex() as Int
 	Int    targetGender = akTarget.GetLeveledActorBase().GetSex() as Int
@@ -771,6 +793,12 @@ Function SanguineWhip( Actor akActor )
 		Return
 	EndIf
 
+	If isAbsentOwner(akActor)
+		Debug.Trace("[_sdqs_functions] 	Whipping attempt by owner too far away - skipped")
+		Debug.Notification("$Your owner is too far to punish you.")
+		Return
+	EndIf
+
 	If (StorageUtil.GetIntValue(kPlayer, "_SD_iSlaveryPunishmentOn") == 1)
 		StorageUtil.SetIntValue( kPlayer , "_SD_iSub", StorageUtil.GetIntValue( kPlayer , "_SD_iSub") + 1 )
 		SendModEvent("SDModMasterTrust","Recover", 1)
@@ -790,6 +818,12 @@ Function SanguinePunishment( Actor akActor )
 
 	If (akActor.IsDead() || akActor.GetActorValue("Health") <= 0.0)
 		Debug.Trace("[_sdqs_functions] 	Punishment attempt by dead aggressor - skipped")
+		Return
+	EndIf
+
+	If isAbsentOwner(akActor)
+		Debug.Trace("[_sdqs_functions] 	Punishment attempt by owner too far away - skipped")
+		Debug.Notification("$Your owner is too far to punish you.")
 		Return
 	EndIf
  

@@ -47,6 +47,8 @@ float		_breastMaxTentacleMonster = 2.0
 bool		_toggleEstrusSlime = true
 float		_chanceEstrusSlime = -1.0
 
+float		_chanceEstrusOoze = -1.0
+
 bool		_toggleLivingArmor = true
 float		_chanceLivingArmor = -1.0
 float		_breastMaxLivingArmor = 2.0
@@ -209,6 +211,8 @@ event OnPageReset(string a_page)
 	_toggleEstrusSlime = StorageUtil.GetIntValue(kPlayer, "_SLP_toggleEstrusSlime" )
 	_chanceEstrusSlime = StorageUtil.GetFloatValue(kPlayer, "_SLP_chanceEstrusSlime" )
 
+	_chanceEstrusOoze = StorageUtil.GetFloatValue(kPlayer, "_SLP_chanceEstrusOoze" )
+
 	_toggleLivingArmor = StorageUtil.GetIntValue(kPlayer, "_SLP_toggleLivingArmor" )
 	_chanceLivingArmor = StorageUtil.GetFloatValue(kPlayer, "_SLP_chanceLivingArmor" )
 	_breastMaxLivingArmor = StorageUtil.GetFloatValue(kPlayer, "_SLP_breastMaxLivingArmor" )
@@ -271,6 +275,7 @@ event OnPageReset(string a_page)
 		AddHeaderOption("$ Estrus Chaurus compatibility")
 		AddSliderOptionST("STATE_ESTRUSTENTACLES_CHANCE","$Estrus Tentacles (EC+)", _chanceEstrusTentacles,"{0} %") 
 		AddSliderOptionST("STATE_ESTRUSSLIME_CHANCE","$Estrus Slime (EC+)", _chanceEstrusSlime,"{0} %")
+		AddSliderOptionST("STATE_ESTRUSOOZE_CHANCE","$Estrus Ooze (EC+)", _chanceEstrusOoze,"{0} %")
 		
 		AddHeaderOption("$ Spriggan Curse")
 		AddSliderOptionST("STATE_SPRIGGANROOTARMS_CHANCE","$Spriggan Hands (Cuffs)", _chanceSprigganRootArms,"{0} %")
@@ -302,7 +307,8 @@ event OnPageReset(string a_page)
 
 		AddHeaderOption("$ Estrus Chaurus compatibility")
 		AddToggleOptionST("STATE_ESTRUSTENTACLES_TOGGLE","$Estrus Parasite", _toggleEstrusParasite as Float) 
-		AddEmptyOption()
+		AddToggleOptionST("STATE_ESTRUSSLIME_TOGGLE","$Trigger Estrus Slime", false)
+		AddToggleOptionST("STATE_ESTRUSOOZE_TOGGLE","$Trigger Estrus Ooze", false)
 
 		AddHeaderOption("$ Spriggan Curse")
 		AddToggleOptionST("STATE_SPRIGGANROOTARMS_TOGGLE","$Infect/Cure Spriggan Hands", _toggleSprigganRootArms as Float)
@@ -341,6 +347,7 @@ event OnPageReset(string a_page)
 		AddTextOption("$     Estrus Tentacles Attacks: {" + StorageUtil.GetIntValue(kPlayer, "_SLP_iEstrusTentaclesInfections") as Int +"}", "", OPTION_FLAG_DISABLED)
 		AddTextOption("$     Estrus Eggs Infections: {" + StorageUtil.GetIntValue(kPlayer, "_SLP_iEstrusChaurusEggInfections") as Int +"}", "", OPTION_FLAG_DISABLED)
 		AddTextOption("$     Estrus Slime Infections: {" + StorageUtil.GetIntValue(kPlayer, "_SLP_iEstrusSlimeInfections") as Int +"}", "", OPTION_FLAG_DISABLED)
+		AddTextOption("$     Estrus Ooze Infections: {" + StorageUtil.GetIntValue(kPlayer, "_SLP_iEstrusOozeInfections") as Int +"}", "", OPTION_FLAG_DISABLED)
 
 		SetCursorPosition(1)
 		AddHeaderOption("$ Brood Maiden ")
@@ -480,16 +487,17 @@ event OnPageReset(string a_page)
 		_addBodyChangesDebugList(kPlayer)
 
 		AddHeaderOption("$ Animation check")
-		Bool bHasFuroTub = fctUtils.hasFuroTubAnimations(1)
+		Bool bEstrusReady = fctUtils.isEstrusChaurusReady()
 		AddTextOption("$     Estrus Tentacles (Estrus): {" + fctUtils.hasEstrusAnimations(1) as Int + "}", "", OPTION_FLAG_DISABLED)
-		AddTextOption("$     Furo Tub (ZAP): {" + bHasFuroTub as Int + "}", "", OPTION_FLAG_DISABLED)
+		AddTextOption("$     Estrus Chaurus ready: {" + bEstrusReady as Int + "}", "", OPTION_FLAG_DISABLED)
 
-		Int iFuroTubFlag = OPTION_FLAG_NONE
-		if (!bHasFuroTub)
-			iFuroTubFlag = OPTION_FLAG_DISABLED
+		Int iEstrusFlag = OPTION_FLAG_NONE
+		if (!bEstrusReady)
+			iEstrusFlag = OPTION_FLAG_DISABLED
 		endif
-		AddTextOptionST("STATE_FUROTUB_PLAYER", "$Trigger Furo Tub on player", "", iFuroTubFlag)
-		AddTextOptionST("STATE_FUROTUB_LASTELLE", "$Trigger Furo Tub on Lastelle", "", iFuroTubFlag)
+		AddTextOptionST("STATE_FORCE_ESTRUSSLIME_LASTELLE", "$Force Estrus Slime on Lastelle", "", iEstrusFlag)
+		AddTextOptionST("STATE_FORCE_ESTRUSOOZE_LASTELLE", "$Force Estrus Ooze on Lastelle", "", iEstrusFlag)
+		AddTextOptionST("STATE_FORCE_ESTRUSTENTACLES_LASTELLE", "$Force Estrus Tentacles on Lastelle", "", iEstrusFlag)
 
 		SetCursorPosition(1)
 		AddHeaderOption("$ Maintenance ")
@@ -951,6 +959,65 @@ state STATE_ESTRUSSLIME_CHANCE ; SLIDER
 		SetInfoText("$Chance of attacks by Estrus Slime")
 	endEvent
 endState
+
+; AddToggleOptionST("STATE_ESTRUSSLIME_TOGGLE","Trigger Estrus Slime", false)
+state STATE_ESTRUSSLIME_TOGGLE ; TOGGLE (one-shot trigger)
+	event OnSelectST() 
+		debugTriggerEstrusAttack("SLPInfectEstrusSlime", "_SLP_chanceEstrusSlime", "Estrus Slime")
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$Manually trigger an Estrus Slime attack on the player for roleplay or testing purposes (if Estrus Chaurus is enabled).")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_ESTRUSOOZE_CHANCE","Chance of infection", _chanceEstrusOoze,"{0} %")
+state STATE_ESTRUSOOZE_CHANCE ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( StorageUtil.GetFloatValue(kPlayer, "_SLP_chanceEstrusOoze" ) )
+		SetSliderDialogDefaultValue( 30.0 )
+		SetSliderDialogRange( 0.0, 100.0 )
+		SetSliderDialogInterval( 1.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		float thisValue = value 
+		StorageUtil.SetFloatValue(kPlayer, "_SLP_chanceEstrusOoze", thisValue )
+		SetSliderOptionValueST( thisValue,"{0} %" )
+	endEvent
+
+	event OnDefaultST()
+		StorageUtil.SetFloatValue(kPlayer, "_SLP_chanceEstrusOoze", 30.0 )
+		SetSliderOptionValueST( 30.0,"{0} %" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$Chance of attacks by Estrus Ooze")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_ESTRUSOOZE_TOGGLE","Trigger Estrus Ooze", false)
+state STATE_ESTRUSOOZE_TOGGLE ; TOGGLE (one-shot trigger)
+	event OnSelectST() 
+		debugTriggerEstrusAttack("SLPInfectEstrusOoze", "_SLP_chanceEstrusOoze", "Estrus Ooze")
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$Manually trigger an Estrus Ooze attack on the player for roleplay or testing purposes (if Estrus Chaurus is enabled).")
+	endEvent
+endState
+
+; Slime/Ooze attacks are one-shot encounters (nothing to cure), so their toggles fire the
+; infect event and stay unchecked. The infect functions abort when the chance is 0.
+Function debugTriggerEstrusAttack(String sInfectEvent, String sChanceKey, String sParasiteName)
+	If (StorageUtil.GetFloatValue(kPlayer, sChanceKey) == 0.0)
+		Debug.MessageBox(sParasiteName + " is disabled (chance of attacks is 0%). Raise its chance to trigger it.")
+		Return
+	EndIf
+
+	Debug.MessageBox("Triggering " + sParasiteName + " attack on player. Close the menu to watch it.")
+	kPlayer.SendModEvent(sInfectEvent)
+EndFunction
 
 ; AddToggleOptionST("STATE_LIVINGARMOR_TOGGLE","Living Armor", _toggleLivingArmor as Float, OPTION_FLAG_DISABLED)
 state STATE_LIVINGARMOR_TOGGLE ; TOGGLE
@@ -1887,39 +1954,48 @@ endState
 
 
 
-; Shared by the furo tub debug options - the scene starts once the menu is closed.
-Function debugTriggerFuroTub(Actor kActor, String sActorName)
+; Sends an Estrus infect event from kActor with the 'Force' flag, so the attack ignores its
+; chance setting. The scene starts once the menu is closed.
+Function debugForceEstrusAttack(Actor kActor, String sActorName, String sInfectEvent, String sParasiteName)
 	if (kActor == None) || kActor.IsDead() || !kActor.Is3DLoaded()
-		Debug.MessageBox("[Furo Tub] " + sActorName + " is not available nearby.")
+		Debug.MessageBox("[Estrus] " + sActorName + " is not available nearby.")
 		return
 	endif
 
-	if (fctUtils.playFuroTubAnimation(kActor))
-		Debug.MessageBox("[Furo Tub] Scene started on " + sActorName + ". Close the menu to watch it.")
-	else
-		Debug.MessageBox("[Furo Tub] Scene could not start on " + sActorName + " (check SexLab / ZAP registration, or the actor is busy).")
-	endif
+	Debug.MessageBox("[Estrus] Forcing " + sParasiteName + " on " + sActorName + ". Close the menu to watch it.")
+	kActor.SendModEvent(sInfectEvent, "Force")
 EndFunction
 
-; AddTextOptionST("STATE_FUROTUB_PLAYER","Trigger Furo Tub on player", "")
-state STATE_FUROTUB_PLAYER ; ACTION
+; AddTextOptionST("STATE_FORCE_ESTRUSSLIME_LASTELLE","Force Estrus Slime on Lastelle", "")
+state STATE_FORCE_ESTRUSSLIME_LASTELLE ; ACTION
 	event OnSelectST()
-		debugTriggerFuroTub(kPlayer, "player")
+		debugForceEstrusAttack(fctParasites.LastelleRef as Actor, "Lastelle", "SLPInfectEstrusSlime", "Estrus Slime")
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("$Debug - Start the ZAP Furo Tub SexLab scene on the player.")
+		SetInfoText("$Debug - Force an Estrus Slime attack on Lastelle (she must be loaded nearby).")
 	endEvent
 endState
 
-; AddTextOptionST("STATE_FUROTUB_LASTELLE","Trigger Furo Tub on Lastelle", "")
-state STATE_FUROTUB_LASTELLE ; ACTION
+; AddTextOptionST("STATE_FORCE_ESTRUSOOZE_LASTELLE","Force Estrus Ooze on Lastelle", "")
+state STATE_FORCE_ESTRUSOOZE_LASTELLE ; ACTION
 	event OnSelectST()
-		debugTriggerFuroTub(fctParasites.LastelleRef as Actor, "Lastelle")
+		debugForceEstrusAttack(fctParasites.LastelleRef as Actor, "Lastelle", "SLPInfectEstrusOoze", "Estrus Ooze")
 	endEvent
 
 	event OnHighlightST()
-		SetInfoText("$Debug - Start the ZAP Furo Tub SexLab scene on Lastelle (she must be loaded nearby).")
+		SetInfoText("$Debug - Force an Estrus Ooze attack on Lastelle (she must be loaded nearby).")
+	endEvent
+endState
+
+; AddTextOptionST("STATE_FORCE_ESTRUSTENTACLES_LASTELLE","Force Estrus Tentacles on Lastelle", "")
+state STATE_FORCE_ESTRUSTENTACLES_LASTELLE ; ACTION
+	event OnSelectST()
+		debugForceEstrusAttack(fctParasites.LastelleRef as Actor, "Lastelle", "SLPInfectEstrusTentacles", "Estrus Tentacles")
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$Debug - Force an Estrus Tentacles attack on Lastelle (she must be loaded nearby).")
 	endEvent
 endState
 
@@ -2204,6 +2280,11 @@ Function _setParasiteSettings()
 	if (_chanceEstrusSlime==-1.0)
 		StorageUtil.SetIntValue(kPlayer, "_SLP_toggleEstrusSlime", 0 )
 		StorageUtil.SetFloatValue(kPlayer, "_SLP_chanceEstrusSlime", 10.0 )
+	Endif
+	; Ooze was added after release - seed its default once so existing saves don't leave it disabled
+	if (!StorageUtil.HasFloatValue(kPlayer, "_SLP_chanceEstrusOoze"))
+		StorageUtil.SetIntValue(kPlayer, "_SLP_toggleEstrusOoze", 0 )
+		StorageUtil.SetFloatValue(kPlayer, "_SLP_chanceEstrusOoze", 10.0 )
 	Endif
 	if (_chanceLivingArmor==-1.0)
 		StorageUtil.SetIntValue(kPlayer, "_SLP_toggleLivingArmor", 0 )

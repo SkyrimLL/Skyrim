@@ -321,6 +321,8 @@ Event OnItemAdded(Form akBaseItem, int aiItemCount, ObjectReference akItemRefere
 			If (iPendingConfiscations > 0)
 				; Item was confiscated by the master - do not process it as a gift
 				StorageUtil.SetIntValue(kSlave, "_SD_iConfiscationOn", iPendingConfiscations - 1)
+			ElseIf (akBaseItem == Game.GetForm(0x0000000F)) && (StorageUtil.GetIntValue(kMaster, "_SD_iMasterIsCreature") == 0)
+				fctInventory.ProcessGoldCoinsAdded(kMaster, kSlave, aiItemCount)
 			Else
 				fctInventory.ProcessItemAdded(kMaster, kSlave, akBaseItem)
 			EndIf
@@ -658,7 +660,7 @@ State monitor
 			Debug.Notification( "$Your owner is looking for you!" )
 			Wait(5.0)	
 
-			If (bSlaveDetectedByMaster)
+			If (bSlaveDetectedByMaster) && funct.isOwnerInRange(kMaster, kSlave)
 				If (StorageUtil.GetIntValue(kMaster, "_SD_iMasterIsCreature") == 0)
 					Debug.Notification( "$There you are Slave... get your punishment, over here!" )
 				endif

@@ -7,10 +7,9 @@ Function Fragment_1(ObjectReference akSpeakerRef)
 Actor akSpeaker = akSpeakerRef as Actor
 ;BEGIN CODE
 Actor slave = _SDRAP_slave.GetReference() as Actor
-Int gold = slave.GetItemCount( _SDMOP_gold )
  
 ; Debug.Notification("You have no use for gold, slave..")
-slave.RemoveItem(_SDMOP_gold, gold, False, akSpeaker)
+Int gold = _SD_CrimeDebt.HandOverGold(slave, akSpeaker, _SDMOP_gold)
 
 Int newBuyout =  (_SDGVP_buyout.GetValue() as Int) - gold
 

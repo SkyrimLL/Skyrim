@@ -460,6 +460,12 @@ Bool Function hasEstrusAnimations(Int iActorCount = 1)
 	Return (anims && anims.Length > 0)
 EndFunction
 
+; True when Estrus Chaurus is detected and SexLab has 'Estrus' animations registered,
+; i.e. Estrus attacks can play instead of falling back.
+Bool Function isEstrusChaurusReady()
+	Return isEstrusChaurusON() && hasEstrusAnimations(1)
+EndFunction
+
 ; True when SexLab has at least one registered animation tagged 'Furo', i.e. the furo
 ; tub monster animations registered by the Zaz Animation Pack.
 Bool Function hasFuroTubAnimations(Int iActorCount = 1)
@@ -653,6 +659,9 @@ Function _resetParasiteSettings()
 
 	StorageUtil.SetIntValue(kPlayer, "_SLP_toggleEstrusSlime", 0 )
 	StorageUtil.SetFloatValue(kPlayer, "_SLP_chanceEstrusSlime", 10.0 )
+
+	StorageUtil.SetIntValue(kPlayer, "_SLP_toggleEstrusOoze", 0 )
+	StorageUtil.SetFloatValue(kPlayer, "_SLP_chanceEstrusOoze", 10.0 )
 
 	StorageUtil.SetIntValue(kPlayer, "_SLP_toggleLivingArmor", 0 )
 	StorageUtil.SetFloatValue(kPlayer, "_SLP_chanceLivingArmor", 30.0 )

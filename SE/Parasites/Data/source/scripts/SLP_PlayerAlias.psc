@@ -170,6 +170,7 @@ Function _maintenance()
 	RegisterForModEvent("SLPInfectTentacleMonster",   "OnSLPInfectTentacleMonster")
 	RegisterForModEvent("SLPCureTentacleMonster",   "OnSLPCureTentacleMonster")
 	RegisterForModEvent("SLPInfectEstrusSlime",   "OnSLPInfectEstrusSlime")
+	RegisterForModEvent("SLPInfectEstrusOoze",   "OnSLPInfectEstrusOoze")
 	RegisterForModEvent("SLPInfectLivingArmor",   "OnSLPInfectLivingArmor")
 	RegisterForModEvent("SLPCureLivingArmor",   "OnSLPCureLivingArmor")
 	RegisterForModEvent("SLPInfectFaceHugger",   "OnSLPInfectFaceHugger")
@@ -759,6 +760,17 @@ Event OnSexLabOrgasmSeparate(Form ActorRef, Int threadID)
 	endIf
 EndEvent
 
+; Worms stay lodged in the player for a minimum number of days before an orgasm can expel them
+Bool Function _canExpelByOrgasm(Actor kActor, Actor PlayerActor, String sParasite)
+	If (kActor != PlayerActor)
+		Return True
+	EndIf
+
+	Int iMinDaysBeforeExpel = 5
+	Int iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(kActor, "_SLP_i" + sParasite + "Date")
+	Return (iParasiteDuration >= iMinDaysBeforeExpel)
+EndFunction
+
 Function _doOrgasm(int threadID, Actor kActor)
 	Actor PlayerActor = PlayerAlias.GetReference() as Actor
 	sslThreadController controller = SexLab.GetController(threadID)
@@ -778,7 +790,7 @@ Function _doOrgasm(int threadID, Actor kActor)
 		endIf
 	endif
 
-	If (fctParasites.isInfectedByString( kActor, "ChaurusWorm" )) && (Utility.RandomInt(1,100)<= (1 + StorageUtil.GetFloatValue(PlayerActor, "_SLP_chanceChaurusWorm" ) / 3)) 
+	If (fctParasites.isInfectedByString( kActor, "ChaurusWorm" )) && _canExpelByOrgasm(kActor, PlayerActor, "ChaurusWorm") && (Utility.RandomInt(1,100)<= (1 + StorageUtil.GetFloatValue(PlayerActor, "_SLP_chanceChaurusWorm" ) / 3)) 
 
 		if (kActor == PlayerActor)
 			Debug.MessageBox("The power of your orgasm is enough to expel the worm from your bowels, making you nearly black out from the added stimulation.")
@@ -789,7 +801,7 @@ Function _doOrgasm(int threadID, Actor kActor)
 		fctParasites.cureParasiteByString( kActor, "ChaurusWorm")
 	EndIf
 
-	If (fctParasites.isInfectedByString(kActor, "ChaurusWormVag" )) && (Utility.RandomInt(1,100)<= (1 + StorageUtil.GetFloatValue(PlayerActor, "_SLP_chanceChaurusWormVag" ) / 3)) 
+	If (fctParasites.isInfectedByString(kActor, "ChaurusWormVag" )) && _canExpelByOrgasm(kActor, PlayerActor, "ChaurusWormVag") && (Utility.RandomInt(1,100)<= (1 + StorageUtil.GetFloatValue(PlayerActor, "_SLP_chanceChaurusWormVag" ) / 3)) 
 
 		if (kActor == PlayerActor)
 			Debug.MessageBox("The power of your orgasm is enough to expel the worm, making you nearly black out from the added stimulation.")
@@ -1105,7 +1117,7 @@ Event OnSLPInfectEstrusTentacles(String _eventName, String _args, Float _argc = 
 
 	Debug.Trace("[SLP] Receiving 'infect estrus tentacle' event - Actor: " + kActor)
 	
-	fctParasites.infectParasiteByString(kActor, "EstrusTentacles")
+	fctParasites.infectParasiteByString(kActor, "EstrusTentacles", _args == "Force")
 	
 EndEvent
 
@@ -1155,7 +1167,21 @@ Event OnSLPInfectEstrusSlime(String _eventName, String _args, Float _argc = 1.0,
 
 	Debug.Trace("[SLP] Receiving 'infect estrus slime' event - Actor: " + kActor)
 
-	fctParasites.infectParasiteByString(kActor, "EstrusSlime")
+	fctParasites.infectParasiteByString(kActor, "EstrusSlime", _args == "Force")
+	
+EndEvent
+
+Event OnSLPInfectEstrusOoze(String _eventName, String _args, Float _argc = 1.0, Form _sender)
+ 	Actor kActor = _sender as Actor
+  	Actor PlayerActor = Game.GetPlayer()
+
+ 	If (kActor == None)
+ 		kActor = PlayerActor
+ 	Endif
+
+	Debug.Trace("[SLP] Receiving 'infect estrus ooze' event - Actor: " + kActor)
+
+	fctParasites.infectParasiteByString(kActor, "EstrusOoze", _args == "Force")
 	
 EndEvent
 

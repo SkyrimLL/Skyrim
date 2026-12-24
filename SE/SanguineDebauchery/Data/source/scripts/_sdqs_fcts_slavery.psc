@@ -1318,6 +1318,10 @@ Int Function GetSatMaxGainPerCheckpoint()
 	Return StorageUtil.GetIntValue(none, "_SD_iSatMaxGainPerCheckpoint", 20)
 EndFunction
 
+Int Function GetSatTooFarPenalty()
+	Return StorageUtil.GetIntValue(none, "_SD_iSatTooFarPenalty", 10)
+EndFunction
+
 Function ResetSatisfactionGainPeriod(Actor kMaster)
 	StorageUtil.SetIntValue(kMaster, "_SD_iSatGainThisPeriod", 0)
 EndFunction
@@ -1449,9 +1453,38 @@ Function ApplyGiftToDebt(Actor kMaster, Actor kSlave, Int iGiftValue)
 
 	If (!bWasPaid) && (IsDebtPaid(kMaster))
 		Debug.Notification("$You have paid off your debt to your owner.")
+		RewardDebtPaid(kMaster, kSlave)
 	ElseIf (!IsDebtPaid(kMaster))
 		Debug.Notification("Debt status: " + GetDebtRemaining(kMaster) + " gold left to pay")
 	EndIf
+EndFunction
+
+Function RewardDebtPaid(Actor kMaster, Actor kSlave)
+	debugTrace(" Debt paid off - rewarding slave")
+
+	ModMasterTrust(kMaster, 3, "debt paid")
+	ModMasterSatisfaction(kMaster, 10, "debt paid")
+
+	If (IsSlavePunished(kSlave))
+		ReleasePunishedSlave(kSlave)
+	EndIf
+
+	If (IsSlaveLeashed(kSlave)) || (HasNonSatisfactionLeashReason(kSlave))
+		ReleaseLeashedSlave(kMaster, kSlave)
+		Debug.Notification("Your owner takes you off the leash.")
+	EndIf
+
+	If (fctOutfit.isDeviceEquippedString(kSlave, "Gag"))
+		fctOutfit.ClearSlavePunishment(kSlave, "Gag", true)
+		Debug.Notification("Your owner removes your gag.")
+	EndIf
+
+	If (!IsCreatureMaster(kMaster))
+		kMaster.SendModEvent("SLDGiftNPC", "Hungry")
+	EndIf
+
+	; Sex last, after the gag removal has been queued
+	kMaster.SendModEvent("PCSubSex", "Loving")
 EndFunction
 
 Int Function UpdateSatisfactionDaily(Actor kMaster, Actor kSlave)
@@ -1529,7 +1562,7 @@ Function SlaveryCheckpoint(Actor kMaster, Actor kSlave)
 
 	If (kMaster && ((kSlave as ObjectReference).GetDistance(kMaster as ObjectReference) > (StorageUtil.GetIntValue(kSlave, "_SD_iLeashLength") * 2)))
 		Debug.Notification("Return to your owner now.")
-		iSatisfaction = ModMasterSatisfaction(kMaster, -1, "too far from owner")
+		iSatisfaction = ModMasterSatisfaction(kMaster, -GetSatTooFarPenalty(), "too far from owner")
 		debugTrace(" Satisfaction checkpoint - master is too far")
 		Return
 	ElseIf (kMaster)
@@ -1581,7 +1614,8 @@ EndFunction
 
 Int Function ConfiscateSlaveGold(Actor kMaster, Actor kSlave, Bool abTakeAll)
 	; Moves the slave's gold (all of it, or half rounded up) to the master - counts towards the debt
-	; Returns the amount of gold taken
+	; Outstanding bounties are paid first from that share
+	; Returns the amount of gold the master actually received
 	Form kGold = Game.GetForm(0x0000000F)
 	Int iGoldCarried = kSlave.GetItemCount(kGold)
 
@@ -1592,6 +1626,16 @@ Int Function ConfiscateSlaveGold(Actor kMaster, Actor kSlave, Bool abTakeAll)
 	Int iGoldTaken = iGoldCarried
 	If (!abTakeAll)
 		iGoldTaken = (iGoldCarried + 1) / 2
+	EndIf
+
+	; Crime debts (bounties) are settled before the owner gets the rest
+	Int iCrimePaid = _SD_CrimeDebt.PayCrimeDebts(iGoldTaken, kMaster)
+	If (iCrimePaid > 0)
+		kSlave.RemoveItem(kGold, iCrimePaid, true)
+		iGoldTaken -= iCrimePaid
+	EndIf
+	If (iGoldTaken <= 0)
+		Return 0
 	EndIf
 
 	; Flag the transfer so it is not processed as a gift
@@ -2096,6 +2140,11 @@ Function PickSlaveryTask(Actor kSlave, String sTaskName = "")
 		Return
 	endif
 
+	If (!funct.isOwnerInRange(kMaster, kSlave))
+		debugTrace(" Pick slavery task - owner is too far away - aborting tasks")
+		Return
+	EndIf
+
 	If ( kSlave.IsOnMount() || kSlave.IsInCombat() || kSlave.IsWeaponDrawn() ) ; || (kSlaveRef.GetCurrentScene()!=None) 
 		; Debug.Notification("[SD] Evaluate slavery task list - player is busy - aborting tasks")
 		debugTrace(" Evaluate slavery task list - player is busy - aborting tasks")
@@ -2259,7 +2308,7 @@ Function EvaluateSlaveryTaskList(Actor kSlave)
 
 	If (valueCount < iSlaveLevel) && (Utility.RandomInt(0,100)>(40 + iSlaveLevel*10))
 		PickSlaveryTask(kSlave)
-	Else
+	ElseIf funct.isOwnerInRange(kMaster, kSlave)
 		If !StorageUtil.FormListHas(none, "_SD_lCurrentTaskList", _SDTSK_IGNORE as Form) ;Bane - No message if ignoring
 			If valueCount > 1 && funct.GetPlayerDialogueTarget() == kMaster
 			Else
@@ -2366,7 +2415,6 @@ EndFunction
 Function CompleteSlaveryTask(Actor kSlave, Form fKeyword)
 	Actor kMaster = StorageUtil.GetFormValue(kSlave, "_SD_CurrentOwner") as Actor
 	String sTaskPositiveReward = StorageUtil.GetStringValue(fKeyword, "_SD_sTaskPositiveReward")
-	Float fMasterDistance = kSlave.GetDistance( kMaster )
 	String sTaskName = StorageUtil.GetStringValue(fKeyword, "_SD_sTaskName" )
 	Bool bIsFemale = funct.isFemale(kSlave)
 
@@ -2381,7 +2429,7 @@ Function CompleteSlaveryTask(Actor kSlave, Form fKeyword)
 		Return
 	Endif
 
-	If (fMasterDistance >= 900)
+	If (!funct.isOwnerInRange(kMaster, kSlave))
 		Debug.Notification("$Your owner is too far to reward you.")
 		ModMasterTrust(kMaster, -1) ; Master is disappointed
 		Return
@@ -2442,7 +2490,6 @@ EndFunction
 Function FailSlaveryTask(Actor kSlave, Form fKeyword)
 	Actor kMaster = StorageUtil.GetFormValue(kSlave, "_SD_CurrentOwner") as Actor
 	String sTaskNegativeReward = StorageUtil.GetStringValue(fKeyword, "_SD_sTaskNegativeReward")
-	Float fMasterDistance = kSlave.GetDistance( kMaster )
 	String sTaskName = StorageUtil.GetStringValue(fKeyword, "_SD_sTaskName" )
 	Bool bIsFemale = funct.isFemale(kSlave)
 
@@ -2457,7 +2504,7 @@ Function FailSlaveryTask(Actor kSlave, Form fKeyword)
 		Return
 	Endif
 
-	If (fMasterDistance >= 900)
+	If (!funct.isOwnerInRange(kMaster, kSlave))
 		Debug.Notification("$Your owner is too far to punish you.")
 		ModMasterTrust(kMaster, -2) ; Master is disappointed
 		Return

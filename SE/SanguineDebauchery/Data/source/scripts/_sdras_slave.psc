@@ -222,13 +222,35 @@ Function freedomTimer( Float afTime )
 EndFunction
 
 
+Bool bFaceSculptorRaceMenu = False
+
+; Dawnguard's DLC1SurgeryScript.BeginSurgery() enables this initially-disabled light
+; only while the Face Sculptor service menu is shown. Console 'showracemenu' never does.
+Bool Function IsFaceSculptorSurgeryActive()
+	ObjectReference kSurgeryLight = Game.GetFormFromFile(0x0000697B, "Dawnguard.esm") as ObjectReference
+	Return ( kSurgeryLight && kSurgeryLight.IsEnabled() )
+EndFunction
+
+Event OnMenuOpen(String menuName)
+	If ( menuName == "RaceSex Menu" )
+		; Sampled on open: BeginSurgery() may disable the light before OnMenuClose is processed
+		bFaceSculptorRaceMenu = IsFaceSculptorSurgeryActive()
+		Debug.Trace("[_sdras_slave] RaceSex Menu opened - Face Sculptor: " + bFaceSculptorRaceMenu)
+	EndIf
+EndEvent
+
 Event OnMenuClose(String menuName)
 	If ( menuName == "RaceSex Menu" )
 		Debug.Trace("[_sdras_slave] RaceSex Menu closed in state " + GetState())
+		Bool bFromFaceSculptor = bFaceSculptorRaceMenu
+		bFaceSculptorRaceMenu = False
 		If ( StorageUtil.GetIntValue(Game.GetPlayer(), "_SD_iLimitedRaceMenu") == 1 )
 			; Limited appearance change ordered by the master - does not end enslavement
 			StorageUtil.SetIntValue(Game.GetPlayer(), "_SD_iLimitedRaceMenu", 0)
 			Debug.Trace("[_sdras_slave] Master-sanctioned appearance change - keeping enslavement")
+		ElseIf ( !bFromFaceSculptor )
+			; Console 'showracemenu' or another mod's menu - not a face sculptor service
+			Debug.Trace("[_sdras_slave] RaceSex Menu not opened by Face Sculptor - keeping enslavement")
 		ElseIf ( Self.GetOwningQuest().IsRunning() && StorageUtil.GetIntValue(Game.GetPlayer(), "_SD_iEnslaved") == 1 )
 			; Face sculptor services (full RaceMenu) - the master cannot recognize the slave anymore
 			Debug.Trace("[_sdras_slave] RaceSex Menu closed - sending PCSubFree")
@@ -242,6 +264,7 @@ EndEvent
 Event OnPlayerLoadGame()
 	; Loading a save preserves the current state without firing OnBeginState.
 	StorageUtil.SetIntValue(Game.GetPlayer(), "_SD_iLimitedRaceMenu", 0)
+	bFaceSculptorRaceMenu = False
 	RegisterForMenu("RaceSex Menu")
 	Debug.Trace("[_sdras_slave] RaceSex Menu listener restored in state " + GetState())
 EndEvent

@@ -156,7 +156,8 @@ Actor Property EncChaurusHunterActor Auto
 SPELL Property StomachRot Auto
 ; -------------------------------------------------------
 ; -------------------------------------------------------
-Bool Function infectParasiteByString(Actor kActor, String sParasiteKeyword = ""  )
+; bForce only applies to Estrus encounters, which otherwise abort when their chance is 0.
+Bool Function infectParasiteByString(Actor kActor, String sParasiteKeyword = "", Bool bForce = False  )
 	Armor thisArmor = None
 
 	if (sParasiteKeyword == "SpiderEgg" ) 
@@ -172,10 +173,13 @@ Bool Function infectParasiteByString(Actor kActor, String sParasiteKeyword = "" 
 		return fctParasiteChaurusWorm.infectChaurusWormVag(kActor)
 		
 	elseif (sParasiteKeyword == "EstrusTentacles" )  
-		return fctParasiteEstrus.infectEstrusTentacles(kActor)
+		return fctParasiteEstrus.infectEstrusTentacles(kActor, bForce)
 		
 	elseif (sParasiteKeyword == "EstrusSlime" )  
-		return fctParasiteEstrus.infectEstrusSlime(kActor)
+		return fctParasiteEstrus.infectEstrusSlime(kActor, bForce)
+		
+	elseif (sParasiteKeyword == "EstrusOoze" )  
+		return fctParasiteEstrus.infectEstrusOoze(kActor, bForce)
 		
 	elseif (sParasiteKeyword == "ChaurusEgg" )  
 		return fctParasiteEstrus.infectEstrusChaurusEgg(kActor)
@@ -257,6 +261,9 @@ Bool Function applyParasiteByString(Actor kActor, String sParasiteKeyword = "" )
 		
 	elseif (sParasiteKeyword == "EstrusSlime" )  
 	;	return fctParasiteEstrus.applyEstrusSlime(kActor)
+		
+	elseif (sParasiteKeyword == "EstrusOoze" )  
+	;	return fctParasiteEstrus.applyEstrusOoze(kActor)
 		
 	elseif (sParasiteKeyword == "ChaurusEgg" )  
 	;	return fctParasiteEstrus.applyChaurusEgg(kActor)
@@ -1756,7 +1763,7 @@ endfunction
 Bool function hadRecentEstrusEncounter(actor kParasiteHost)
 	Int iDaysPassed = Game.QueryStat("Days Passed")
 
-	Return (StorageUtil.HasIntValue(kParasiteHost, "_SLP_iEstrusTentaclesDate") && (StorageUtil.GetIntValue(kParasiteHost, "_SLP_iEstrusTentaclesDate") == iDaysPassed)) || (StorageUtil.HasIntValue(kParasiteHost, "_SLP_iEstrusSlimeDate") && (StorageUtil.GetIntValue(kParasiteHost, "_SLP_iEstrusSlimeDate") == iDaysPassed)) || (StorageUtil.HasIntValue(kParasiteHost, "_SLP_iEstrusChaurusEggDate") && (StorageUtil.GetIntValue(kParasiteHost, "_SLP_iEstrusChaurusEggDate") == iDaysPassed))
+	Return (StorageUtil.HasIntValue(kParasiteHost, "_SLP_iEstrusTentaclesDate") && (StorageUtil.GetIntValue(kParasiteHost, "_SLP_iEstrusTentaclesDate") == iDaysPassed)) || (StorageUtil.HasIntValue(kParasiteHost, "_SLP_iEstrusSlimeDate") && (StorageUtil.GetIntValue(kParasiteHost, "_SLP_iEstrusSlimeDate") == iDaysPassed)) || (StorageUtil.HasIntValue(kParasiteHost, "_SLP_iEstrusOozeDate") && (StorageUtil.GetIntValue(kParasiteHost, "_SLP_iEstrusOozeDate") == iDaysPassed)) || (StorageUtil.HasIntValue(kParasiteHost, "_SLP_iEstrusChaurusEggDate") && (StorageUtil.GetIntValue(kParasiteHost, "_SLP_iEstrusChaurusEggDate") == iDaysPassed))
 endfunction
 
 ; -------------------------------------------------------

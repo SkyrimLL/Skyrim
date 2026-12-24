@@ -689,12 +689,31 @@ Function ProcessGoldAdded(Actor kMaster, Actor kSlave)
 		Float fGoldCoins = kSlave.GetItemCount(Gold) as Float
 		kSlave.RemoveItem(Gold, fGoldCoins as Int)
 
-		ProcessGoldEarned( kMaster,  kSlave, fGoldCoins )
+		; Crime debts (bounties) are settled before the owner sees any of it
+		Int iCrimePaid = _SD_CrimeDebt.PayCrimeDebts(fGoldCoins as Int, kMaster)
+		fGoldCoins -= iCrimePaid as Float
+
+		If (iCrimePaid == 0) || (fGoldCoins > 0)
+			ProcessGoldEarned( kMaster,  kSlave, fGoldCoins )
+		EndIf
 
 	else
 		Debug.Notification( "$Your owner is disinterested." )
 	endif
 
+EndFunction
+
+Function ProcessGoldCoinsAdded(Actor kMaster, Actor kSlave, Int aiCoins)
+	; Coins already handed to the master (gift menu) - outstanding bounties are paid out of them first
+	Int iCrimePaid = _SD_CrimeDebt.PayCrimeDebts(aiCoins, kMaster)
+	If (iCrimePaid > 0)
+		kMaster.RemoveItem(Gold, iCrimePaid, True)
+	EndIf
+
+	If (iCrimePaid == 0) || (aiCoins > iCrimePaid)
+		Debug.Notification( "$Good slave." )
+		ProcessGoldEarned( kMaster,  kSlave, (aiCoins - iCrimePaid) as Float )
+	EndIf
 EndFunction
 
 Function ProcessItemAdded(Actor kMaster, Actor kSlave, Form akBaseItem)

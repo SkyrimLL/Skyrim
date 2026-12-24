@@ -15,6 +15,7 @@ ObjectReference Property DummyAlias  Auto
 GlobalVariable Property _SLP_GV_numInfections  Auto 
 GlobalVariable Property _SLP_GV_numEstrusTentaclesInfections  Auto 
 GlobalVariable Property _SLP_GV_numEstrusSlimeInfections  Auto 
+GlobalVariable Property _SLP_GV_numEstrusOozeInfections  Auto 
 GlobalVariable Property _SLP_GV_ZAPFuroTubOn  Auto  
 
 Sound Property CritterFX  Auto
@@ -45,6 +46,7 @@ Bool Function _sendEstrusChaurusAnimation( Actor kActor, Int iAnimation )
 
 	If (iAnimation >= 0) && (!fctUtils.hasEstrusAnimations())
 		Debug.Trace("[SLP] No SexLab animation registered with the 'Estrus' tag - skipping Estrus Chaurus animation")
+		Debug.MessageBox("The ground shakes as tentacles emerge and prepare to attack! (No SexLab animations registered in the Estrus menu)")
 		Return False
 	EndIf
 
@@ -67,14 +69,15 @@ Bool Function _sendEstrusChaurusAnimation( Actor kActor, Int iAnimation )
 EndFunction
 
 ;------------------------------------------------------------------------------
-Bool Function infectEstrusTentacles( Actor kActor  )
+; bForce skips the 'chance of attack' setting (debug / scripted encounters).
+Bool Function infectEstrusTentacles( Actor kActor, Bool bForce = False  )
   	Actor PlayerActor = Game.GetPlayer()
  
   	if (kActor == None)
   		kActor = PlayerActor
   	endIf
  
-	If (StorageUtil.GetFloatValue(PlayerActor, "_SLP_chanceEstrusTentacles" )==0.0)
+	If (!bForce) && (StorageUtil.GetFloatValue(PlayerActor, "_SLP_chanceEstrusTentacles" )==0.0)
 		Debug.Trace("[SLP]	infectEstrusTentacles - Parasite disabled - Aborting")
 		Return False
 	Endif
@@ -145,14 +148,14 @@ Bool Function applyEstrusTentacles( Actor kActor  )
 EndFunction
 
 ;------------------------------------------------------------------------------
-Bool Function infectEstrusSlime( Actor kActor  )
+Bool Function infectEstrusSlime( Actor kActor, Bool bForce = False  )
   	Actor PlayerActor = Game.GetPlayer()
  
   	if (kActor == None)
   		kActor = PlayerActor
   	endIf
  
-	If (StorageUtil.GetFloatValue(PlayerActor, "_SLP_chanceEstrusSlime" )==0.0)
+	If (!bForce) && (StorageUtil.GetFloatValue(PlayerActor, "_SLP_chanceEstrusSlime" )==0.0)
 		Debug.Trace("[SLP]	infectEstrusSlime - Parasite disabled - Aborting")
 		Return False
 	Endif
@@ -177,7 +180,7 @@ Bool Function infectEstrusSlime( Actor kActor  )
 		Debug.Trace("[SLP]  Chance infection: " + StorageUtil.GetFloatValue(PlayerActor, "_SLP_chanceLivingArmor" ))
 	EndIf
 
-	if (_sendEstrusChaurusAnimation( kActor, Utility.randomInt(2,3) ))
+	if (_sendEstrusChaurusAnimation( kActor, 2 ))
 		Debug.Trace("[SLP] Estrus Slime infection sent")
 	else
 		triggerFuroTub( PlayerActor, "")
@@ -189,20 +192,78 @@ Bool Function infectEstrusSlime( Actor kActor  )
 EndFunction
 
 Bool Function applyEstrusSlime( Actor kActor  )
+	Return _applyEstrusSlimeInfection( kActor, "EstrusSlime", _SLP_GV_numEstrusSlimeInfections )
+EndFunction
+
+;------------------------------------------------------------------------------
+Bool Function infectEstrusOoze( Actor kActor, Bool bForce = False  )
   	Actor PlayerActor = Game.GetPlayer()
  
-	If !StorageUtil.HasIntValue(kActor, "_SLP_iEstrusSlimeInfections")
-			StorageUtil.SetIntValue(kActor, "_SLP_iEstrusSlimeInfections",  0)
+  	if (kActor == None)
+  		kActor = PlayerActor
+  	endIf
+ 
+	If (!bForce) && (StorageUtil.GetFloatValue(PlayerActor, "_SLP_chanceEstrusOoze" )==0.0)
+		Debug.Trace("[SLP]	infectEstrusOoze - Parasite disabled - Aborting")
+		Return False
+	Endif
+
+	If (!fctUtils.isFemale( kActor))
+		Debug.Trace("[SLP]	infectEstrusOoze - Actor is not female - Aborting")
+		Return False
+	Endif
+	
+
+	If (!fctDevious.ActorHasKeywordByString(kActor,  "Harness")) && (Utility.RandomInt(1,100)<= (1 + StorageUtil.GetFloatValue(PlayerActor, "_SLP_chanceLivingArmor" )))
+			fctParasiteLivingArmor.infectLivingArmor(kActor)
+			if (kActor==PlayerActor)
+				Debug.MessageBox("A puddle of thick ooze surges up your legs and strips you of your clothes. A deep shudder ripples down your spine as sharp hooks burry deep into the back of your neck.")
+			else
+				Debug.MessageBox("A puddle of thick ooze suddenly surges up.")
+			endif
+	Else
+		Debug.Trace("[SLP] Estrus Ooze / Living Armor infection failed")
+		Debug.Trace("[SLP]  Harness: " + fctDevious.ActorHasKeywordByString(kActor,  "Harness")) 
+		Debug.Trace("[SLP]  Chance infection: " + StorageUtil.GetFloatValue(PlayerActor, "_SLP_chanceLivingArmor" ))
 	EndIf
 
-	; StorageUtil.SetIntValue(kActor, "_SLP_toggleEstrusTentacle", 1 )
-	StorageUtil.SetIntValue(kActor, "_SLP_iEstrusSlimeDate", Game.QueryStat("Days Passed"))
+	if (_sendEstrusChaurusAnimation( kActor, 3 ))
+		Debug.Trace("[SLP] Estrus Ooze infection sent")
+	else
+		triggerFuroTub( PlayerActor, "")
+
+		Debug.Trace("[SLP] Estrus Ooze infection failed - Furo tub fallback used")
+	endif
+
+	Return applyEstrusOoze( kActor  )
+EndFunction
+
+Bool Function applyEstrusOoze( Actor kActor  )
+	Return _applyEstrusSlimeInfection( kActor, "EstrusOoze", _SLP_GV_numEstrusOozeInfections )
+EndFunction
+
+;------------------------------------------------------------------------------
+; Shared bookkeeping for slime-type Estrus encounters (Slime, Ooze).
+; sParasite drives the StorageUtil keys (_SLP_i<sParasite>Date / _SLP_i<sParasite>Infections)
+; and the outgoing mod event (SLP<sParasite>Infection).
+Bool Function _applyEstrusSlimeInfection( Actor kActor, String sParasite, GlobalVariable gvNumInfections )
+  	Actor PlayerActor = Game.GetPlayer()
+	String sInfectionsKey = "_SLP_i" + sParasite + "Infections"
+ 
+	If !StorageUtil.HasIntValue(kActor, sInfectionsKey)
+			StorageUtil.SetIntValue(kActor, sInfectionsKey,  0)
+	EndIf
+
+	StorageUtil.SetIntValue(kActor, "_SLP_i" + sParasite + "Date", Game.QueryStat("Days Passed"))
 	StorageUtil.SetIntValue(kActor, "_SLP_iInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iInfections") + 1)
-	StorageUtil.SetIntValue(kActor, "_SLP_iEstrusSlimeInfections",  StorageUtil.GetIntValue(kActor, "_SLP_iEstrusSlimeInfections") + 1)
+	StorageUtil.SetIntValue(kActor, sInfectionsKey,  StorageUtil.GetIntValue(kActor, sInfectionsKey) + 1)
 
 	If (kActor == PlayerActor)
 		_SLP_GV_numInfections.SetValue(StorageUtil.GetIntValue(kActor, "_SLP_iInfections"))
-		_SLP_GV_numEstrusSlimeInfections.SetValue(StorageUtil.GetIntValue(kActor, "_SLP_iEstrusSlimeInfections"))
+		; Optional until the global is created and filled in the plugin
+		If (gvNumInfections)
+			gvNumInfections.SetValue(StorageUtil.GetIntValue(kActor, sInfectionsKey))
+		EndIf
 	endIf
 
 	Sound.SetInstanceVolume(WetFX.Play(PlayerActor), 1.0)
@@ -210,14 +271,13 @@ Bool Function applyEstrusSlime( Actor kActor  )
 	Sound.SetInstanceVolume(CritterFX.Play(PlayerActor), 1.0)
 	Utility.Wait(1.0)
  
-	SendModEvent("SLPEstrusSlimeInfection")
+	SendModEvent("SLP" + sParasite + "Infection")
 
 	if (!KynesBlessingQuest.GetStageDone(20)) && (kActor == PlayerActor)
 		KynesBlessingQuest.SetStage(20)
 	endif
 	
 	Return True
-
 EndFunction
 
 
@@ -407,6 +467,22 @@ Function triggerFuroTub( Actor kActor, String  sParasite)
 	; kActor.EvaluatePackage()
 	; Utility.Wait(10.0)
 	;_SLP_GV_ZAPFuroTubOn.SetValue(0)
+
+	Utility.Wait(2)
+
+	int ECTrap = ModEvent.Create("ECStartAnimation")  ; Int  Does not have to be named "ECTrap" any name would do
+
+	if (ECTrap) 
+	    ModEvent.PushForm(ECTrap, kActor)             ; Form (Some SendModEvent scripting "black magic" - required)
+	    ModEvent.PushForm(ECTrap, kActor)  ; Form The animation target
+	    ModEvent.PushInt(ECTrap, Utility.randomInt(3,4))    	; Int The animation required -1 = Impregnation only with No Animation,
+                                                ; 0 = Tentacles, 1 = Machines 2 = Slime 3 = Ooze
+	    ModEvent.PushBool(ECTrap, true)         ; Bool Apply the linked EC effect (Ovipostion for Tentacles, Exhaustion for Machine) 
+	    ModEvent.Pushint(ECTrap, 500)           ; Int  Alarm radius in units (0 to disable) 
+	    ModEvent.PushBool(ECTrap, true)         ; Bool Use EC (basic) crowd control on hostiles 
+	    ModEvent.Send(ECtrap)
+	endif
+
 
 EndFunction
 

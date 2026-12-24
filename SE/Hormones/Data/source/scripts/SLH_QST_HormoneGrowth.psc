@@ -1977,6 +1977,12 @@ Event OnSexLabEnd(String _eventName, String _args, Float _argc, Form _sender)
 
 						; Debug.MessageBox( "Someone grabs you before you are done ." )
 						SexLab.QuickStart( PlayerActor, kPervert, Victim = PlayerActor, AnimationTags = "Aggressive")
+					Else
+						; Refusing while enslaved displeases the owner (handled by SD if installed)
+						If (StorageUtil.GetIntValue(PlayerActor, "_SD_iEnslaved") == 1)
+							debugTrace("  Player refused pervert while enslaved - reducing owner satisfaction" )
+							SendModEvent("SDModSatisfaction", "refused sex", -3.0)
+						EndIf
 					EndIf
 				Else
 					debugTrace("  Pervert found but not ready [SexLab not ready]" )
