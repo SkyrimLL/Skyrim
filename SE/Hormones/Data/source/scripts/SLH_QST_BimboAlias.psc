@@ -1095,9 +1095,11 @@ Int function bimboDailyProgressiveTransformation(int transformationDays, Int tra
 
 		; Maintenance in case c=forced changes to the Bimbol look (ex: shaved head)
 		SetHairLength(transformationLevel)
-		SendModEvent("yps-HairColorBaseEvent", "Platinum Blonde", 0xCABFB1)
+		If SLH_fctUtil.isYpsHairColorEnabled()
+			SendModEvent("yps-HairColorBaseEvent", "Platinum Blonde", 0xCABFB1)
+		EndIf
 
-		if (StorageUtil.GetIntValue(BimboActor, "_SLH_iUseMakeup")==1)
+		if (StorageUtil.GetIntValue(BimboActor, "_SLH_iUseMakeup")==1) && SLH_fctUtil.isYpsMakeupEnabled()
 			SendModEvent("yps-LipstickEvent", "Bimbo", -1)  ; SendModEvent("yps-LipstickEvent", "Red", 0xFF0000)  
 			SendModEvent("yps-EyeshadowEvent", "Bimbo", -1) ; SendModEvent("yps-EyeshadowEvent", "Black", 0x000000)   
 		endif
@@ -1107,19 +1109,10 @@ Int function bimboDailyProgressiveTransformation(int transformationDays, Int tra
 		BimboTattoo(BimboActor, "bimbo","Pubic Tattoo",false,true,true)
 		BimboTattoo(BimboActor, "bimbo","Permanent Bimbo",true,true,true)
 
-		; wash player automatically if Bathing in Skyrim is on (remove dirt)'
-		Int WashActor = ModEvent.Create("BiS_WashActor")
-		if (WashActor)
-			Debug.notification("[SLH] Washing Bimbo")
-			ModEvent.PushForm(WashActor, (BimboActor as Form))
-			ModEvent.PushBool(WashActor, false) ; animate
-			ModEvent.PushBool(WashActor, true) ; full clean
-			ModEvent.PushBool(WashActor, false) ; soap
-			ModEvent.Send(WashActor)
-		else
-			Debug.notification("[SLH] Washing Succubus - FAILED")
-
-	    endIf
+		; wash player automatically if Bathing in Skyrim is on (remove dirt)
+		If !SLH_fctUtil.washActorBiS(BimboActor)
+			Debug.Trace("[SLH] Washing Bimbo - FAILED")
+		EndIf
 
 	ElseIf StorageUtil.GetIntValue(BimboActor, "_SLH_bimboTransformFinal") == 1
 		; RemoveBimboTattoo(BimboActor, "bimbo", true, true)
@@ -1129,7 +1122,7 @@ Int function bimboDailyProgressiveTransformation(int transformationDays, Int tra
 		BimboTattoo(BimboActor, "bimbo","Pubic Tattoo",false,true,true)
 		BimboTattoo(BimboActor, "bimbo","Permanent Bimbo",true,true,true)
 
-		if (StorageUtil.GetIntValue(BimboActor, "_SLH_iUseMakeup")==1)
+		if (StorageUtil.GetIntValue(BimboActor, "_SLH_iUseMakeup")==1) && SLH_fctUtil.isYpsMakeupEnabled()
 			SendModEvent("yps-LipstickEvent", "Bimbo", -1)  ; SendModEvent("yps-LipstickEvent", "Red", 0xFF0000)  
 			SendModEvent("yps-EyeshadowEvent", "Bimbo", -1) ; SendModEvent("yps-EyeshadowEvent", "Black", 0x000000)  
 			SendModEvent("yps-LockMakeupEvent")
@@ -1137,7 +1130,9 @@ Int function bimboDailyProgressiveTransformation(int transformationDays, Int tra
 		endif
 
 		SendModEvent("yps-DisableSmudgingEvent")
-		SendModEvent("yps-HairColorBaseEvent", "Platinum Blonde", 0xCABFB1)
+		If SLH_fctUtil.isYpsHairColorEnabled()
+			SendModEvent("yps-HairColorBaseEvent", "Platinum Blonde", 0xCABFB1)
+		EndIf
 		SendModEvent("yps-FingerNailsEvent", "", 29)
 		SendModEvent("yps-ToeNailsEvent", "", 29)
 		SendModEvent("yps-DisableHairgrowthEvent")
@@ -1216,7 +1211,7 @@ Function applyBimboTransformationLevel(Int transformationLevel)
 			SetHairLength(5)
 		endif
 
-		if (StorageUtil.GetIntValue(BimboActor, "_SLH_iUseMakeup")==1)
+		if (StorageUtil.GetIntValue(BimboActor, "_SLH_iUseMakeup")==1) && SLH_fctUtil.isYpsMakeupEnabled()
 			SendModEvent("yps-LipstickEvent", "Bimbo", -1)  ; SendModEvent("yps-LipstickEvent", "Red", 0xFF0000)  
 		else
 			fctColor.sendSlaveTatModEvent(BimboActor, "Bimbo","Lipstick", iColor = 0x66FF0984)
@@ -1232,7 +1227,7 @@ Function applyBimboTransformationLevel(Int transformationLevel)
 			SetHairLength(5)
 		endif
 
-		if (StorageUtil.GetIntValue(BimboActor, "_SLH_iUseMakeup")==1)
+		if (StorageUtil.GetIntValue(BimboActor, "_SLH_iUseMakeup")==1) && SLH_fctUtil.isYpsMakeupEnabled()
 			SendModEvent("yps-EyeshadowEvent", "Bimbo", -1) ; SendModEvent("yps-EyeshadowEvent", "Black", 0x000000)   
 		else
 			fctColor.sendSlaveTatModEvent(BimboActor, "Bimbo","Eye Shadow", iColor = 0x99000000, bRefresh = True)
@@ -1245,7 +1240,9 @@ Function applyBimboTransformationLevel(Int transformationLevel)
 		SLH_Control.playChuckle(BimboActor)
 
 		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
-			SendModEvent("yps-HairColorBaseEvent", "Platinum Blonde", 0xCABFB1)
+			If SLH_fctUtil.isYpsHairColorEnabled()
+				SendModEvent("yps-HairColorBaseEvent", "Platinum Blonde", 0xCABFB1)
+			EndIf
 			SetHairLength(6)
 		Endif
 

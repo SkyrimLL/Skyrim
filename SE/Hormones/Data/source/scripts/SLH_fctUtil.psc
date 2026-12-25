@@ -393,6 +393,14 @@ bool function isPregnantByEstrusChaurus(actor kActor)
 	return bIsPregnant
 endFunction
 
+; Uses the daily cached result from updatePregnancyState(); falls back to a live check for actors never polled
+bool function isPregnantByEstrusChaurusCached(actor kActor)
+	if kActor && StorageUtil.HasIntValue(kActor, "_SLH_iPregnancyCheckDate")
+		return StorageUtil.GetIntValue(kActor, "_SLH_isPregnantByChaurus") == 1
+	endIf
+	return isPregnantByEstrusChaurus(kActor)
+endFunction
+
 bool function isExternalChangeModActive(actor kActor)
 	bIsPregnant = false
 	bool bIsActorWeigth = false
@@ -424,6 +432,46 @@ bool function isExternalChangeModActive(actor kActor)
 
 	return bIsExternalChanges
 endFunction
+
+; YPS Fashion integration toggles (enabled unless explicitly turned off in the MCM)
+String Function ypsMakeupConfigKey() Global
+	Return "_SLH_iUseYpsMakeup"
+EndFunction
+
+String Function ypsHairColorConfigKey() Global
+	Return "_SLH_iUseYpsHairColor"
+EndFunction
+
+Bool Function isYpsMakeupEnabled() Global
+	Return StorageUtil.GetIntValue(none, ypsMakeupConfigKey(), 1) == 1
+EndFunction
+
+Bool Function isYpsHairColorEnabled() Global
+	Return StorageUtil.GetIntValue(none, ypsHairColorConfigKey(), 1) == 1
+EndFunction
+
+; Bathing in Skyrim (Renewed) integration - removes dirt without a hard dependency.
+; The event payload must match mzinBatheQuest.OnBiS_WashActor exactly or SKSE will not dispatch it:
+; (Form akDirtyActor, Form akWashProp, Bool abDoShower, Bool abDoPlayerTeammates, Bool abDoAnimate, Bool abFullClean)
+Bool Function washActorBiS(Actor kActor, Bool bAnimate = false, Bool bFullClean = true) Global
+	If !kActor
+		Return false
+	EndIf
+
+	Int iWashEvent = ModEvent.Create("BiS_WashActor")
+	If !iWashEvent
+		Debug.Trace("[SLH] BiS_WashActor event could not be created for " + kActor)
+		Return false
+	EndIf
+
+	ModEvent.PushForm(iWashEvent, kActor as Form)
+	ModEvent.PushForm(iWashEvent, None) ; no wash prop (soap)
+	ModEvent.PushBool(iWashEvent, false) ; shower
+	ModEvent.PushBool(iWashEvent, false) ; player teammates
+	ModEvent.PushBool(iWashEvent, bAnimate)
+	ModEvent.PushBool(iWashEvent, bFullClean)
+	Return ModEvent.Send(iWashEvent)
+EndFunction
 
 function manageSexLabAroused(Actor kActor, int aiModRank = -1)
 	if !kActor || kActor == none

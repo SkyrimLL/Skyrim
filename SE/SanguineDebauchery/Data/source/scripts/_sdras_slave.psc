@@ -1712,11 +1712,9 @@ Function _slaveSatisfactionEndGame()
 			_SDSMP_choke.Play( Game.GetPlayer() )
 		endif
 
-		Debug.MessageBox( "Your owner is tired of your attitude and suddenly hits the back of your head and renders you unconscious.\n When you come to your senses, you find yourself discarded in the wilderness like an old shoe." )
-
 		SendModEvent("PCSubFree")
 
-		dreamQuest.sendDreamerBack( 50 ) ; 50 - random location
+		dreamQuest.leaveDreamerForDead( "Your owner is tired of your attitude and suddenly hits the back of your head and renders you unconscious.\n\nWhen you come to your senses, you find yourself somewhere else entirely, discarded in the wilderness like an old shoe and left for dead." )
 
 		If (Utility.RandomInt(0,100) > 90) 
 			; Send PC some help
@@ -1861,18 +1859,12 @@ Function _slaveEndGame()
 				_SDSMP_choke.Play( Game.GetPlayer() )
 			endif
 
-			Debug.MessageBox( "Your owner is tired of your attitude and suddenly hits the back of your head and renders you unconscious.\n When you come to your senses, you find yourself discarded in the wilderness like an old shoe." )
 			; Reset to 0 to avoid loop with endgame situations
 			StorageUtil.SetIntValue(kMaster, "_SD_iOverallDisposition", 0)
 
 			SendModEvent("PCSubFree")
 
-            ; Game.FadeOutGame(true, true, 0.5, 5)
-			; (kSlave as ObjectReference).MoveTo( kSlaverDest )
-			; Replace by code to dreamDestination
-			dreamQuest.sendDreamerBack( 50 ) ; 50 - random location
-
-			; Game.FadeOutGame(false, true, 2.0, 20)
+			dreamQuest.leaveDreamerForDead( "Your owner is tired of your attitude and suddenly hits the back of your head and renders you unconscious.\n\nWhen you come to your senses, you find yourself somewhere else entirely, discarded in the wilderness like an old shoe and left for dead." )
 
 			If (Utility.RandomInt(0,100) > 90) 
 				; Send PC some help

@@ -637,12 +637,14 @@ event OnPageReset(string a_page)
 
 		AddHeaderOption("$SLH_hMakeup")
 		AddToggleOptionST("STATE_CHANGE_MAKEUP","$SLH_bCHANGE_MAKEUP", _useMakeup as Float)
+		AddToggleOptionST("STATE_YPS_MAKEUP","$SLH_bYPS_MAKEUP", SLH_fctUtil.isYpsMakeupEnabled())
 
 		AddHeaderOption("$SLH_hHair")
 		AddToggleOptionST("STATE_CHANGE_HAIR","$SLH_bCHANGE_HAIR", _useHair as Float)
 		AddToggleOptionST("STATE_CHANGE_HAIRLOSS","$SLH_bCHANGE_HAIRLOSS", _useHairLoss as Float)
 
 		AddToggleOptionST("STATE_CHANGE_HAIRCOLOR","$SLH_bCHANGE_HAIRCOLOR", _useHairColors as Float)
+		AddToggleOptionST("STATE_YPS_HAIRCOLOR","$SLH_bYPS_HAIRCOLOR", SLH_fctUtil.isYpsHairColorEnabled())
 		AddColorOptionST("STATE_BIMBO_HAIR_COLOR_SHIFT","$SLH_cBIMBO_HAIR_COLOR_SHIFT", _bimboHairColor as Int)
 		AddInputOptionST("STATE_BIMBO_HAIR_COLOR_TXT","$SLH_iBIMBO_HAIR_COLOR_TXT", IntToHex(_bimboHairColor) as String)
 		AddSliderOptionST("STATE_BIMBO_HAIR_COLOR_SHIFT_MOD","$SLH_sBIMBO_HAIR_COLOR_SHIFT_MOD", _bimboHairColorMod as Float,"{1}")
@@ -2115,6 +2117,24 @@ state STATE_CHANGE_MAKEUP ; TOGGLE
 	endEvent
 endState
 
+; AddToggleOptionST("STATE_YPS_MAKEUP","$SLH_bYPS_MAKEUP", ...)
+state STATE_YPS_MAKEUP ; TOGGLE
+	event OnSelectST()
+		Bool bEnabled = !SLH_fctUtil.isYpsMakeupEnabled()
+		StorageUtil.SetIntValue(none, SLH_fctUtil.ypsMakeupConfigKey(), bEnabled as Int)
+		SetToggleOptionValueST( bEnabled )
+	endEvent
+
+	event OnDefaultST()
+		StorageUtil.SetIntValue(none, SLH_fctUtil.ypsMakeupConfigKey(), 1)
+		SetToggleOptionValueST( true )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLH_bYPS_MAKEUP_DESC")
+	endEvent
+endState
+
 ; AddToggleOptionST("STATE_CHANGE_Hair","Change hair", _useHair)
 state STATE_CHANGE_HAIR ; TOGGLE
 	event OnSelectST()
@@ -2172,6 +2192,24 @@ state STATE_CHANGE_HAIRCOLOR ; TOGGLE
 
 	event OnHighlightST()
 		SetInfoText("$SLH_bCHANGE_HAIRCOLOR_DESC")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_YPS_HAIRCOLOR","$SLH_bYPS_HAIRCOLOR", ...)
+state STATE_YPS_HAIRCOLOR ; TOGGLE
+	event OnSelectST()
+		Bool bEnabled = !SLH_fctUtil.isYpsHairColorEnabled()
+		StorageUtil.SetIntValue(none, SLH_fctUtil.ypsHairColorConfigKey(), bEnabled as Int)
+		SetToggleOptionValueST( bEnabled )
+	endEvent
+
+	event OnDefaultST()
+		StorageUtil.SetIntValue(none, SLH_fctUtil.ypsHairColorConfigKey(), 1)
+		SetToggleOptionValueST( true )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$SLH_bYPS_HAIRCOLOR_DESC")
 	endEvent
 endState
 

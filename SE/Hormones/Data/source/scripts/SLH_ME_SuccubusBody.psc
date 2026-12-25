@@ -79,19 +79,10 @@ Function equipBody()
 		endif
 	endif
 
-	; wash player automatically if Bathing in Skyrim is on (remove dirt)'
-	Int WashActor = ModEvent.Create("BiS_WashActor")
-	if (WashActor)
-		Debug.trace("[SLH] Washing Succubus")
-		ModEvent.PushForm(WashActor, (PlayerActor as Form))
-		ModEvent.PushBool(WashActor, false) ; animate
-		ModEvent.PushBool(WashActor, true) ; full clean
-		ModEvent.PushBool(WashActor, false) ; soap
-		ModEvent.Send(WashActor)
-	else
-		Debug.trace("[SLH] Washing Succubus - FAILED")
-
-    endIf
+	; wash player automatically if Bathing in Skyrim is on (remove dirt)
+	If !SLH_fctUtil.washActorBiS(PlayerActor)
+		Debug.Trace("[SLH] Washing Succubus - FAILED")
+	EndIf
 
 	Utility.Wait(0.2)
 	; Check to play nice with Devious Devices

@@ -124,12 +124,6 @@ Form fGagDevice = None
 Bool bDeviousDeviceEquipped
 
 Function sendDreamerBack( Int aiStage )
-	; kSafeHarbor = _SDLA_safeHarbor.GetReference() as ObjectReference
-	ReferenceAlias destinationAlias
-	kDreamer = Game.GetPlayer() as Actor
-	kEnter = _SDRAP_enter.GetReference() as ObjectReference
-	kLeave = _SDRAP_leave.GetReference() as ObjectReference
-
 	Game.EnablePlayerControls( abMenu = True )
 
 	While (SexLab.ValidateActor( SexLab.PlayerRef ) <= 0)
@@ -137,6 +131,48 @@ Function sendDreamerBack( Int aiStage )
 	EndWhile
 
     Game.FadeOutGame(true, true, 5.0, 10.0)
+
+	_relocateDreamer( aiStage )
+
+	; Self.SetStage( aiStage )
+	Utility.Wait( 5.0 )
+EndFunction
+
+; Defeat / abandonment ending: full fade to black, explicit message, then wake up at a random wilderness location.
+; Blocks until the player is back in control at the new location.
+Function leaveDreamerForDead( String asMessage )
+	ImageSpaceModifier kFadeOut = Game.GetFormFromFile(0x000F756D, "Skyrim.esm") as ImageSpaceModifier ; FadeToBlackImod
+	ImageSpaceModifier kFadeHold = Game.GetFormFromFile(0x000F756E, "Skyrim.esm") as ImageSpaceModifier ; FadeToBlackHoldImod
+	ImageSpaceModifier kFadeBack = Game.GetFormFromFile(0x000F756F, "Skyrim.esm") as ImageSpaceModifier ; FadeToBlackBackImod
+
+	; Wait for any running SexLab scene on the player to end
+	While (SexLab.ValidateActor( SexLab.PlayerRef ) <= 0)
+		Utility.Wait( 0.5 )
+	EndWhile
+
+	Debug.Trace("[_sdqs_dream] Left for dead - fading to black")
+	Game.DisablePlayerControls(abMovement = True, abFighting = True, abCamSwitch = False, abLooking = True, abSneaking = True, abMenu = True, abActivate = True, abJournalTabs = False)
+	kFadeOut.Apply()
+	Utility.Wait( 2.5 )
+	kFadeOut.PopTo( kFadeHold )
+
+	_relocateDreamer( 50 ) ; 50 - random location
+	Utility.Wait( 2.0 )
+
+	; Utility.Wait does not advance while a menu is open, so this holds the black screen until the message is dismissed
+	Debug.MessageBox( asMessage )
+	Utility.Wait( 0.5 )
+
+	Game.EnablePlayerControls()
+	kFadeHold.PopTo( kFadeBack )
+	Debug.Trace("[_sdqs_dream] Left for dead - fading back in")
+EndFunction
+
+Function _relocateDreamer( Int aiStage )
+	kDreamer = Game.GetPlayer() as Actor
+	kEnter = _SDRAP_enter.GetReference() as ObjectReference
+	kLeave = _SDRAP_leave.GetReference() as ObjectReference
+
 	StorageUtil.SetIntValue(none, "DN_ONOFF", 0)
 
 	If ((aiStage == 10) || (aiStage == 15)) && (kEnter.GetDistance(kLeave)>200) && !(kLeave.getCurrentLocation().IsSameLocation(_SD_MoonshadowDest.getCurrentLocation())) ; sent back to where player started
@@ -181,9 +217,6 @@ Function sendDreamerBack( Int aiStage )
 		EndIf
 
 	EndIf
-	
-	; Self.SetStage( aiStage )
-	Utility.Wait( 5.0 )
 EndFunction
 
 Event OnInit()

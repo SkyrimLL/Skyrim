@@ -225,7 +225,7 @@ Function Maintenance()
 		fctBodyShape.applyBodyShapeChanges(PlayerActor)
 	EndIf
 
-	; Poll pregnancy state on game load
+	; Poll pregnancy state on game load (skipped if already polled today)
 	updatePregnancyState(PlayerActor)
 
 	setHormonesState(PlayerActor)
@@ -406,6 +406,9 @@ Function maintenanceVersionEvents()
 	RegisterForModEvent("SLHRandomHairstyle",   "OnRandomHairstyleEvent")
 	RegisterForModEvent("SLHTryHormoneTats",   "OnTryHormoneTatsEvent")
 	RegisterForModEvent("SLHModHormone",    "OnModHormoneEvent")
+	RegisterForModEvent("SLHModHormoneBatch",    "OnModHormoneBatchEvent")
+	; Lets other mods detect batch support and fall back to SLHModHormone on older versions
+	StorageUtil.SetIntValue(none, "_SLH_iModHormoneBatch", 1)
 	RegisterForModEvent("SLHModHormoneRandom",    "OnModHormoneRandomEvent")
 	RegisterForModEvent("SLHResetHormones",    "OnResetHormonesEvent")
 	RegisterForModEvent("SLHRefresh",    "OnRefreshShapeEvent")
@@ -866,7 +869,7 @@ Event OnUpdate()
 			fctColor.getColorFromSkin(PlayerActor)
 		EndIf
 
-		; Poll pregnancy state once a day / after sleep
+		; Poll pregnancy state (skipped if already polled today)
 		updatePregnancyState(PlayerActor)
 
 		; After midnight
@@ -1386,6 +1389,18 @@ Event OnModHormoneEvent(String _eventName, String _args, Float _argc = 1.0, Form
 
 EndEvent
 
+Event OnModHormoneBatchEvent(String _eventName, String _args, Float _argc = 1.0, Form _sender)
+	Actor kActor = _sender as Actor
+
+	if (kActor == None)
+		kActor = Game.GetPlayer()
+	EndIf
+	debug.trace("[SLH] Receiving 'mod hormone batch' event: " + _args + ". Actor: " + kActor )
+
+	fctHormones.modHormoneLevels(kActor, _args)
+
+EndEvent
+
 Event OnModHormoneRandomEvent(String _eventName, String _args, Float _argc = 1.0, Form _sender)
  	Actor kActor = _sender as Actor
 
@@ -1486,7 +1501,7 @@ Event OnRefreshHairColorEvent(String _eventName, String _args, Float _argc = 1.0
 
 	If (StorageUtil.GetIntValue(kActor, "_SLH_iUseHair") == 1) && (StorageUtil.GetIntValue(kActor, "_SLH_iUseHairColor") == 1)
 
-		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1) && SLH_fctUtil.isYpsHairColorEnabled()
 			; YPS Fashion override if detected
 			; See - http://www.loverslab.com/topic/56627-immersive-hair-growth-and-styling-yps-devious-immersive-fashion-v5/
 			debugTrace("       -> YPS Fashion override")
@@ -1504,7 +1519,7 @@ Event OnRefreshHairColorEvent(String _eventName, String _args, Float _argc = 1.0
 			endif
 
 		Else
-			debugTrace("       -> YPS Fashion missing - hair color change skipped")
+			debugTrace("       -> YPS Fashion missing or YPS hair color integration disabled - hair color change skipped")
 		Endif
 	Else
 		debugTrace("       -> Skipped - hair color change disabled")
@@ -2410,11 +2425,21 @@ endFunction
 ;===========================================================================
 Function applyHormonalChanges(Actor kActor)
 	debugTrace(" >>> applyHormonalChanges" )
-	fctHormones.updateActorLibido(kActor)
 	fctHormones.updateActorSwellFactor(kActor)
 
-	fctBodyShape.alterBodyAfterRest(kActor)
-	fctColor.alterColorFromHormone(kActor)
+	; Sleep, sex and the daily check share one time based budget - see SLH_fctBodyChangePacing
+	Float fNow = Utility.GetCurrentGameTime()
+	Float fStepScale = SLH_fctBodyChangePacing.getStepScale(kActor, fNow)
+	debugTrace("  Hormonal step scale: " + fStepScale)
+
+	If SLH_fctBodyChangePacing.isStepDue(fStepScale)
+		fctHormones.updateActorLibido(kActor, fStepScale)
+		fctBodyShape.alterBodyAfterRest(kActor, fStepScale)
+		fctColor.alterColorFromHormone(kActor)
+		SLH_fctBodyChangePacing.markStep(kActor, fNow)
+	Else
+		debugTrace("  Hormonal step skipped - too soon after previous step")
+	EndIf
 
 	setHormonesState(kActor)	
 
@@ -2600,7 +2625,7 @@ function setHormonesSexualState(Actor kActor)
 		StorageUtil.SetIntValue(kActor, "_SLH_iLactating", 0)
 	endIf
 
-	; Pregnancy polling is expensive (checks several external mods) - refreshed by updatePregnancyState() on load and once a day after sleep
+	; Pregnancy polling is expensive (checks several external mods) - refreshed by updatePregnancyState() at most once per in-game day
 	GV_isPregnant.SetValue(StorageUtil.GetIntValue(kActor, "_SLH_isPregnant"))
 
 	if 	(GV_isSuccubus.GetValue() == 1) || ((StorageUtil.GetIntValue(kPlayer, "PSQ_SuccubusON") == 1))
@@ -2638,18 +2663,30 @@ function setHormonesSexualState(Actor kActor)
 
 endFunction
 
+; Polls external pregnancy mods at most once per in-game day; otherwise reuses the cached result
 function updatePregnancyState(Actor kActor)
 	Actor kPlayer = Game.GetPlayer()
+	Int iToday = Game.QueryStat("Days Passed")
+
+	if (StorageUtil.GetIntValue(kActor, "_SLH_iPregnancyCheckDate", -1) == iToday)
+		GV_isPregnant.SetValue(StorageUtil.GetIntValue(kActor, "_SLH_isPregnant"))
+		Return
+	endIf
+	StorageUtil.SetIntValue(kActor, "_SLH_iPregnancyCheckDate", iToday)
 
 	fctUtil.checkGender(kActor)
 
 	if fctUtil.isMale(kActor)
 		StorageUtil.SetIntValue(kActor, "_SLH_isPregnant", 0)
+		StorageUtil.SetIntValue(kActor, "_SLH_isPregnantByChaurus", 0)
 		GV_isPregnant.SetValue(0)
 		Return
 	endIf
 
-	if 	( fctUtil.isPregnantBySoulGemOven(kActor) || fctUtil.isPregnantBySimplePregnancy(kActor) || fctUtil.isPregnantByBeeingFemale(kActor) || fctUtil.isPregnantByEstrusChaurus(kActor) || ((StorageUtil.GetIntValue(kPlayer, "PSQ_SuccubusON") == 1) && (StorageUtil.GetIntValue(kPlayer, "PSQ_SoulGemPregnancyON") == 1)) )
+	Bool bChaurusPregnant = fctUtil.isPregnantByEstrusChaurus(kActor)
+	StorageUtil.SetIntValue(kActor, "_SLH_isPregnantByChaurus", bChaurusPregnant as Int)
+
+	if 	( bChaurusPregnant || fctUtil.isPregnantBySoulGemOven(kActor) || fctUtil.isPregnantBySimplePregnancy(kActor) || fctUtil.isPregnantByBeeingFemale(kActor) || ((StorageUtil.GetIntValue(kPlayer, "PSQ_SuccubusON") == 1) && (StorageUtil.GetIntValue(kPlayer, "PSQ_SoulGemPregnancyON") == 1)) )
 		StorageUtil.SetIntValue(kActor, "_SLH_isPregnant", 1)
 		GV_isPregnant.SetValue(1)
 	Else

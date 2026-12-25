@@ -25,6 +25,8 @@ SLH_fctUtil Property fctUtil Auto
 
 ; API - Outside Hormones (player actor only for now)
 ; 		SendModEvent("SLHModHormone", "Pheromones", 1.0)
+; 		Several changes in one event, applied in order (available when StorageUtil int "_SLH_iModHormoneBatch" == 1):
+; 		SendModEvent("SLHModHormoneBatch", "Female=10.0;SexDrive=-2.5")
 
 function initHormonesLevels(Actor kActor)
 
@@ -289,6 +291,25 @@ function modHormoneLevel(Actor kActor, String sHormoneLevel, Float fModValue)
 
 EndFunction
 
+; sBatch format: "Hormone=Value;Hormone=Value" - entries are applied in order by a single caller
+function modHormoneLevels(Actor kActor, String sBatch)
+	String[] aEntries = StringUtil.Split(sBatch, ";")
+	String[] aPair
+	Int idx = 0
+
+	While (idx < aEntries.Length)
+		aPair = StringUtil.Split(aEntries[idx], "=")
+
+		If (aPair.Length == 2)
+			modHormoneLevel(kActor, aPair[0], aPair[1] as Float)
+		Else
+			debug.trace("[SLH]    :: Hormone batch - skipping malformed entry: " + aEntries[idx])
+		EndIf
+
+		idx += 1
+	EndWhile
+EndFunction
+
 function modHormoneLevelPercent(Actor kActor, String sHormoneLevel, Float fModValue)
 	Float fHormoneLevel  = StorageUtil.GetFloatValue(kActor, "_SLH_fHormone" + sHormoneLevel)
 	Float fRacialModifier = StorageUtil.GetFloatValue(kActor, "_SLH_fHormone" + sHormoneLevel + "Mod")
@@ -319,7 +340,8 @@ EndFunction
 
 
 
-Float function updateActorLibido(Actor kActor)
+; fStepScale (0..1) is the fraction of a full daily step to apply - see SLH_fctBodyChangePacing
+Float function updateActorLibido(Actor kActor, Float fStepScale = 1.0)
 	Float fLibido = StorageUtil.GetFloatValue(kActor, "_SLH_fLibido")
 	Float fLibidoChange = 0.0
 	Float fLibidoMod = 1.0
@@ -349,7 +371,7 @@ Float function updateActorLibido(Actor kActor)
 
 		fLibidoChange = (10.0 * fLibidoMod)
 
-		iDaedricInfluence   = fctUtil.iMax(0, iDaedricInfluence   - 20 )
+		iDaedricInfluence   = fctUtil.iMax(0, iDaedricInfluence   - ((20.0 * fStepScale) as Int) )
 
 	ElseIf ( iSexCountToday >1) && ( (iSexCountToday >= sexActivityThreshold) || (iDaysSinceLastSex <= sexActivityBuffer ) ) 
 	; Increase
@@ -369,14 +391,14 @@ Float function updateActorLibido(Actor kActor)
 	debugTrace("  Current Libido: " + fLibido )
 	debugTrace("  Raw Libido Change: " + fLibidoChange )
 
-	fLibidoChange = fctUtil.fRange( fLibidoChange , -10.0, 10.0)
+	fLibidoChange = fctUtil.fRange( fLibidoChange , -10.0, 10.0) * fStepScale
 
-	debugTrace("  Adjusted Libido Change: " + fLibidoChange )
+	debugTrace("  Adjusted Libido Change: " + fLibidoChange + " (step scale " + fStepScale + ")" )
 	
 	fLibido = fctUtil.fRange( fLibido + fLibidoChange , -100.0, 100.0)
 
 	If (iBimbo==1)
-		fLibido =  fctUtil.fRange( fLibido + 5.0, 50.0, 100.0)
+		fLibido =  fctUtil.fRange( fLibido + (5.0 * fStepScale), 50.0, 100.0)
 	EndIf
 
 	; from SexLab Aroused

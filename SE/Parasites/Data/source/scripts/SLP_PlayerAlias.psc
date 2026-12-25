@@ -2114,6 +2114,7 @@ Event OnSleepStart(float afSleepStartTime, float afDesiredSleepEndTime)
 	Location kLocation = PlayerActor.GetCurrentLocation()
 	Bool bLocationAllowed = False
  	Cell kActorCell = PlayerActor.GetParentCell()
+	String sHormoneBatch = ""
 
 	If (StorageUtil.GetIntValue(PlayerActor, "_SLP_iDisableParasitesOnSleep") == 1)
 		Debug.Trace("[SLP] Parasites on Sleep disabled: " + StorageUtil.GetIntValue(PlayerActor, "_SLP_iDisableParasitesOnSleep"))
@@ -2151,7 +2152,7 @@ Event OnSleepStart(float afSleepStartTime, float afDesiredSleepEndTime)
 		endif
 
 		if kLocation.IsSameLocation(SLP_BlackreachLocation)
-			PlayerActor.SendModEvent("SLHModHormone", "Immunity", -1.0 * Utility.RandomFloat(1.0,10.0))
+			sHormoneBatch = SLP_fctHormoneBatch.Add(sHormoneBatch, "Immunity", -1.0 * Utility.RandomFloat(1.0,10.0))
 		endif
 
 	else
@@ -2215,36 +2216,38 @@ Event OnSleepStart(float afSleepStartTime, float afDesiredSleepEndTime)
 		EndIf
 	endif
 
-	; Hormones compatibility
+	; Hormones compatibility - collected into one batch event so the changes are applied in order
 	If (fctParasites.ActorHasKeywordByString(PlayerActor, "FaceHugger")) || (fctParasites.ActorHasKeywordByString(PlayerActor, "FaceHuggerGag")) || (fctParasites.ActorHasKeywordByString(PlayerActor, "ChaurusWorm"))
-		PlayerActor.SendModEvent("SLHModHormone", "Female", 10.0 + Utility.RandomFloat(0.0,10.0))
-		PlayerActor.SendModEvent("SLHModHormone", "SexDrive", 1.0 + Utility.RandomFloat(0.0,5.0))
+		sHormoneBatch = SLP_fctHormoneBatch.Add(sHormoneBatch, "Female", 10.0 + Utility.RandomFloat(0.0,10.0))
+		sHormoneBatch = SLP_fctHormoneBatch.Add(sHormoneBatch, "SexDrive", 1.0 + Utility.RandomFloat(0.0,5.0))
 	endif 
 	
 	If ( (fctParasites.ActorHasKeywordByString(PlayerActor, "SpiderEgg")) || (fctParasites.ActorHasKeywordByString(PlayerActor, "SpiderPenis")) ) 
-		PlayerActor.SendModEvent("SLHModHormone", "SexDrive", 5.0 + Utility.RandomFloat(0.0,10.0))
+		sHormoneBatch = SLP_fctHormoneBatch.Add(sHormoneBatch, "SexDrive", 5.0 + Utility.RandomFloat(0.0,10.0))
 	endif
 
 	If (fctParasites.ActorHasKeywordByString(PlayerActor, "TentacleMonster"))
-		PlayerActor.SendModEvent("SLHModHormone", "Immunity", 1.0 * Utility.RandomFloat(0.0,10.0))
-		PlayerActor.SendModEvent("SLHModHormone", "Lactation", 10.0 + Utility.RandomFloat(0.0,10.0))
+		sHormoneBatch = SLP_fctHormoneBatch.Add(sHormoneBatch, "Immunity", 1.0 * Utility.RandomFloat(0.0,10.0))
+		sHormoneBatch = SLP_fctHormoneBatch.Add(sHormoneBatch, "Lactation", 10.0 + Utility.RandomFloat(0.0,10.0))
 	endif 
 
 	If (fctParasites.ActorHasKeywordByString(PlayerActor, "Barnacles"))
-		PlayerActor.SendModEvent("SLHModHormone", "Immunity", -1.0 * Utility.RandomFloat(0.0,10.0))
-		PlayerActor.SendModEvent("SLHModHormone", "Pheromones", 1.0 + Utility.RandomFloat(0.0,5.0))
+		sHormoneBatch = SLP_fctHormoneBatch.Add(sHormoneBatch, "Immunity", -1.0 * Utility.RandomFloat(0.0,10.0))
+		sHormoneBatch = SLP_fctHormoneBatch.Add(sHormoneBatch, "Pheromones", 1.0 + Utility.RandomFloat(0.0,5.0))
 	endif 
 
 	If (fctParasites.ActorHasKeywordByString(PlayerActor, "ChaurusQueenVag"))
-		PlayerActor.SendModEvent("SLHModHormone", "Pheromones", 10.0 + Utility.RandomFloat(0.0,20.0))
-		PlayerActor.SendModEvent("SLHModHormone", "Lactation", -1.0 * Utility.RandomFloat(0.0,10.0))
+		sHormoneBatch = SLP_fctHormoneBatch.Add(sHormoneBatch, "Pheromones", 10.0 + Utility.RandomFloat(0.0,20.0))
+		sHormoneBatch = SLP_fctHormoneBatch.Add(sHormoneBatch, "Lactation", -1.0 * Utility.RandomFloat(0.0,10.0))
 	endif 
 
 	If (fctParasites.ActorHasKeywordByString(PlayerActor, "SprigganRootGag")) || (fctParasites.ActorHasKeywordByString(PlayerActor, "SprigganRootArms")) || (fctParasites.ActorHasKeywordByString(PlayerActor, "SprigganRootFeet")) || (fctParasites.ActorHasKeywordByString(PlayerActor, "SprigganRootBody"))
-		PlayerActor.SendModEvent("SLHModHormone", "Female", 20.0 + Utility.RandomFloat(0.0,10.0))
-		PlayerActor.SendModEvent("SLHModHormone", "Male", -1.0 * (10.0 + Utility.RandomFloat(0.0,10.0)) )
-		PlayerActor.SendModEvent("SLHModHormone", "Metabolism", 10.0 + Utility.RandomFloat(0.0,10.0))
+		sHormoneBatch = SLP_fctHormoneBatch.Add(sHormoneBatch, "Female", 20.0 + Utility.RandomFloat(0.0,10.0))
+		sHormoneBatch = SLP_fctHormoneBatch.Add(sHormoneBatch, "Male", -1.0 * (10.0 + Utility.RandomFloat(0.0,10.0)) )
+		sHormoneBatch = SLP_fctHormoneBatch.Add(sHormoneBatch, "Metabolism", 10.0 + Utility.RandomFloat(0.0,10.0))
 	endif 
+
+	SLP_fctHormoneBatch.Send(PlayerActor, sHormoneBatch)
 
 	If (fctParasites.isInfectedByString( PlayerActor,  "Barnacles" ))
 		Int iParasiteDuration = Game.QueryStat("Days Passed") - StorageUtil.GetIntValue(PlayerActor, "_SLP_iBarnaclesDate")

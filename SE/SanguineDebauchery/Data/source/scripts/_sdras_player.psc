@@ -806,13 +806,14 @@ Function _exhaustStruggle(Actor kAggressor)
 EndFunction
 
 Function _leaveForDead()
-	Debug.MessageBox("Your aggressor loses interest in you, hits the back of your head and renders you unconscious.\n When you come to your senses, you find yourself discarded in the wilderness and left for dead.")
-
 	If (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 1)
 		SendModEvent("PCSubFree")
 	EndIf
 
-	(_SD_dreamQuest as _SDQS_dream).sendDreamerBack( 50 ) ; 50 - random location
+	(_SD_dreamQuest as _SDQS_dream).leaveDreamerForDead("You have been defeated.\n\nYour aggressor loses interest in you, hits the back of your head and renders you unconscious.\n\nWhen you come to your senses, you find yourself somewhere else entirely, discarded in the wilderness and left for dead.")
+
+	; Nothing else is pending - let a new defeat at the new location go through
+	ReleaseEnslavementRequest()
 EndFunction
 
 Function _modPlayerStat(String sStat, Int iAmount)
@@ -2789,6 +2790,10 @@ Bool Function TryClaimEnslavementRequest()
 	bEnslaveRequestClaimed = True
 	fEnslaveRequestRealTime = fNow
 	Return True
+EndFunction
+
+Function ReleaseEnslavementRequest()
+	bEnslaveRequestClaimed = False
 EndFunction
 
 Actor Function GetRecentHostileAggressor()

@@ -348,7 +348,7 @@ function applyColorChanges(Actor kActor)
 		; Game.UpdateTintMaskColors()
 
 		iHairColor = StorageUtil.GetIntValue(kActor, "_SLH_iHairColor") 
-		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1)
+		If (StorageUtil.GetIntValue(none, "ypsHairControlEnabled") == 1) && SLH_fctUtil.isYpsHairColorEnabled()
 			; YPS Fashion override if detected
 			; See - http://www.loverslab.com/topic/56627-immersive-hair-growth-and-styling-yps-devious-immersive-fashion-v5/
 
@@ -382,7 +382,7 @@ function tryHormonesTats(Actor kActor)
 	 		debug.trace(" tryHormonesTats - Blue Milk - Compatibility with Parasites" )
 			bBlueMilk = True 
 
-		elseif (fctUtil.isPregnantByEstrusChaurus( kActor))
+		elseif (fctUtil.isPregnantByEstrusChaurusCached( kActor))
 			; Compatibility with Estrus Chaurus pregnancy
 	 		debug.trace(" tryHormonesTats - Blue Milk - Compatibility with Estrus Chaurus pregnancy" )
 			bBlueMilk = True 

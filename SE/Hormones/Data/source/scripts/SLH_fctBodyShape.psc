@@ -428,7 +428,8 @@ function SLIF_inflateMax(Actor kActor, String sKey, float value, float maximum, 
 endFunction
 
 ;----------------------------------
-function alterBodyAfterRest(Actor kActor)
+; fStepScale (0..1) is the fraction of a full daily step to apply - see SLH_fctBodyChangePacing
+function alterBodyAfterRest(Actor kActor, Float fStepScale = 1.0)
 	ObjectReference kActorREF= kActor as ObjectReference
 	ActorBase pActorBase = kActor.GetActorBase()
 	Race thisRace = pActorBase.GetRace()
@@ -587,6 +588,7 @@ function alterBodyAfterRest(Actor kActor)
 	debugTrace( "fLibido: " + fLibido)
 	debugTrace( "fSwellFactor: " + fSwellFactor)
 	debugTrace( "fSuccubusMod: " + fSuccubusMod)
+	debugTrace( "fStepScale: " + fStepScale)
 	debugTrace( "fWeightSwellMod: " + fWeightSwellMod)
 	debugTrace( "fBreastSwellMod: " + fBreastSwellMod)
 	debugTrace( "fButtSwellMod: " + fButtSwellMod)
@@ -617,7 +619,7 @@ function alterBodyAfterRest(Actor kActor)
 
 		fWeightGrowth = getWeightGrowthRate(kActor, bWeightIsFat)
 		; fWeightSwellMod carries the direction - use swell factor magnitude only to avoid double negation when shrinking
-		fWeight = fCurrentWeight + (fWeightGrowth * ( Math.abs(fSwellFactor) / 100.0 ) * fWeightSwellMod)
+		fWeight = fCurrentWeight + (fWeightGrowth * ( Math.abs(fSwellFactor) / 100.0 ) * fWeightSwellMod * fStepScale)
 		fWeight = applyWeightChangeRate(kActor, fCurrentWeight, fWeight)
 		fWeight = fctUtil.fRange( fWeight  , fWeightMin, fWeightMax)
 
@@ -644,7 +646,7 @@ function alterBodyAfterRest(Actor kActor)
 					fBreast = fCurrentBreast
 				Else
 					fBreastGrowth = ( (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneGrowth") + StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneFemale") ) / 200.0) * ((100.0 - StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMetabolism")) / 200.0) ; (fNodeMax + fBreastMin  - fCurrentBreast)  
-					fBreast = getNodeSwellTarget(fCurrentBreast, fBreastGrowth, fSwellFactor, fBreastSwellMod)
+					fBreast = getNodeSwellTarget(fCurrentBreast, fBreastGrowth, fSwellFactor, fBreastSwellMod, fStepScale)
 				EndIf
 
 				debugTrace("  	fCurrentBreast:  " + fCurrentBreast)
@@ -675,7 +677,7 @@ function alterBodyAfterRest(Actor kActor)
 					fBelly = fCurrentBelly
 				Else
 					fBellyGrowth = ( (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneGrowth") + StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMale") ) / 600.0) * ((100.0 - StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMetabolism")) / 200.0) ; (fNodeMax + fBellyMin - fCurrentBelly)  
-					fBelly = getNodeSwellTarget(fCurrentBelly, fBellyGrowth, fSwellFactor, fBellySwellMod)
+					fBelly = getNodeSwellTarget(fCurrentBelly, fBellyGrowth, fSwellFactor, fBellySwellMod, fStepScale)
 					; debug.notification("[SLH]  		fBellyGrowth:  " + fBellyGrowth)
 					debugTrace("  		fBellyGrowth:  " + fBellyGrowth)
 				EndIf
@@ -702,7 +704,7 @@ function alterBodyAfterRest(Actor kActor)
 					fButtGrowth = ( (StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneGrowth") + StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneFemale") ) / 200.0) * ((100.0 - StorageUtil.GetFloatValue(kActor, "_SLH_fHormoneMetabolism")) / 200.0) ; (fNodeMax + fButtMin  - fCurrentButt)  
 					; debug.notification("[SLH]  		fButtGrowth:  " + fButtGrowth)
 					debugTrace("  		fButtGrowth:  " + fButtGrowth)
-					fButt = getNodeSwellTarget(fCurrentButt, fButtGrowth, fSwellFactor, fButtSwellMod)
+					fButt = getNodeSwellTarget(fCurrentButt, fButtGrowth, fSwellFactor, fButtSwellMod, fStepScale)
 				EndIf
 
 				debugTrace("  	fCurrentButt:  " + fCurrentButt)
@@ -729,7 +731,7 @@ function alterBodyAfterRest(Actor kActor)
 				fSchlongGrowth = -1.0 * fSchlongGrowth
 			endIf
 
-			fSchlong = getNodeSwellTarget(fCurrentSchlong, fSchlongGrowth, fSwellFactor, fSchlongSwellMod)
+			fSchlong = getNodeSwellTarget(fCurrentSchlong, fSchlongGrowth, fSwellFactor, fSchlongSwellMod, fStepScale)
 
 			debugTrace("  	fCurrentSchlong:  " + fCurrentSchlong)
 			debugTrace("  		fSchlongSwellMod:  " + fSchlongSwellMod) 
@@ -1058,14 +1060,15 @@ EndFunction
 ; Node change after rest. fSwellMod carries the activity / body type direction, fGrowth may carry a
 ; hormonal direction (schlong shrinks when female > male). Swell factor only contributes its magnitude
 ; to avoid double negation when shrinking. The base step follows the resulting direction.
-Float function getNodeSwellTarget(Float fCurrent, Float fGrowth, Float fSwellFactor, Float fSwellMod) global
+; fStepScale is the fraction of a full daily step to apply.
+Float function getNodeSwellTarget(Float fCurrent, Float fGrowth, Float fSwellFactor, Float fSwellMod, Float fStepScale = 1.0) global
 	Float fDirection = getSign(fSwellMod)
 
 	if (fGrowth < 0.0)
 		fDirection = -1.0 * fDirection
 	endif
 
-	return fCurrent + (0.1 * fDirection) + (fGrowth * (Math.abs(fSwellFactor) / 100.0) * fSwellMod)
+	return fCurrent + ((0.1 * fDirection) + (fGrowth * (Math.abs(fSwellFactor) / 100.0) * fSwellMod)) * fStepScale
 EndFunction
 
 ; Combines sexual activity (+1 = active, -1 = lack of sex) with the body weight type.
@@ -2349,12 +2352,16 @@ function initShapeConstants(Actor kActor)
 
 	isNiOInstalled =  CheckXPMSERequirements(kActor, fctUtil.isFemale(kActor))
 	debugTrace("  NiOverride detection: " + isNiOInstalled)
-	if (StorageUtil.GetIntValue(none, "_SLH_BodyMorphsON") == 0) 
-		StorageUtil.SetIntValue(none, "_SLH_NiNodeOverrideON", isNiOInstalled as Int)
-	endif
-
 	isSlifInstalled = Game.GetModbyName("SexLab Inflation Framework.esp") != 255
 	StorageUtil.SetIntValue(none, "_SLH_SlifON", isSlifInstalled as Int)
+
+	; Runs on every load - never override the shape change method picked in the MCM
+	if (!isNiOInstalled)
+		StorageUtil.SetIntValue(none, "_SLH_NiNodeOverrideON", 0)
+	elseif (!StorageUtil.HasIntValue(none, "_SLH_NiNodeOverrideON"))
+		Bool bOtherMethodON = (StorageUtil.GetIntValue(none, "_SLH_BodyMorphsON") == 1) || (StorageUtil.GetIntValue(none, "_SLH_BasicNetImmerseON") == 1) || (isSlifInstalled && (StorageUtil.GetIntValue(none, "_SLH_SLIFOverrideON") == 1))
+		StorageUtil.SetIntValue(none, "_SLH_NiNodeOverrideON", (!bOtherMethodON) as Int)
+	endif
 
 	; setShapeState(kActor)
 

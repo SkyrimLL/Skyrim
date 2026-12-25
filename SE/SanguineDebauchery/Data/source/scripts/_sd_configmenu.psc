@@ -77,159 +77,29 @@ Int[] Property _SDIP_support_mods_refid  Auto
 String[] Property _SDSP_support_mods_name  Auto
 Bool[] Property _SDBP_support_mods_installed  Auto
 
+; Index of the Frostfall entry in the addon arrays - the only addon displayed in the menu
+Int Property FROSTFALL_ADDON_IDX = 2 AutoReadOnly
+
 
 ; PRIVATE VARIABLES -------------------------------------------------------------------------------
 
-; OIDs (T:Text B:Toggle S:Slider M:Menu, C:Color, K:Key)
-Int _SDOID_config_T1
-Int _SDOID_config_T2
-Int _SDOID_config_T3
-Int _SDOID_config_B1
-Int _SDOID_config_B2
-Int _SDOID_config_B21
-Int _SDOID_config_B3
-Int _SDOID_config_B4
-Int _SDOID_config_B5
-Int _SDOID_config_B6
-Int _SDOID_config_B7
-Int _SDOID_config_B8
-Int _SDOID_config_B9
-Int _SDOID_config_B10
-Int _SDOID_config_B11
-Int _SDOID_config_B12
-Int _SDOID_config_B13
-Int _SDOID_config_B14
-Int _SDOID_config_B22
-Bool b_config_B22_leashRequested
-Int _SDOID_config_S1
-Float _SDOID_config_S1_min = 0.0
-Float _SDOID_config_S1_max = 100.0 ; 3.0
-Float _SDOID_config_S1_default = 100.0 ; 1.0
-Float _SDOID_config_S1_inc = 5.0 ; 0.1
-Int _SDOID_config_S2
-Float _SDOID_config_S2_min = 0.0
-Float _SDOID_config_S2_max = 100.0
-Float _SDOID_config_S2_default = 100.0
-Float _SDOID_config_S2_inc = 5.0
-Int _SDOID_config_S3
-Float _SDOID_config_S3_min = 250.0
-Float _SDOID_config_S3_max = 1500.0
-Float _SDOID_config_S3_default = 500.0
-Float _SDOID_config_S3_inc = 10.0
-Int _SDOID_config_S4
-Float _SDOID_config_S4_min = 1536.0
-Float _SDOID_config_S4_max = 3072.0
-Float _SDOID_config_S4_default = 3072.0
-Float _SDOID_config_S4_inc = 32.0
-Int _SDOID_config_S5
-Float _SDOID_config_S5_min = 15.0
-Float _SDOID_config_S5_max = 600.0
-Float _SDOID_config_S5_default = 300.0
-Float _SDOID_config_S5_inc = 5.0
-Int _SDOID_config_S6
-Float _SDOID_config_S6_min = 0.0
-Float _SDOID_config_S6_max = 100.0
-Float _SDOID_config_S6_default = 5.0
-Float _SDOID_config_S6_inc = 1.0
-Int _SDOID_config_S7
-Float _SDOID_config_S7_min = 0.0
-Float _SDOID_config_S7_max = 100.0
-Float _SDOID_config_S7_default = 20.0
-Float _SDOID_config_S7_inc = 1.0
-Int _SDOID_config_S8
-Float _SDOID_config_S8_min = 1.0
-Float _SDOID_config_S8_max = 6.0
-Float _SDOID_config_S8_default = 0.0
-Float _SDOID_config_S8_inc = 1.0
-Int _SDOID_config_S9
-Float _SDOID_config_S9_min = 1.0
-Float _SDOID_config_S9_max = 6.0
-Float _SDOID_config_S9_default = 6.0
-Float _SDOID_config_S9_inc = 1.0
-Int _SDOID_config_S10
-Float _SDOID_config_S10_min = 0.0
-Float _SDOID_config_S10_max = 2.0
-Float _SDOID_config_S10_default = 0.8
-Float _SDOID_config_S10_inc = 0.1
-Int _SDOID_config_S11
-Float _SDOID_config_S11_min = 1.0
-Float _SDOID_config_S11_max = 20.0
-Float _SDOID_config_S11_default = 5.0
-Float _SDOID_config_S11_inc = 1.0
-Int _SDOID_config_S12
-Float _SDOID_config_S12_min = 0.0
-Float _SDOID_config_S12_max = 100.0
-Float _SDOID_config_S12_default = 0.0
-Float _SDOID_config_S12_inc = 5.0
-Int _SDOID_config_S13
-Float _SDOID_config_S13_min = 50.0
-Float _SDOID_config_S13_max = 100.0
-Float _SDOID_config_S13_default = 80.0
-Float _SDOID_config_S13_inc = 1.0
-Int _SDOID_config_S14
-Float _SDOID_config_S14_min = 0.0
-Float _SDOID_config_S14_max = 50.0
-Float _SDOID_config_S14_default = 20.0
-Float _SDOID_config_S14_inc = 1.0
-Int _SDOID_config_S15
-Float _SDOID_config_S15_min = 1.0
-Float _SDOID_config_S15_max = 30.0
-Float _SDOID_config_S15_default = 10.0
-Float _SDOID_config_S15_inc = 1.0
-Int _SDOID_config_S16
-Float _SDOID_config_S16_min = 1.0
-Float _SDOID_config_S16_max = 12.0
-Float _SDOID_config_S16_default = 2.0
-Float _SDOID_config_S16_inc = 0.5
 ; Punished / leashed state satisfaction thresholds - each trigger stays below its matching clear threshold
-Int _SDOID_config_S17
-Float _SDOID_config_S17_default = 25.0
-Int _SDOID_config_S18
-Float _SDOID_config_S18_default = 75.0
-Int _SDOID_config_S19
-Float _SDOID_config_S19_default = 10.0
-Int _SDOID_config_S20
-Float _SDOID_config_S20_default = 50.0
-Float _SDOID_config_satTrigger_min = 0.0
-Float _SDOID_config_satTrigger_max = 99.0
-Float _SDOID_config_satClear_min = 1.0
-Float _SDOID_config_satClear_max = 100.0
-Float _SDOID_config_satState_inc = 1.0
+Float _satPunishedDefault = 25.0
+Float _satPardonDefault = 75.0
+Float _satLeashedDefault = 10.0
+Float _satUnleashDefault = 50.0
+Float _satTriggerMin = 0.0
+Float _satTriggerMax = 99.0
+Float _satClearMin = 1.0
+Float _satClearMax = 100.0
+Float _satStateInc = 1.0
 
-Int _SDOID_config_M1 ;unused
+Bool _leashRequested
 
-Int _SDOID_config_K1
-Int _SDOID_config_K2
-Int _SDOID_config_K3
-Int _SDOID_config_K4
-Int _SDOID_config_K5
-Int _SDOID_config_K6
-Int _SDOID_config_K7
-
-
-Int[] _SDOID_quests_p
-Int[] _SDOID_quests_s
-Int[] _SDOID_quests_o
-Int _SDOID_quests_o_flag
-Int[] _SDOID_quests_a
-Int[] _SDOID_quests_ast
-
-; Slave faction toggles - parallel arrays (option id -> faction)
+; Slave faction toggles - the list has a dynamic size, so these stay plain options (not state options)
+; handled by OnOptionSelect / OnOptionHighlight - parallel arrays (option id -> faction)
 Int[] _SDOID_factions
 Form[] _SDFP_factions
-
-Int _SDOID_help_T1
-Int _SDOID_help_T2
-Int _SDOID_help_T3
-Int _SDOID_help_T4
-Int _SDOID_help_T5
-Int _SDOID_help_T6
-Int _SDOID_help_T7
-Int _SDOID_help_T8
-
-; State
-
-; ...
 
 ; Internal
 String[] s_config_T1_text
@@ -322,73 +192,6 @@ string Function unitsToRealWorld( Float afUnits, Bool abMetric = False )
 
 EndFunction
 
-Function ResetOptionIds()
-	; Option IDs are only valid for the page that assigned them. Without a reset, an ID kept from another page
-	; (or from an older layout saved in the game) can equal a current option ID and hijack its highlight/select
-	; handling. Real option IDs are never 0 (page number * 256 + position, pages start at 1).
-	_SDOID_config_T1 = 0
-	_SDOID_config_T2 = 0
-	_SDOID_config_T3 = 0
-	_SDOID_config_B1 = 0
-	_SDOID_config_B2 = 0
-	_SDOID_config_B3 = 0
-	_SDOID_config_B4 = 0
-	_SDOID_config_B5 = 0
-	_SDOID_config_B6 = 0
-	_SDOID_config_B7 = 0
-	_SDOID_config_B8 = 0
-	_SDOID_config_B9 = 0
-	_SDOID_config_B10 = 0
-	_SDOID_config_B11 = 0
-	_SDOID_config_B12 = 0
-	_SDOID_config_B13 = 0
-	_SDOID_config_B14 = 0
-	_SDOID_config_B21 = 0
-	_SDOID_config_B22 = 0
-	_SDOID_config_S1 = 0
-	_SDOID_config_S2 = 0
-	_SDOID_config_S3 = 0
-	_SDOID_config_S4 = 0
-	_SDOID_config_S5 = 0
-	_SDOID_config_S6 = 0
-	_SDOID_config_S7 = 0
-	_SDOID_config_S8 = 0
-	_SDOID_config_S9 = 0
-	_SDOID_config_S10 = 0
-	_SDOID_config_S11 = 0
-	_SDOID_config_S12 = 0
-	_SDOID_config_S13 = 0
-	_SDOID_config_S14 = 0
-	_SDOID_config_S15 = 0
-	_SDOID_config_S16 = 0
-	_SDOID_config_S17 = 0
-	_SDOID_config_S18 = 0
-	_SDOID_config_S19 = 0
-	_SDOID_config_S20 = 0
-	_SDOID_config_M1 = 0
-	_SDOID_config_K1 = 0
-	_SDOID_config_K2 = 0
-	_SDOID_config_K3 = 0
-	_SDOID_config_K4 = 0
-	_SDOID_config_K5 = 0
-	_SDOID_config_K6 = 0
-	_SDOID_config_K7 = 0
-	_SDOID_help_T1 = 0
-	_SDOID_help_T2 = 0
-	_SDOID_help_T3 = 0
-	_SDOID_help_T4 = 0
-	_SDOID_help_T5 = 0
-	_SDOID_help_T6 = 0
-	_SDOID_help_T7 = 0
-	_SDOID_help_T8 = 0
-	ResetOptionIdArray(_SDOID_quests_p)
-	ResetOptionIdArray(_SDOID_quests_s)
-	ResetOptionIdArray(_SDOID_quests_o)
-	ResetOptionIdArray(_SDOID_quests_a)
-	ResetOptionIdArray(_SDOID_quests_ast)
-	ResetOptionIdArray(_SDOID_factions)
-EndFunction
-
 Function ResetOptionIdArray(Int[] aiOptionIds)
 	Int i = 0
 	While (i < aiOptionIds.Length)
@@ -403,6 +206,72 @@ Int Function GetLeashToggleFlag()
 		Return OPTION_FLAG_NONE
 	EndIf
 	Return OPTION_FLAG_DISABLED
+EndFunction
+
+; Flips a boolean global and refreshes the toggle of the current state option
+Bool Function ToggleGlobalOptionST( GlobalVariable akGlobal )
+	akGlobal.SetValue( Math.LogicalXor( 1, akGlobal.GetValueInt() ) )
+	SetToggleOptionValueST( akGlobal.GetValue() as Bool )
+	Return akGlobal.GetValue() as Bool
+EndFunction
+
+; Asks the player to confirm a key already bound to another control
+Bool Function ConfirmKeyConflict( String a_conflictControl, String a_conflictName )
+	If ( a_conflictControl == "" )
+		Return True
+	EndIf
+
+	String msg
+	String[] replacements = New String[2]
+	replacements[0] = a_conflictControl
+	If (a_conflictName != "")
+		replacements[1] = a_conflictName
+		msg = sPrintF( "$This key is already mapped to '%s' (%s). Are you sure you want to continue?", replacements )
+	Else
+		msg = sPrintF( "$This key is already mapped to '%s'. Are you sure you want to continue?", replacements )
+	EndIf
+
+	Return ShowMessage(msg, True, "$SD_YES", "$SD_NO")
+EndFunction
+
+; Stores a remapped key for the current state option
+Function RemapKeyST( Int aiKeyIndex, Int a_keyCode, String a_conflictControl, String a_conflictName )
+	If ( ConfirmKeyConflict(a_conflictControl, a_conflictName) )
+		config._SDUIP_keys[aiKeyIndex] = a_keyCode
+		SetKeyMapOptionValueST(a_keyCode)
+	EndIf
+EndFunction
+
+; Satisfaction state sliders (punished / leashed) share the same dialog and validation rules
+Function OpenSatStateSliderDialog(String sThresholdKey, Float fDefault, Bool bIsTrigger)
+	SetSliderDialogStartValue( StorageUtil.GetIntValue(none, sThresholdKey, fDefault as Int) as Float )
+	SetSliderDialogDefaultValue( fDefault )
+	If (bIsTrigger)
+		SetSliderDialogRange( _satTriggerMin, _satTriggerMax )
+	Else
+		SetSliderDialogRange( _satClearMin, _satClearMax )
+	EndIf
+	SetSliderDialogInterval( _satStateInc )
+EndFunction
+
+Function AcceptSatTriggerSliderST(Float a_value, String sTriggerKey, String sClearKey, Float fClearDefault)
+	; The state must be triggered below the satisfaction level that clears it
+	Float fClear = StorageUtil.GetIntValue(none, sClearKey, fClearDefault as Int) as Float
+	If ( a_value >= fClear )
+		a_value = fClear - 1.0
+	EndIf
+	StorageUtil.SetIntValue(none, sTriggerKey, a_value as Int)
+	SetSliderOptionValueST(a_value, "{0} %")
+EndFunction
+
+Function AcceptSatClearSliderST(Float a_value, String sClearKey, String sTriggerKey, Float fTriggerDefault)
+	; The state must be cleared above the satisfaction level that triggers it
+	Float fTrigger = StorageUtil.GetIntValue(none, sTriggerKey, fTriggerDefault as Int) as Float
+	If ( a_value <= fTrigger )
+		a_value = fTrigger + 1.0
+	EndIf
+	StorageUtil.SetIntValue(none, sClearKey, a_value as Int)
+	SetSliderOptionValueST(a_value, "{0} %")
 EndFunction
 
 ; SLAVE FACTIONS ----------------------------------------------------------------------------------
@@ -514,10 +383,10 @@ Function initMod( Bool bResetGlobals = False )
 		StorageUtil.SetFloatValue(none, "_SD_fSatCheckpointHours", 2.0)
 	EndIf
 	If (!StorageUtil.HasIntValue(none, "_SD_iSatPunishedThreshold")) || (bResetGlobals)
-		StorageUtil.SetIntValue(none, "_SD_iSatPunishedThreshold", _SDOID_config_S17_default as Int)
-		StorageUtil.SetIntValue(none, "_SD_iSatPardonThreshold", _SDOID_config_S18_default as Int)
-		StorageUtil.SetIntValue(none, "_SD_iSatLeashedThreshold", _SDOID_config_S19_default as Int)
-		StorageUtil.SetIntValue(none, "_SD_iSatUnleashThreshold", _SDOID_config_S20_default as Int)
+		StorageUtil.SetIntValue(none, "_SD_iSatPunishedThreshold", _satPunishedDefault as Int)
+		StorageUtil.SetIntValue(none, "_SD_iSatPardonThreshold", _satPardonDefault as Int)
+		StorageUtil.SetIntValue(none, "_SD_iSatLeashedThreshold", _satLeashedDefault as Int)
+		StorageUtil.SetIntValue(none, "_SD_iSatUnleashThreshold", _satUnleashDefault as Int)
 	EndIf
 
 	Debug.Trace("=============== _SD::START IGNORE: Testing loaded addons & mods. ==================")
@@ -573,36 +442,6 @@ Function initMod( Bool bResetGlobals = False )
 	_SDSP_config_genderSanguine[0] = "$Male"
 	_SDSP_config_genderSanguine[1] = "$Female"
 	_SDSP_config_genderSanguine[2] = "$Use gender restriction"
-
-	; primary
-	_SDOID_quests_p      = New Int[ 5 ]
-	_SDOID_quests_p[0]   = -1
-	_SDOID_quests_p[1]   = -1
-	_SDOID_quests_p[2]   = -1
-	_SDOID_quests_p[3]   = -1
-	_SDOID_quests_p[4]   = -1
-	; secondary
-	_SDOID_quests_s      = New Int[ 7 ]
-	_SDOID_quests_s[0]   = -1
-	_SDOID_quests_s[1]   = -1
-	_SDOID_quests_s[2]   = -1
-	_SDOID_quests_s[3]   = -1
-	_SDOID_quests_s[4]   = -1
-	_SDOID_quests_s[5]   = -1
-	_SDOID_quests_s[6]   = -1
-	; optional
-	_SDOID_quests_o      = New Int[ 2 ]
-	_SDOID_quests_o[0]   = -1
-	_SDOID_quests_o[1]   = -1
-	; addon
-	_SDOID_quests_a      = New Int[ 3 ]
-	_SDOID_quests_a[0]   = -1
-	_SDOID_quests_a[1]   = -1
-	_SDOID_quests_a[2]   = -1
-	_SDOID_quests_ast    = New Int[ 3 ]
-	_SDOID_quests_ast[0] = -1
-	_SDOID_quests_ast[1] = -1
-	_SDOID_quests_ast[2] = -1
 
 	s_config_T1_text   = New String[5]
 	s_config_T1_value  = New String[5]
@@ -668,8 +507,10 @@ endEvent
 
 ; @implements SKI_ConfigBase
 event OnPageReset(string a_page)
+	Debug.Trace("[SD] MCM OnPageReset: '" + a_page + "'")
 	kPlayer = Game.GetPlayer()
-	ResetOptionIds()
+	; Faction option IDs are only valid for the page that assigned them - a stale ID could match an option of another page
+	ResetOptionIdArray(_SDOID_factions)
 
 	; {Called when a new page is selected, including the initial empty page}
 	; Load custom .swf for animated logo that's displayed when no page is selected yet.
@@ -683,66 +524,64 @@ event OnPageReset(string a_page)
 	endIf
 
 	; Config overrides
-	_SDOID_config_S7_inc = 1.0
 	_SDGVP_config_RemovePunishment.SetValue(StorageUtil.GetIntValue(none, "_SD_bEnableCageScene"))
 
 	; CONFIG
 	If ( a_page == Pages[0] )
 		SetCursorFillMode(TOP_TO_BOTTOM)
-		AddHeaderOption("$SD_HEADER_P0_COMBAT") ;0 - 1
-		; _SDOID_config_S1 = AddSliderOption("$SD_OPTION_P0_BUFFER", _SDGVP_config_healthMult.GetValue() as Float, "$SD_HEALTH", OPTION_FLAG_DISABLED) ;2 - 2
-		; _SDOID_config_S2 = AddSliderOption("$SD_OPTION_P0_WEAKENED_AT", _SDGVP_config_healthThreshold.GetValue() as Float, "$SD_PERCENT_HEALTH") ;4 - 3
-		_SDOID_config_S2 = AddSliderOption("$Chance of enslavement", _SDGVP_config_healthThreshold.GetValue() as Float, "{1} %")  
-		_SDOID_config_S1 = AddSliderOption("$Chance of spriggan infection", _SDGVP_config_healthMult.GetValue() as Float, "{1} %")  
-		_SDOID_config_S12 = AddSliderOption("$Percent health to submit", StorageUtil.GetIntValue(kPlayer, "_SD_iPercentHealthSubmit" ) as Float, "{1} %")  
+		AddHeaderOption("$SD_HEADER_P0_COMBAT")
+		AddSliderOptionST("STATE_CHANCE_ENSLAVEMENT", "$Chance of enslavement", _SDGVP_config_healthThreshold.GetValue() as Float, "{1} %")
+		AddSliderOptionST("STATE_CHANCE_SPRIGGAN", "$Chance of spriggan infection", _SDGVP_config_healthMult.GetValue() as Float, "{1} %")
+		AddSliderOptionST("STATE_HEALTH_SUBMIT", "$Percent health to submit", StorageUtil.GetIntValue(kPlayer, "_SD_iPercentHealthSubmit" ) as Float, "{1} %")
+		; AddToggleOptionST("STATE_ESSENTIAL", "$SD_OPTION_P0_ESSENTIAL_WHILE_WEAKENED", _SDGVP_config_essential.GetValue() as Bool, OPTION_FLAG_DISABLED)
 
-		; _SDOID_config_B1 = AddToggleOption("$SD_OPTION_P0_ESSENTIAL_WHILE_WEAKENED", _SDGVP_config_essential.GetValue() as Bool, OPTION_FLAG_DISABLED) ;6 - 4
-		AddHeaderOption("$SD_HEADER_P0_ITEMS") ;8 - 5
-		_SDOID_config_B3 = AddToggleOption("$SD_OPTION_P0_LIMITED_REMOVAL", _SDGVP_config_itemRemovalType.GetValue() as Bool) ;10 - 6
-		AddHeaderOption("$SD_HEADER_P0_ORIENTATION") ;12 - 7
-		_SDOID_config_T2 = AddTextOption("$SD_OPTION_P0_GENDER_RESTRICTION", _SDSP_config_genderRestrictions[ _SDGVP_config_genderRestrictions.GetValueInt() ] as String ) ;14 - 8
-		_SDOID_config_T3 = AddTextOption("Sanguine gender", _SDSP_config_genderSanguine[ _SDGVP_config_genderSanguine.GetValueInt() ] as String ) ;14 - 8
-		; AddHeaderOption("$SD_HEADER_P0_NOTIFICATION") ;16 - 9
-		; _SDOID_config_B6 = AddToggleOption("$SD_OPTION_P0_SHOW_DEMERIT_CHANGES", _SDGVP_config_verboseMerits.GetValue() as Bool) ;18 - 10
-		_SDOID_config_S7 = AddSliderOption("$Chance of dreamworld visits", _SDGVP_config_blindnessLevel.GetValue() as Float, "{1} %") ; 23 - 12
-		; _SDOID_config_B2 = AddToggleOption("$SD_TOGGLE_P1_IS_ARTIFACT_ENABLED", _SDGVP_config_lust.GetValue() as Bool, i_config_B2_flag[i_T1_action] )
-		; _SDOID_config_B2 = AddToggleOption("Start after A Night to remember", _SDGVP_config_lust.GetValue() as Bool )
-		_SDOID_config_B14 = AddToggleOption("$Immersive starts", _SDGVP_config_auto_start.GetValue() as Bool )
-		AddHeaderOption("$SD_HEADER_P0_NPC_REACTION") ;20 - 11
-		_SDOID_config_B8 = AddToggleOption("$SD_OPTION_P0_ENABLE_TRAIN_RUN", _SDGVP_config_enableTrainRun.GetValue() as Bool) ;22 - 12
-		;# SDpatch #
-		;###############################################################################################
+		AddHeaderOption("$SD_HEADER_P0_ITEMS")
+		AddToggleOptionST("STATE_LIMITED_REMOVAL", "$SD_OPTION_P0_LIMITED_REMOVAL", _SDGVP_config_itemRemovalType.GetValue() as Bool)
+
+		AddHeaderOption("$SD_HEADER_P0_ORIENTATION")
+		AddTextOptionST("STATE_GENDER_RESTRICTIONS", "$SD_OPTION_P0_GENDER_RESTRICTION", _SDSP_config_genderRestrictions[ _SDGVP_config_genderRestrictions.GetValueInt() ] as String )
+		AddTextOptionST("STATE_SANGUINE_GENDER", "Sanguine gender", _SDSP_config_genderSanguine[ _SDGVP_config_genderSanguine.GetValueInt() ] as String )
+		; AddHeaderOption("$SD_HEADER_P0_NOTIFICATION")
+		; AddToggleOptionST("STATE_VERBOSE_MERITS", "$SD_OPTION_P0_SHOW_DEMERIT_CHANGES", _SDGVP_config_verboseMerits.GetValue() as Bool)
+		AddSliderOptionST("STATE_CHANCE_DREAMWORLD", "$Chance of dreamworld visits", _SDGVP_config_blindnessLevel.GetValue() as Float, "{1} %")
+		AddToggleOptionST("STATE_IMMERSIVE_STARTS", "$Immersive starts", _SDGVP_config_auto_start.GetValue() as Bool )
+
+		AddHeaderOption("$SD_HEADER_P0_NPC_REACTION")
+		AddToggleOptionST("STATE_TRAIN_RUN", "$SD_OPTION_P0_ENABLE_TRAIN_RUN", _SDGVP_config_enableTrainRun.GetValue() as Bool)
+
 		AddHeaderOption("$Slave Options")
-		_SDOID_config_B10 = AddToggleOption("$Enable Armbinder Kneeling", _SDGVP_config_ArmbinderKnee.GetValue() as Bool) ;
-		_SDOID_config_B11 = AddToggleOption("$Enable Beast Enslavement", _SDGVP_config_enable_beast_master.GetValue() as Bool) ;
-		_SDOID_config_B12 = AddToggleOption("$Enable Cage scenes", _SDGVP_config_RemovePunishment.GetValue() as Bool) ;
-		_SDOID_config_B13 = AddToggleOption("$Enable Coveted effect", _SDGVP_config_GagType.GetValue() as Bool) ;
-		_SDOID_config_S8 = AddSliderOption("$Min slavery level", _SDGVP_config_min_slavery_level.GetValue() as Float)
-		_SDOID_config_S9 = AddSliderOption("$Max slavery level", _SDGVP_config_max_slavery_level.GetValue() as Float)
-		_SDOID_config_S10 = AddSliderOption("$Slavery exposure cooldown multiplier", _SDGVP_config_slavery_level_mult.GetValue() as Float,"{1}")
+		AddToggleOptionST("STATE_ARMBINDER_KNEEL", "$Enable Armbinder Kneeling", _SDGVP_config_ArmbinderKnee.GetValue() as Bool)
+		AddToggleOptionST("STATE_BEAST_MASTER", "$Enable Beast Enslavement", _SDGVP_config_enable_beast_master.GetValue() as Bool)
+		AddToggleOptionST("STATE_CAGE_SCENES", "$Enable Cage scenes", _SDGVP_config_RemovePunishment.GetValue() as Bool)
+		AddToggleOptionST("STATE_COVETED_EFFECT", "$Enable Coveted effect", _SDGVP_config_GagType.GetValue() as Bool)
+		AddSliderOptionST("STATE_MIN_SLAVERY_LEVEL", "$Min slavery level", _SDGVP_config_min_slavery_level.GetValue() as Float)
+		AddSliderOptionST("STATE_MAX_SLAVERY_LEVEL", "$Max slavery level", _SDGVP_config_max_slavery_level.GetValue() as Float)
+		AddSliderOptionST("STATE_SLAVERY_LEVEL_MULT", "$Slavery exposure cooldown multiplier", _SDGVP_config_slavery_level_mult.GetValue() as Float, "{1}")
+
 		AddHeaderOption("$Master Satisfaction")
-		_SDOID_config_S13 = AddSliderOption("$Happy day threshold", StorageUtil.GetIntValue(none, "_SD_iSatHappyThreshold", 80) as Float, "{0} %")
-		_SDOID_config_S14 = AddSliderOption("$Unhappy day threshold", StorageUtil.GetIntValue(none, "_SD_iSatUnhappyThreshold", 20) as Float, "{0} %")
-		_SDOID_config_S15 = AddSliderOption("$Evaluation period", StorageUtil.GetIntValue(none, "_SD_iSatEvaluationDays", 10) as Float, "$SD_DAYS")
-		_SDOID_config_S16 = AddSliderOption("$Checkpoint interval", StorageUtil.GetFloatValue(none, "_SD_fSatCheckpointHours", 2.0), "{1} hours")
-		_SDOID_config_S17 = AddSliderOption("$SD_SLIDER_P0_SAT_PUNISHED", StorageUtil.GetIntValue(none, "_SD_iSatPunishedThreshold", 25) as Float, "{0} %")
-		_SDOID_config_S18 = AddSliderOption("$SD_SLIDER_P0_SAT_PARDON", StorageUtil.GetIntValue(none, "_SD_iSatPardonThreshold", 75) as Float, "{0} %")
-		_SDOID_config_S19 = AddSliderOption("$SD_SLIDER_P0_SAT_LEASHED", StorageUtil.GetIntValue(none, "_SD_iSatLeashedThreshold", 10) as Float, "{0} %")
-		_SDOID_config_S20 = AddSliderOption("$SD_SLIDER_P0_SAT_UNLEASH", StorageUtil.GetIntValue(none, "_SD_iSatUnleashThreshold", 50) as Float, "{0} %")
-		;###############################################################################################
+		AddSliderOptionST("STATE_SAT_HAPPY", "$Happy day threshold", StorageUtil.GetIntValue(none, "_SD_iSatHappyThreshold", 80) as Float, "{0} %")
+		AddSliderOptionST("STATE_SAT_UNHAPPY", "$Unhappy day threshold", StorageUtil.GetIntValue(none, "_SD_iSatUnhappyThreshold", 20) as Float, "{0} %")
+		AddSliderOptionST("STATE_SAT_EVALUATION_DAYS", "$Evaluation period", StorageUtil.GetIntValue(none, "_SD_iSatEvaluationDays", 10) as Float, "$SD_DAYS")
+		AddSliderOptionST("STATE_SAT_CHECKPOINT_HOURS", "$Checkpoint interval", StorageUtil.GetFloatValue(none, "_SD_fSatCheckpointHours", 2.0), "{1} hours")
+		AddSliderOptionST("STATE_SAT_PUNISHED", "$SD_SLIDER_P0_SAT_PUNISHED", StorageUtil.GetIntValue(none, "_SD_iSatPunishedThreshold", 25) as Float, "{0} %")
+		AddSliderOptionST("STATE_SAT_PARDON", "$SD_SLIDER_P0_SAT_PARDON", StorageUtil.GetIntValue(none, "_SD_iSatPardonThreshold", 75) as Float, "{0} %")
+		AddSliderOptionST("STATE_SAT_LEASHED", "$SD_SLIDER_P0_SAT_LEASHED", StorageUtil.GetIntValue(none, "_SD_iSatLeashedThreshold", 10) as Float, "{0} %")
+		AddSliderOptionST("STATE_SAT_UNLEASH", "$SD_SLIDER_P0_SAT_UNLEASH", StorageUtil.GetIntValue(none, "_SD_iSatUnleashThreshold", 50) as Float, "{0} %")
+
 		SetCursorPosition(1)
-		AddHeaderOption("$SD_HEADER_P0_BODY") ;1 - 1
-		_SDOID_config_B4 = AddToggleOption("$SD_OPTION_P0_USING_CBBE", _SDGVP_config_cbbe.GetValue() as Bool) ;3 - 2
-		_SDOID_config_B7 = AddToggleOption("$SD_OPTION_P0_USE_CUSTOM_CLOTHING", _SDGVP_config_custom_cloths.GetValue() as Bool) ;5 - 3
-		; _SDOID_config_B5 = AddToggleOption("$SD_OPTION_P0_USE_MALE_ERRECT_BODYSUIT", _SDGVP_config_maleflacid.GetValue() as Bool) ;7 - 4
-		AddHeaderOption("$SD_HEADER_P0_ESCAPE") ;9 - 5
-		_SDOID_config_S3 = AddSliderOption("$SD_SLIDER_P0_BYOUT_AMOUNT", _SDGVP_config_buyout.GetValue() as Float, "$SD_GOLD") ;11 - 6
-		_SDOID_config_S4 = AddSliderOption("$SD_SLIDER_P0_ESCAPE_RADIUS", _SDGVP_config_escape_radius.GetValue() as Float, "$SD_UNITS") ;13 - 7
-		_SDOID_config_S5 = AddSliderOption("$SD_SLIDER_P0_ESCAPE_TIMER", _SDGVP_config_escape_timer.GetValue() as Float, "$SD_SECONDS") ;15 - 8
-		_SDOID_config_S11 = AddSliderOption("$Disposition threshold", _SDGVP_config_disposition_threshold.GetValue() as Float,"{1}")
-		_SDOID_config_S6 = AddSliderOption("$Min days to join", _SDGVP_config_join_days.GetValue() as Float, "$SD_DAYS") ; 17 - 9
-		_SDOID_config_B9 = AddToggleOption("$SD_OPTION_P0_HARDCORE", _SDGVP_config_hardcore.GetValue() as Bool) ;19 - 10
-		; AddHeaderOption("$SD_HEADER_P0_EFFECTS") ;21 - 11
+		AddHeaderOption("$SD_HEADER_P0_BODY")
+		AddToggleOptionST("STATE_CBBE", "$SD_OPTION_P0_USING_CBBE", _SDGVP_config_cbbe.GetValue() as Bool)
+		AddToggleOptionST("STATE_CUSTOM_CLOTHING", "$SD_OPTION_P0_USE_CUSTOM_CLOTHING", _SDGVP_config_custom_cloths.GetValue() as Bool)
+		; AddToggleOptionST("STATE_MALE_FLACID", "$SD_OPTION_P0_USE_MALE_ERRECT_BODYSUIT", _SDGVP_config_maleflacid.GetValue() as Bool)
+
+		AddHeaderOption("$SD_HEADER_P0_ESCAPE")
+		AddSliderOptionST("STATE_BUYOUT", "$SD_SLIDER_P0_BYOUT_AMOUNT", _SDGVP_config_buyout.GetValue() as Float, "$SD_GOLD")
+		AddSliderOptionST("STATE_ESCAPE_RADIUS", "$SD_SLIDER_P0_ESCAPE_RADIUS", _SDGVP_config_escape_radius.GetValue() as Float, "$SD_UNITS")
+		AddSliderOptionST("STATE_ESCAPE_TIMER", "$SD_SLIDER_P0_ESCAPE_TIMER", _SDGVP_config_escape_timer.GetValue() as Float, "$SD_SECONDS")
+		AddSliderOptionST("STATE_DISPOSITION_THRESHOLD", "$Disposition threshold", _SDGVP_config_disposition_threshold.GetValue() as Float, "{1}")
+		AddSliderOptionST("STATE_JOIN_DAYS", "$Min days to join", _SDGVP_config_join_days.GetValue() as Float, "$SD_DAYS")
+		AddToggleOptionST("STATE_HARDCORE", "$SD_OPTION_P0_HARDCORE", _SDGVP_config_hardcore.GetValue() as Bool)
+		; AddHeaderOption("$SD_HEADER_P0_EFFECTS")
 
 
 	; STATUS
@@ -753,7 +592,7 @@ event OnPageReset(string a_page)
 		While idx < _SDQP_quests_primary.Length
 			bRunning = ( _SDQP_quests_primary[idx].IsRunning() || _SDQP_quests_primary[idx].IsStarting() )
 			_SDBP_quests_primary_running[idx] = bRunning
-			_SDOID_quests_p[idx] = AddToggleOption(_SDQP_quests_primary[idx].GetName(), bRunning, OPTION_FLAG_DISABLED)
+			AddToggleOption(_SDQP_quests_primary[idx].GetName(), bRunning, OPTION_FLAG_DISABLED)
 			idx += 1
 		EndWhile
 		SetCursorPosition(1)
@@ -762,7 +601,7 @@ event OnPageReset(string a_page)
 		While idx < _SDQP_quests_secondary.Length
 			bRunning = ( _SDQP_quests_secondary[idx].IsRunning() || _SDQP_quests_secondary[idx].IsStarting() )
 			_SDBP_quests_secondary_running[idx] = bRunning
-			_SDOID_quests_s[idx] = AddToggleOption(_SDQP_quests_secondary[idx].GetName(), bRunning, OPTION_FLAG_DISABLED)
+			AddToggleOption(_SDQP_quests_secondary[idx].GetName(), bRunning, OPTION_FLAG_DISABLED)
 			idx += 1
 		EndWhile
 		idx = 0
@@ -788,30 +627,18 @@ event OnPageReset(string a_page)
 		;AddHeaderOption( "$SD_CONCAT{" + _SDGVP_state_mcm.GetValueInt() as String + "}STATUS" )
 		AddHeaderOption( "$Update Status: {" + _SDGVP_state_mcm.GetValueInt() as String + "}" )
 		If ( _SDGVP_state_mcm.GetValueInt() == 0 )
-			_SDOID_config_T1 = AddTextOption(s_config_T1_text[i_T1_action], s_config_T1_value[i_T1_action], i_config_T1_flag[i_T1_action])
+			AddTextOptionST("STATE_MOD_ACTION", s_config_T1_text[i_T1_action], s_config_T1_value[i_T1_action], i_config_T1_flag[i_T1_action])
 			AddToggleOption("$SD_TOGGLE_P1_IS_PLAYER_ENSLAVED", _SDGVP_enslaved.GetValue() as Bool, OPTION_FLAG_DISABLED)
-			; If (_SDGVP_enslaved.GetValue() as Bool) || (_SDGVP_sprigganenslaved.GetValue() as Bool)
-				_SDOID_config_B21 = AddToggleOption("$SAFE WORD", False )
-			; Else
-			;	AddToggleOption("SAFE WORD", _SDGVP_config_safeword.GetValue() as Bool, OPTION_FLAG_DISABLED )
-			; EndIf
-			b_config_B22_leashRequested = _SDQS_fcts_leash.IsLeashed(kPlayer)
-			_SDOID_config_B22 = AddToggleOption("$SD_TOGGLE_P1_LEASH", b_config_B22_leashRequested, GetLeashToggleFlag())
+			AddToggleOptionST("STATE_SAFEWORD", "$SAFE WORD", False )
+			_leashRequested = _SDQS_fcts_leash.IsLeashed(kPlayer)
+			AddToggleOptionST("STATE_LEASH", "$SD_TOGGLE_P1_LEASH", _leashRequested, GetLeashToggleFlag())
 
 			SetCursorPosition( _SDQP_quests_secondary.Length * 2 + 5)
 
-			; If ( i_T1_action > 1 && i_T1_action < 4 )
-			;	_SDOID_quests_o_flag = OPTION_FLAG_NONE
-			; Else
-				_SDOID_quests_o_flag = OPTION_FLAG_DISABLED
-			; EndIf
-
-			; AddHeaderOption("$SD_HEADER_P1_ENABLE_DISABLE")
 			idx = 0
 			While idx < _SDQP_quests_optional.Length
 				bRunning = _SDQP_quests_optional[idx].IsRunning() || _SDQP_quests_optional[idx].IsStarting()
 				_SDBP_quests_optional_running[idx] = bRunning
-			;	_SDOID_quests_o[idx] = AddToggleOption(_SDQP_quests_optional[idx].GetName(), bRunning, _SDOID_quests_o_flag)
 				idx += 1
 			EndWhile
 
@@ -832,26 +659,18 @@ event OnPageReset(string a_page)
 	ElseIf ( a_page == Pages[3] )
 		SetCursorFillMode(TOP_TO_BOTTOM)
 		AddHeaderOption("$SD_HEADER_P2_KEYS")
-		_SDOID_config_K1 = AddKeyMapOption("$SD_KEYMAP_P2_POSITION_RESET", config._SDUIP_keys[0])
-		_SDOID_config_K2 = AddKeyMapOption("$SD_KEYMAP_P2_UNSTICK", config._SDUIP_keys[1])
-		_SDOID_config_K3 = AddKeyMapOption("$SD_KEYMAP_P2_MOVE_UP", config._SDUIP_keys[2])
-		; _SDOID_config_K4 = AddKeyMapOption("$SD_KEYMAP_P2_MOVE_CLOSER", config._SDUIP_keys[3], OPTION_FLAG_DISABLED)
-		; _SDOID_config_K5 = AddKeyMapOption("$SD_KEYMAP_P2_MOVE_AWAY", config._SDUIP_keys[4], OPTION_FLAG_DISABLED)
-		_SDOID_config_K6 = AddKeyMapOption("$SD_KEYMAP_P2_MOVE_DOWN", config._SDUIP_keys[5])
-		_SDOID_config_K7 = AddKeyMapOption("$SD_KEYMAP_P2_SURRENDER", config._SDUIP_keys[6])
+		AddKeyMapOptionST("STATE_KEY_POSITION_RESET", "$SD_KEYMAP_P2_POSITION_RESET", config._SDUIP_keys[0])
+		AddKeyMapOptionST("STATE_KEY_UNSTICK", "$SD_KEYMAP_P2_UNSTICK", config._SDUIP_keys[1])
+		AddKeyMapOptionST("STATE_KEY_MOVE_UP", "$SD_KEYMAP_P2_MOVE_UP", config._SDUIP_keys[2])
+		; AddKeyMapOptionST("STATE_KEY_MOVE_CLOSER", "$SD_KEYMAP_P2_MOVE_CLOSER", config._SDUIP_keys[3], OPTION_FLAG_DISABLED)
+		; AddKeyMapOptionST("STATE_KEY_MOVE_AWAY", "$SD_KEYMAP_P2_MOVE_AWAY", config._SDUIP_keys[4], OPTION_FLAG_DISABLED)
+		AddKeyMapOptionST("STATE_KEY_MOVE_DOWN", "$SD_KEYMAP_P2_MOVE_DOWN", config._SDUIP_keys[5])
+		AddKeyMapOptionST("STATE_KEY_SURRENDER", "$SD_KEYMAP_P2_SURRENDER", config._SDUIP_keys[6])
 
 		SetCursorPosition(1) 
 		AddHeaderOption("$SD_HEADER_P2_KEY_FUNCTIONS")
 		AddTextOption("$SD_OPTION_P2_POSITION_RESET_EXPLAIN", "", OPTION_FLAG_DISABLED)
 		AddTextOption("$SD_OPTION_P2_UNSTICK_EXPLAIN", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("$SD_OPTION_P2_UNSTICK_EXPLAIN_SHIFT", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("$SD_OPTION_P2_UNSTICK_EXPLAIN_ALT", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("$SD_OPTION_P2_MOVE_UP_EXPLAIN", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("$SD_OPTION_P2_MOVE_CLOSER_EXPLAIN", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("$SD_OPTION_P2_MOVE_AWAY_EXPLAIN", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("$SD_OPTION_P2_MOVE_DOWN_EXPLAIN", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("$SD_OPTION_P2_MOVE_DOWN_EXPLAIN_SHIFT", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("$SD_OPTION_P2_SURRENDER_EXPLAIN", "", OPTION_FLAG_DISABLED)
 		AddTextOption("$SD_KEYMAP_P2_SURRENDER_desc", "", OPTION_FLAG_DISABLED)
 
 	; ADDONS
@@ -859,18 +678,10 @@ event OnPageReset(string a_page)
 		SetCursorFillMode(TOP_TO_BOTTOM)
 		AddHeaderOption("$SD_HEADER_P3_ADDONS")
 		If ( _SDGVP_state_mcm.GetValueInt() == 0 )
-			idx = 0
-			While idx < _SDQP_quests_addon.Length
-				; Only display Frostfall addon entry
-				If (idx==2) && ( requiredParentModInstalled(idx) )
-					If ( _SDGVP_quests_addon_subToggle[idx] != None )
-						_SDOID_quests_ast[idx] = AddToggleOption("> " + _SDGVP_quests_addon_subToggle_name[idx], _SDGVP_quests_addon_subToggle[idx].GetValue() as Bool)
-					EndIf
-				; Else
-				; 	_SDOID_quests_a[idx] = AddToggleOption( _SDSP_quests_addon_name[idx], False, OPTION_FLAG_DISABLED)
-				EndIf
-				idx += 1
-			EndWhile
+			; Only display Frostfall addon entry
+			If ( FROSTFALL_ADDON_IDX < _SDQP_quests_addon.Length ) && ( requiredParentModInstalled(FROSTFALL_ADDON_IDX) ) && ( _SDGVP_quests_addon_subToggle[FROSTFALL_ADDON_IDX] != None )
+				AddToggleOptionST("STATE_ADDON_FROSTFALL", "> " + _SDGVP_quests_addon_subToggle_name[FROSTFALL_ADDON_IDX], _SDGVP_quests_addon_subToggle[FROSTFALL_ADDON_IDX].GetValue() as Bool)
+			EndIf
 		Else
 			AddTextOption("$SD_OPTION_P3_UPDATING_MUST_EXIT", "", OPTION_FLAG_DISABLED)
 		EndIf
@@ -890,592 +701,855 @@ event OnPageReset(string a_page)
 	ElseIf ( a_page == Pages[5] )
 		SetCursorFillMode(TOP_TO_BOTTOM)
 		AddHeaderOption("$SD_HEADER_P4_HOWTO")
-		_SDOID_help_T1 = AddTextOption("$SD_TEXT_P4_START_HELP", "$SD_HELP", OPTION_FLAG_NONE)
-		_SDOID_help_T2 = AddTextOption("$SD_TEXT_P4_STOP_HELP", "$SD_HELP", OPTION_FLAG_NONE)
-		_SDOID_help_T3 = AddTextOption("$SD_TEXT_P4_GET_ENSLAVED_HELP", "$SD_HELP", OPTION_FLAG_NONE)
-		_SDOID_help_T4 = AddTextOption("$SD_TEXT_P4_ESCAPE_HELP", "$SD_HELP", OPTION_FLAG_NONE)
+		AddTextOptionST("STATE_HELP_START", "$SD_TEXT_P4_START_HELP", "$SD_HELP")
+		AddTextOptionST("STATE_HELP_STOP", "$SD_TEXT_P4_STOP_HELP", "$SD_HELP")
+		AddTextOptionST("STATE_HELP_GET_ENSLAVED", "$SD_TEXT_P4_GET_ENSLAVED_HELP", "$SD_HELP")
+		AddTextOptionST("STATE_HELP_ESCAPE", "$SD_TEXT_P4_ESCAPE_HELP", "$SD_HELP")
 
 		AddHeaderOption("$SD_HEADER_P4_QUESTS")
-		_SDOID_help_T5 = AddTextOption("$SD_TEXT_P4_THUGS_HELP", "$SD_HELP", OPTION_FLAG_NONE)
-		_SDOID_help_T6 = AddTextOption("$SD_TEXT_P4_SPRIGGAN_ARMOR_HELP", "$SD_HELP", OPTION_FLAG_NONE)
-		_SDOID_help_T7 = AddTextOption("$SD_TEXT_P4_ENSLAVEMENT_COMPLETED_HELP", "$SD_HELP", OPTION_FLAG_NONE)
+		AddTextOptionST("STATE_HELP_THUGS", "$SD_TEXT_P4_THUGS_HELP", "$SD_HELP")
+		AddTextOptionST("STATE_HELP_SPRIGGAN_ARMOR", "$SD_TEXT_P4_SPRIGGAN_ARMOR_HELP", "$SD_HELP")
+		AddTextOptionST("STATE_HELP_ENSLAVEMENT_COMPLETED", "$SD_TEXT_P4_ENSLAVEMENT_COMPLETED_HELP", "$SD_HELP")
 
 		AddHeaderOption("$SD_HEADER_P4_OTHER")
-		_SDOID_help_T8 = AddTextOption("$SD_TEXT_P4_ARMOR_N_RACES_HELP", "$SD_HELP", OPTION_FLAG_NONE)
-
-		; SetCursorPosition(1)
-		; AddHeaderOption("$SD_HEADER_P4_VERIFIED_CONFLICTS")
-		; AddTextOption("SPERG", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("PCEA - PC Exclusive Animation Path", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("WARZONES - Civil Unrest", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("Tundra Defence", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("Locational damage and more dynamic injuries", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("Duel - Combat Realism", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("SkyBoost and TES V Acceleration Layer", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("Animated Prostitution", "", OPTION_FLAG_DISABLED)
-		; AddTextOption("Syynxs Perky", "", OPTION_FLAG_DISABLED)
+		AddTextOptionST("STATE_HELP_ARMOR_N_RACES", "$SD_TEXT_P4_ARMOR_N_RACES_HELP", "$SD_HELP")
 	EndIf
 endEvent
 
+; Plain (non-state) options: only the dynamic slave faction list uses them
+
 ; @implements SKI_ConfigBase
 event OnOptionHighlight(int a_option)
-	{Called when highlighting an option}
-	If ( a_option == _SDOID_config_T1 )
-		SetInfoText("$_SDOID_config_T1")
-	ElseIf ( a_option == _SDOID_config_T2 )
-		SetInfoText("$_SDOID_config_T2")
-	ElseIf ( a_option == _SDOID_config_T3 )
-		SetInfoText("$_SDOID_config_T3_desc")
-	ElseIf ( a_option == _SDOID_config_B1 )
-		SetInfoText("$_SDOID_config_B1")
-	; ElseIf ( a_option == _SDOID_config_B2 )
-		; SetInfoText("$_SDOID_config_B2")
-	;	SetInfoText("Check if you want to delay visits to Dreamworld until after 'A Night to Remember' (Level 14).")
-	ElseIf ( a_option == _SDOID_config_B14)
-		SetInfoText("$_SDOID_config_B14_desc")
-	ElseIf ( a_option == _SDOID_config_B21 )
-		SetInfoText("$_SDOID_config_B21_desc")
-	ElseIf ( a_option == _SDOID_config_B22 )
-		SetInfoText("$_SDOID_config_B22_desc")
-	ElseIf ( a_option == _SDOID_config_B3 )
-		SetInfoText("$_SDOID_config_B3")
-	ElseIf ( a_option == _SDOID_config_B4 )
-		SetInfoText("$_SDOID_config_B4")
-	ElseIf ( a_option == _SDOID_config_B5 )
-		SetInfoText("$_SDOID_config_B5")
-	ElseIf ( a_option == _SDOID_config_B6 )
-		SetInfoText("$_SDOID_config_B6")
-	ElseIf ( a_option == _SDOID_config_B7 )
-		SetInfoText("$_SDOID_config_B7")
-	ElseIf ( a_option == _SDOID_config_B8 )
-		SetInfoText("$_SDOID_config_B8")
-	ElseIf ( a_option == _SDOID_config_B9 )
-		SetInfoText("$_SDOID_config_B9")
-	;#################################################################################################
-	ElseIf ( a_option == _SDOID_config_B10 )
-		SetInfoText("$_SDOID_config_B10_desc")
-	ElseIf ( a_option == _SDOID_config_B11 )
-		SetInfoText("$_SDOID_config_B11_desc")
-	ElseIf ( a_option == _SDOID_config_B12 )
-		SetInfoText("$_SDOID_config_B12_desc")
-	ElseIf ( a_option == _SDOID_config_B13 )
-		SetInfoText("$_SDOID_config_B13_desc")
-	ElseIf ( a_option == _SDOID_config_S8 )
-		SetInfoText("$_SDOID_config_S8_desc")
-	ElseIf ( a_option == _SDOID_config_S9 )
-		SetInfoText("$_SDOID_config_S9_desc")
-	ElseIf ( a_option == _SDOID_config_S10 )
-		SetInfoText("$_SDOID_config_S10_desc")
-	ElseIf ( a_option == _SDOID_config_S11 )
-		SetInfoText("$_SDOID_config_S11_desc")
-	ElseIf ( a_option == _SDOID_config_S12 )
-		SetInfoText("$_SDOID_config_S12_desc")
-	ElseIf ( a_option == _SDOID_config_S13 )
-		SetInfoText("$Daily satisfaction above this level counts as a happy day")
-	ElseIf ( a_option == _SDOID_config_S14 )
-		SetInfoText("$Daily satisfaction below this level counts as an unhappy day")
-	ElseIf ( a_option == _SDOID_config_S15 )
-		SetInfoText("$Number of days before the master evaluates the slave for promotion or disposal")
-	ElseIf ( a_option == _SDOID_config_S16 )
-		SetInfoText("$Game hours between timed slavery events (punishment, sex, tasks)")
-	ElseIf ( a_option == _SDOID_config_S17 )
-		SetInfoText("$_SDOID_config_S17_desc")
-	ElseIf ( a_option == _SDOID_config_S18 )
-		SetInfoText("$_SDOID_config_S18_desc")
-	ElseIf ( a_option == _SDOID_config_S19 )
-		SetInfoText("$_SDOID_config_S19_desc")
-	ElseIf ( a_option == _SDOID_config_S20 )
-		SetInfoText("$_SDOID_config_S20_desc")
-	;#################################################################################################			
-	ElseIf ( a_option == _SDOID_config_S1 )
-		; SetInfoText("$_SDOID_config_S1")
-		SetInfoText("$_SDOID_config_S1_desc")
-	ElseIf ( a_option == _SDOID_config_S2 )
-		; SetInfoText("$_SDOID_config_S2")
-		SetInfoText("$_SDOID_config_S2_desc")
-	ElseIf ( a_option == _SDOID_config_S3 )
-		SetInfoText("$_SDOID_config_S3")
-	ElseIf ( a_option == _SDOID_config_S4 )
-		SetInfoText( unitsToRealWorld( _SDGVP_config_escape_radius.GetValue() as Float ) )
-	ElseIf ( a_option == _SDOID_config_S5 )
-		SetInfoText("$_SDOID_config_S5")
-	ElseIf ( a_option == _SDOID_config_S6 )
-		SetInfoText( decimalDaysToString( _SDGVP_config_join_days.GetValue() as Float ) )
-	ElseIf ( a_option == _SDOID_config_S7 )
-		SetInfoText("$_SDOID_config_S7_desc")
-	ElseIf ( a_option == _SDOID_config_M1 )
-
-	ElseIf ( _SDOID_quests_o.Find( a_option ) >= 0 )
-
-	ElseIf ( _SDOID_quests_a.Find( a_option ) >= 0 )
-
-	ElseIf ( FindSlaveFactionOption( a_option ) >= 0 )
+	If ( FindSlaveFactionOption( a_option ) >= 0 )
 		SetInfoText("$SD_TEXT_FACTION_TOGGLE_desc")
 	EndIf
 endEvent
 
 ; @implements SKI_ConfigBase
 event OnOptionSelect(int a_option)
-	{Called when a non-interactive option has been selected}
-	If ( a_option == _SDOID_config_T1 )
-		_SDGVP_state_mcm.SetValue( i_T1_action )
-	ElseIf ( a_option == _SDOID_config_T2 )
+	idx = FindSlaveFactionOption( a_option )
+	If ( idx >= 0 )
+		If ( ShowMessage("$SD_MSG_FACTION_REMOVE_CONFIRM", True, "$SD_YES", "$SD_NO") )
+			kPlayer = Game.GetPlayer()
+			RemovePlayerFromSlaveFaction( _SDFP_factions[idx] as Faction )
+			ForcePageReset()
+		EndIf
+	EndIf
+endEvent
+
+; CONFIG PAGE - COMBAT ----------------------------------------------------------------------------
+
+; AddSliderOptionST("STATE_CHANCE_ENSLAVEMENT", "$Chance of enslavement", _SDGVP_config_healthThreshold)
+state STATE_CHANCE_ENSLAVEMENT ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( _SDGVP_config_healthThreshold.GetValue() as Float )
+		SetSliderDialogDefaultValue( 70.0 )
+		SetSliderDialogRange( 0.0, 100.0 )
+		SetSliderDialogInterval( 5.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		_SDGVP_config_healthThreshold.SetValue( value )
+		StorageUtil.SetIntValue(kPlayer, "_SD_iChanceEnslavement", _SDGVP_config_healthThreshold.GetValue() as Int )
+		SetSliderOptionValueST( value, "{1} %" )
+	endEvent
+
+	event OnDefaultST()
+		_SDGVP_config_healthThreshold.SetValue( 70.0 )
+		StorageUtil.SetIntValue(kPlayer, "_SD_iChanceEnslavement", _SDGVP_config_healthThreshold.GetValue() as Int )
+		SetSliderOptionValueST( _SDGVP_config_healthThreshold.GetValue() as Float, "{1} %" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_S2_desc")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_CHANCE_SPRIGGAN", "$Chance of spriggan infection", _SDGVP_config_healthMult)
+state STATE_CHANCE_SPRIGGAN ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( _SDGVP_config_healthMult.GetValue() as Float )
+		SetSliderDialogDefaultValue( 80.0 )
+		SetSliderDialogRange( 0.0, 100.0 )
+		SetSliderDialogInterval( 5.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		_SDGVP_config_healthMult.SetValue( value )
+		StorageUtil.SetIntValue(kPlayer, "_SD_iChanceSprigganInfection", _SDGVP_config_healthMult.GetValue() as Int )
+		SetSliderOptionValueST( value, "{1} %" )
+	endEvent
+
+	event OnDefaultST()
+		_SDGVP_config_healthMult.SetValue( 80.0 )
+		StorageUtil.SetIntValue(kPlayer, "_SD_iChanceSprigganInfection", _SDGVP_config_healthMult.GetValue() as Int )
+		SetSliderOptionValueST( _SDGVP_config_healthMult.GetValue() as Float, "{1} %" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_S1_desc")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_HEALTH_SUBMIT", "$Percent health to submit", _SD_iPercentHealthSubmit)
+state STATE_HEALTH_SUBMIT ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( StorageUtil.GetIntValue(kPlayer, "_SD_iPercentHealthSubmit" ) as Float )
+		SetSliderDialogDefaultValue( 0.0 )
+		SetSliderDialogRange( 0.0, 100.0 )
+		SetSliderDialogInterval( 5.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		StorageUtil.SetIntValue(kPlayer, "_SD_iPercentHealthSubmit", value as Int)
+		SetSliderOptionValueST( value, "{1} %" )
+	endEvent
+
+	event OnDefaultST()
+		StorageUtil.SetIntValue(kPlayer, "_SD_iPercentHealthSubmit", 0 )
+		SetSliderOptionValueST( 0.0, "{1} %" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_S12_desc")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_ESSENTIAL", "$SD_OPTION_P0_ESSENTIAL_WHILE_WEAKENED", _SDGVP_config_essential) - currently hidden
+state STATE_ESSENTIAL ; TOGGLE
+	event OnSelectST()
+		ToggleGlobalOptionST( _SDGVP_config_essential )
+		ForcePageReset()
+	endEvent
+
+	event OnDefaultST()
+		_SDGVP_config_essential.SetValue( 1 )
+		SetToggleOptionValueST( _SDGVP_config_essential.GetValue() as Bool )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B1")
+	endEvent
+endState
+
+; CONFIG PAGE - ITEMS / ORIENTATION ---------------------------------------------------------------
+
+; AddToggleOptionST("STATE_LIMITED_REMOVAL", "$SD_OPTION_P0_LIMITED_REMOVAL", _SDGVP_config_itemRemovalType)
+state STATE_LIMITED_REMOVAL ; TOGGLE
+	event OnSelectST()
+		ToggleGlobalOptionST( _SDGVP_config_itemRemovalType )
+		ForcePageReset()
+	endEvent
+
+	event OnDefaultST()
+		_SDGVP_config_itemRemovalType.SetValue( 0 )
+		SetToggleOptionValueST( _SDGVP_config_itemRemovalType.GetValue() as Bool )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B3")
+	endEvent
+endState
+
+; AddTextOptionST("STATE_GENDER_RESTRICTIONS", "$SD_OPTION_P0_GENDER_RESTRICTION", _SDSP_config_genderRestrictions[...])
+state STATE_GENDER_RESTRICTIONS ; TEXT
+	event OnSelectST()
 		_SDGVP_config_genderRestrictions.SetValue( ( _SDGVP_config_genderRestrictions.GetValueInt() + 1 ) % _SDSP_config_genderRestrictions.Length )
-		StorageUtil.SetIntValue( Game.GetPlayer()  , "_SD_iGenderRestrictions",  _SDGVP_config_genderRestrictions.GetValueInt() )
-		SetTextOptionValue(a_option, _SDSP_config_genderRestrictions[ _SDGVP_config_genderRestrictions.GetValueInt() ] as String )
-	ElseIf ( a_option == _SDOID_config_T3 )
+		StorageUtil.SetIntValue( kPlayer, "_SD_iGenderRestrictions", _SDGVP_config_genderRestrictions.GetValueInt() )
+		SetTextOptionValueST( _SDSP_config_genderRestrictions[ _SDGVP_config_genderRestrictions.GetValueInt() ] as String )
+		ForcePageReset()
+	endEvent
+
+	event OnDefaultST()
+		_SDGVP_config_genderRestrictions.SetValue( 0 )
+		StorageUtil.SetIntValue( kPlayer, "_SD_iGenderRestrictions", 0 )
+		SetTextOptionValueST( _SDSP_config_genderRestrictions[ _SDGVP_config_genderRestrictions.GetValueInt() ] as String )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_T2")
+	endEvent
+endState
+
+; AddTextOptionST("STATE_SANGUINE_GENDER", "Sanguine gender", _SDSP_config_genderSanguine[...])
+state STATE_SANGUINE_GENDER ; TEXT
+	event OnSelectST()
 		_SDGVP_config_genderSanguine.SetValue( ( _SDGVP_config_genderSanguine.GetValueInt() + 1 ) % _SDSP_config_genderSanguine.Length )
-		StorageUtil.SetIntValue( Game.GetPlayer()  , "_SD_iGenderSanguine",  _SDGVP_config_genderSanguine.GetValueInt() )
-		SetTextOptionValue(a_option, _SDSP_config_genderSanguine[ _SDGVP_config_genderSanguine.GetValueInt() ] as String )
-	ElseIf ( a_option == _SDOID_help_T1 )
-		ShowMessage("$_SDOID_help_T1_1" , False, "$SD_OK")
-	ElseIf ( a_option == _SDOID_help_T2 )
-		ShowMessage("$_SDOID_help_T2_1", False, "$SD_OK")
-	ElseIf ( a_option == _SDOID_help_T3 )
-		ShowMessage("$_SDOID_help_T3_1", False, "$SD_OK")
-	ElseIf ( a_option == _SDOID_help_T4 )
-		ShowMessage("$_SDOID_help_T4_1", False, "$SD_OK")
-	ElseIf ( a_option == _SDOID_help_T5 )
-		ShowMessage("$_SDOID_help_T5_1", False, "$SD_OK")
-	ElseIf ( a_option == _SDOID_help_T6 )
-		ShowMessage("$_SDOID_help_T6_1", False, "$SD_OK")
-	ElseIf ( a_option == _SDOID_help_T7 )
-		ShowMessage("$_SDOID_help_T7_1", False, "$SD_OK")
-	ElseIf ( a_option == _SDOID_help_T8 )
-		ShowMessage("$_SDOID_help_T8_1", False, "$SD_OK")
-	ElseIf ( a_option == _SDOID_config_B1 )
-		_SDGVP_config_essential.SetValue( Math.LogicalXor( 1, _SDGVP_config_essential.GetValueInt() ) )
-		SetToggleOptionValue(a_option, _SDGVP_config_essential.GetValue() as Bool )
-	; ElseIf ( a_option == _SDOID_config_B2 )
-	; 	_SDGVP_config_lust.SetValue( Math.LogicalXor( 1, _SDGVP_config_lust.GetValueInt() ) )
-	; 	SetToggleOptionValue(a_option, _SDGVP_config_lust.GetValue() as Bool )
-	ElseIf ( a_option == _SDOID_config_B14 )
-		_SDGVP_config_auto_start.SetValue( Math.LogicalXor( 1, _SDGVP_config_auto_start.GetValueInt() ) )
-		SetToggleOptionValue(a_option, _SDGVP_config_auto_start.GetValue() as Bool )
-	ElseIf ( a_option == _SDOID_config_B21 )
-		If (StorageUtil.GetIntValue(Game.GetPlayer(), "_SD_iEnslaved") == 1)  
-			_SDGVP_config_safeword.SetValue(1) 
+		StorageUtil.SetIntValue( kPlayer, "_SD_iGenderSanguine", _SDGVP_config_genderSanguine.GetValueInt() )
+		SetTextOptionValueST( _SDSP_config_genderSanguine[ _SDGVP_config_genderSanguine.GetValueInt() ] as String )
+		ForcePageReset()
+	endEvent
+
+	event OnDefaultST()
+		_SDGVP_config_genderSanguine.SetValue( 2 )
+		StorageUtil.SetIntValue( kPlayer, "_SD_iGenderSanguine", 2 )
+		SetTextOptionValueST( _SDSP_config_genderSanguine[ _SDGVP_config_genderSanguine.GetValueInt() ] as String )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_T3_desc")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_VERBOSE_MERITS", "$SD_OPTION_P0_SHOW_DEMERIT_CHANGES", _SDGVP_config_verboseMerits) - currently hidden
+state STATE_VERBOSE_MERITS ; TOGGLE
+	event OnSelectST()
+		ToggleGlobalOptionST( _SDGVP_config_verboseMerits )
+		ForcePageReset()
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B6")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_CHANCE_DREAMWORLD", "$Chance of dreamworld visits", _SDGVP_config_blindnessLevel)
+state STATE_CHANCE_DREAMWORLD ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( _SDGVP_config_blindnessLevel.GetValue() as Float )
+		StorageUtil.SetIntValue(kPlayer, "_SD_iChanceDreamworldOnSleep", _SDGVP_config_blindnessLevel.GetValue() as Int )
+		SetSliderDialogDefaultValue( 20.0 )
+		SetSliderDialogRange( 0.0, 100.0 )
+		SetSliderDialogInterval( 1.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		_SDGVP_config_blindnessLevel.SetValue( value )
+		StorageUtil.SetIntValue(kPlayer, "_SD_iChanceDreamworldOnSleep", _SDGVP_config_blindnessLevel.GetValue() as Int )
+		SetSliderOptionValueST( value, "{1} %" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_S7_desc")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_IMMERSIVE_STARTS", "$Immersive starts", _SDGVP_config_auto_start)
+state STATE_IMMERSIVE_STARTS ; TOGGLE
+	event OnSelectST()
+		ToggleGlobalOptionST( _SDGVP_config_auto_start )
+		ForcePageReset()
+	endEvent
+
+	event OnDefaultST()
+		_SDGVP_config_auto_start.SetValue( 1 )
+		SetToggleOptionValueST( _SDGVP_config_auto_start.GetValue() as Bool )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B14_desc")
+	endEvent
+endState
+
+; CONFIG PAGE - NPC REACTION / SLAVE OPTIONS ------------------------------------------------------
+
+; AddToggleOptionST("STATE_TRAIN_RUN", "$SD_OPTION_P0_ENABLE_TRAIN_RUN", _SDGVP_config_enableTrainRun)
+state STATE_TRAIN_RUN ; TOGGLE
+	event OnSelectST()
+		ToggleGlobalOptionST( _SDGVP_config_enableTrainRun )
+		ForcePageReset()
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B8")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_ARMBINDER_KNEEL", "$Enable Armbinder Kneeling", _SDGVP_config_ArmbinderKnee)
+state STATE_ARMBINDER_KNEEL ; TOGGLE
+	event OnSelectST()
+		ToggleGlobalOptionST( _SDGVP_config_ArmbinderKnee )
+		ForcePageReset()
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B10_desc")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_BEAST_MASTER", "$Enable Beast Enslavement", _SDGVP_config_enable_beast_master)
+state STATE_BEAST_MASTER ; TOGGLE
+	event OnSelectST()
+		ToggleGlobalOptionST( _SDGVP_config_enable_beast_master )
+		StorageUtil.SetIntValue(kPlayer, "_SD_iEnableBeastMaster", _SDGVP_config_enable_beast_master.GetValueInt() )
+		ForcePageReset()
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B11_desc")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_CAGE_SCENES", "$Enable Cage scenes", _SDGVP_config_RemovePunishment)
+state STATE_CAGE_SCENES ; TOGGLE
+	event OnSelectST()
+		ToggleGlobalOptionST( _SDGVP_config_RemovePunishment )
+		StorageUtil.SetIntValue(none, "_SD_bEnableCageScene", _SDGVP_config_RemovePunishment.GetValue() as Int)
+		ForcePageReset()
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B12_desc")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_COVETED_EFFECT", "$Enable Coveted effect", _SDGVP_config_GagType)
+state STATE_COVETED_EFFECT ; TOGGLE
+	event OnSelectST()
+		ToggleGlobalOptionST( _SDGVP_config_GagType )
+		ForcePageReset()
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B13_desc")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_MIN_SLAVERY_LEVEL", "$Min slavery level", _SDGVP_config_min_slavery_level)
+state STATE_MIN_SLAVERY_LEVEL ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( _SDGVP_config_min_slavery_level.GetValue() as Float )
+		SetSliderDialogDefaultValue( 0.0 )
+		SetSliderDialogRange( 1.0, 6.0 )
+		SetSliderDialogInterval( 1.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		; Min level can't exceed max level
+		If ( value > (_SDGVP_config_max_slavery_level.GetValue() as Float) )
+			value = _SDGVP_config_max_slavery_level.GetValue() as Float
+		EndIf
+		_SDGVP_config_min_slavery_level.SetValue( value )
+		SetSliderOptionValueST( value )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_S8_desc")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_MAX_SLAVERY_LEVEL", "$Max slavery level", _SDGVP_config_max_slavery_level)
+state STATE_MAX_SLAVERY_LEVEL ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( _SDGVP_config_max_slavery_level.GetValue() as Float )
+		SetSliderDialogDefaultValue( 6.0 )
+		SetSliderDialogRange( 1.0, 6.0 )
+		SetSliderDialogInterval( 1.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		; Max level can't go below min level
+		If ( value < (_SDGVP_config_min_slavery_level.GetValue() as Float) )
+			value = _SDGVP_config_min_slavery_level.GetValue() as Float
+		EndIf
+		_SDGVP_config_max_slavery_level.SetValue( value )
+		SetSliderOptionValueST( value )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_S9_desc")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_SLAVERY_LEVEL_MULT", "$Slavery exposure cooldown multiplier", _SDGVP_config_slavery_level_mult)
+state STATE_SLAVERY_LEVEL_MULT ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( _SDGVP_config_slavery_level_mult.GetValue() as Float )
+		SetSliderDialogDefaultValue( 0.8 )
+		SetSliderDialogRange( 0.0, 2.0 )
+		SetSliderDialogInterval( 0.1 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		_SDGVP_config_slavery_level_mult.SetValue( value )
+		SetSliderOptionValueST( value, "{1}" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_S10_desc")
+	endEvent
+endState
+
+; CONFIG PAGE - MASTER SATISFACTION ---------------------------------------------------------------
+
+; AddSliderOptionST("STATE_SAT_HAPPY", "$Happy day threshold", _SD_iSatHappyThreshold)
+state STATE_SAT_HAPPY ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( StorageUtil.GetIntValue(none, "_SD_iSatHappyThreshold", 80) as Float )
+		SetSliderDialogDefaultValue( 80.0 )
+		SetSliderDialogRange( 50.0, 100.0 )
+		SetSliderDialogInterval( 1.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		; Happy threshold must stay above the unhappy threshold
+		Float fUnhappy = StorageUtil.GetIntValue(none, "_SD_iSatUnhappyThreshold", 20) as Float
+		If ( value <= fUnhappy )
+			value = fUnhappy + 1.0
+		EndIf
+		StorageUtil.SetIntValue(none, "_SD_iSatHappyThreshold", value as Int)
+		SetSliderOptionValueST( value, "{0} %" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$Daily satisfaction above this level counts as a happy day")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_SAT_UNHAPPY", "$Unhappy day threshold", _SD_iSatUnhappyThreshold)
+state STATE_SAT_UNHAPPY ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( StorageUtil.GetIntValue(none, "_SD_iSatUnhappyThreshold", 20) as Float )
+		SetSliderDialogDefaultValue( 20.0 )
+		SetSliderDialogRange( 0.0, 50.0 )
+		SetSliderDialogInterval( 1.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		; Unhappy threshold must stay below the happy threshold
+		Float fHappy = StorageUtil.GetIntValue(none, "_SD_iSatHappyThreshold", 80) as Float
+		If ( value >= fHappy )
+			value = fHappy - 1.0
+		EndIf
+		StorageUtil.SetIntValue(none, "_SD_iSatUnhappyThreshold", value as Int)
+		SetSliderOptionValueST( value, "{0} %" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$Daily satisfaction below this level counts as an unhappy day")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_SAT_EVALUATION_DAYS", "$Evaluation period", _SD_iSatEvaluationDays)
+state STATE_SAT_EVALUATION_DAYS ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( StorageUtil.GetIntValue(none, "_SD_iSatEvaluationDays", 10) as Float )
+		SetSliderDialogDefaultValue( 10.0 )
+		SetSliderDialogRange( 1.0, 30.0 )
+		SetSliderDialogInterval( 1.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		StorageUtil.SetIntValue(none, "_SD_iSatEvaluationDays", value as Int)
+		SetSliderOptionValueST( value, "$SD_DAYS" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$Number of days before the master evaluates the slave for promotion or disposal")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_SAT_CHECKPOINT_HOURS", "$Checkpoint interval", _SD_fSatCheckpointHours)
+state STATE_SAT_CHECKPOINT_HOURS ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( StorageUtil.GetFloatValue(none, "_SD_fSatCheckpointHours", 2.0) )
+		SetSliderDialogDefaultValue( 2.0 )
+		SetSliderDialogRange( 1.0, 12.0 )
+		SetSliderDialogInterval( 0.5 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		StorageUtil.SetFloatValue(none, "_SD_fSatCheckpointHours", value)
+		SetSliderOptionValueST( value, "{1} hours" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$Game hours between timed slavery events (punishment, sex, tasks)")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_SAT_PUNISHED", "$SD_SLIDER_P0_SAT_PUNISHED", _SD_iSatPunishedThreshold)
+state STATE_SAT_PUNISHED ; SLIDER
+	event OnSliderOpenST()
+		OpenSatStateSliderDialog("_SD_iSatPunishedThreshold", _satPunishedDefault, True)
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		AcceptSatTriggerSliderST(value, "_SD_iSatPunishedThreshold", "_SD_iSatPardonThreshold", _satPardonDefault)
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_S17_desc")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_SAT_PARDON", "$SD_SLIDER_P0_SAT_PARDON", _SD_iSatPardonThreshold)
+state STATE_SAT_PARDON ; SLIDER
+	event OnSliderOpenST()
+		OpenSatStateSliderDialog("_SD_iSatPardonThreshold", _satPardonDefault, False)
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		AcceptSatClearSliderST(value, "_SD_iSatPardonThreshold", "_SD_iSatPunishedThreshold", _satPunishedDefault)
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_S18_desc")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_SAT_LEASHED", "$SD_SLIDER_P0_SAT_LEASHED", _SD_iSatLeashedThreshold)
+state STATE_SAT_LEASHED ; SLIDER
+	event OnSliderOpenST()
+		OpenSatStateSliderDialog("_SD_iSatLeashedThreshold", _satLeashedDefault, True)
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		AcceptSatTriggerSliderST(value, "_SD_iSatLeashedThreshold", "_SD_iSatUnleashThreshold", _satUnleashDefault)
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_S19_desc")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_SAT_UNLEASH", "$SD_SLIDER_P0_SAT_UNLEASH", _SD_iSatUnleashThreshold)
+state STATE_SAT_UNLEASH ; SLIDER
+	event OnSliderOpenST()
+		OpenSatStateSliderDialog("_SD_iSatUnleashThreshold", _satUnleashDefault, False)
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		AcceptSatClearSliderST(value, "_SD_iSatUnleashThreshold", "_SD_iSatLeashedThreshold", _satLeashedDefault)
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_S20_desc")
+	endEvent
+endState
+
+; CONFIG PAGE - BODY ------------------------------------------------------------------------------
+
+; AddToggleOptionST("STATE_CBBE", "$SD_OPTION_P0_USING_CBBE", _SDGVP_config_cbbe)
+state STATE_CBBE ; TOGGLE
+	event OnSelectST()
+		ToggleGlobalOptionST( _SDGVP_config_cbbe )
+		ForcePageReset()
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B4")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_CUSTOM_CLOTHING", "$SD_OPTION_P0_USE_CUSTOM_CLOTHING", _SDGVP_config_custom_cloths)
+state STATE_CUSTOM_CLOTHING ; TOGGLE
+	event OnSelectST()
+		Bool bEnabled = ToggleGlobalOptionST( _SDGVP_config_custom_cloths )
+		StorageUtil.SetIntValue( kPlayer, "_SD_iCustomSlaveRags", _SDGVP_config_custom_cloths.GetValueInt() )
+		If ( bEnabled )
+			ShowMessage("$_SDOID_config_B7_MSG", False, "$SD_OK")
+		EndIf
+		ForcePageReset()
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B7")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_MALE_FLACID", "$SD_OPTION_P0_USE_MALE_ERRECT_BODYSUIT", _SDGVP_config_maleflacid) - currently hidden
+state STATE_MALE_FLACID ; TOGGLE
+	event OnSelectST()
+		ToggleGlobalOptionST( _SDGVP_config_maleflacid )
+		ForcePageReset()
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B5")
+	endEvent
+endState
+
+; CONFIG PAGE - ESCAPE ----------------------------------------------------------------------------
+
+; AddSliderOptionST("STATE_BUYOUT", "$SD_SLIDER_P0_BYOUT_AMOUNT", _SDGVP_config_buyout)
+state STATE_BUYOUT ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( _SDGVP_config_buyout.GetValue() as Float )
+		SetSliderDialogDefaultValue( 500.0 )
+		SetSliderDialogRange( 250.0, 1500.0 )
+		SetSliderDialogInterval( 10.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		_SDGVP_config_buyout.SetValue( value )
+		SetSliderOptionValueST( value, "$SD_GOLD" )
+	endEvent
+
+	event OnDefaultST()
+		_SDGVP_config_buyout.SetValue( 500.0 )
+		SetSliderOptionValueST( 500.0, "$SD_GOLD" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_S3")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_ESCAPE_RADIUS", "$SD_SLIDER_P0_ESCAPE_RADIUS", _SDGVP_config_escape_radius)
+state STATE_ESCAPE_RADIUS ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( _SDGVP_config_escape_radius.GetValue() as Float )
+		SetSliderDialogDefaultValue( 3072.0 )
+		SetSliderDialogRange( 1536.0, 3072.0 )
+		SetSliderDialogInterval( 32.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		_SDGVP_config_escape_radius.SetValue( value )
+		SetSliderOptionValueST( value, "$SD_UNITS" )
+	endEvent
+
+	event OnDefaultST()
+		_SDGVP_config_escape_radius.SetValue( 3072.0 )
+		SetSliderOptionValueST( 3072.0, "$SD_UNITS" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText( unitsToRealWorld( _SDGVP_config_escape_radius.GetValue() as Float ) )
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_ESCAPE_TIMER", "$SD_SLIDER_P0_ESCAPE_TIMER", _SDGVP_config_escape_timer)
+state STATE_ESCAPE_TIMER ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( _SDGVP_config_escape_timer.GetValue() as Float )
+		SetSliderDialogDefaultValue( 300.0 )
+		SetSliderDialogRange( 15.0, 600.0 )
+		SetSliderDialogInterval( 5.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		_SDGVP_config_escape_timer.SetValue( value )
+		SetSliderOptionValueST( value, "$SD_SECONDS" )
+	endEvent
+
+	event OnDefaultST()
+		_SDGVP_config_escape_timer.SetValue( 300.0 )
+		SetSliderOptionValueST( 300.0, "$SD_SECONDS" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_S5")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_DISPOSITION_THRESHOLD", "$Disposition threshold", _SDGVP_config_disposition_threshold)
+state STATE_DISPOSITION_THRESHOLD ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( _SDGVP_config_disposition_threshold.GetValue() as Float )
+		SetSliderDialogDefaultValue( 5.0 )
+		SetSliderDialogRange( 1.0, 20.0 )
+		SetSliderDialogInterval( 1.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		_SDGVP_config_disposition_threshold.SetValue( value )
+		SetSliderOptionValueST( value, "{1}" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_S11_desc")
+	endEvent
+endState
+
+; AddSliderOptionST("STATE_JOIN_DAYS", "$Min days to join", _SDGVP_config_join_days)
+state STATE_JOIN_DAYS ; SLIDER
+	event OnSliderOpenST()
+		SetSliderDialogStartValue( _SDGVP_config_join_days.GetValue() as Float )
+		SetSliderDialogDefaultValue( 5.0 )
+		SetSliderDialogRange( 0.0, 100.0 )
+		SetSliderDialogInterval( 1.0 )
+	endEvent
+
+	event OnSliderAcceptST(float value)
+		_SDGVP_config_join_days.SetValue( value )
+		SetSliderOptionValueST( value, "$SD_DAYS" )
+	endEvent
+
+	event OnDefaultST()
+		_SDGVP_config_join_days.SetValue( 5.0 )
+		SetSliderOptionValueST( 5.0, "$SD_DAYS" )
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText( decimalDaysToString( _SDGVP_config_join_days.GetValue() as Float ) )
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_HARDCORE", "$SD_OPTION_P0_HARDCORE", _SDGVP_config_hardcore)
+state STATE_HARDCORE ; TOGGLE
+	event OnSelectST()
+		ToggleGlobalOptionST( _SDGVP_config_hardcore )
+		ForcePageReset()
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B9")
+	endEvent
+endState
+
+; STATUS PAGE -------------------------------------------------------------------------------------
+
+; AddTextOptionST("STATE_MOD_ACTION", s_config_T1_text[i_T1_action], s_config_T1_value[i_T1_action])
+state STATE_MOD_ACTION ; TEXT
+	event OnSelectST()
+		_SDGVP_state_mcm.SetValue( i_T1_action )
+		ForcePageReset()
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_T1")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_SAFEWORD", "$SAFE WORD", False)
+state STATE_SAFEWORD ; TOGGLE
+	event OnSelectST()
+		If (StorageUtil.GetIntValue(kPlayer, "_SD_iEnslaved") == 1)
+			_SDGVP_config_safeword.SetValue(1)
 			Debug.MessageBox("FPOON! (Safe word. Quit this menu to cancel your enslavement.)")
 		Else
 			Debug.MessageBox("FPOON! (Safe word. Quit this menu to apply clean up events.)")
 		Endif
 		SendModEvent("SDClearSanguineDevices")
-	ElseIf ( a_option == _SDOID_config_B22 )
+		ForcePageReset()
+	endEvent
+
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B21_desc")
+	endEvent
+endState
+
+; AddToggleOptionST("STATE_LEASH", "$SD_TOGGLE_P1_LEASH", _leashRequested, GetLeashToggleFlag())
+state STATE_LEASH ; TOGGLE
+	event OnSelectST()
 		; Send the requested state (not a blind toggle) and show it right away - the player alias applies it asynchronously
-		b_config_B22_leashRequested = !b_config_B22_leashRequested
-		SetToggleOptionValue(a_option, b_config_B22_leashRequested)
-		SendModEvent("SDToggleLeash", "", b_config_B22_leashRequested as Float)
-		Return
-	ElseIf ( a_option == _SDOID_config_B3 )
-		_SDGVP_config_itemRemovalType.SetValue( Math.LogicalXor( 1, _SDGVP_config_itemRemovalType.GetValueInt() ) )
-		SetToggleOptionValue(a_option, _SDGVP_config_itemRemovalType.GetValue() as Bool )
-	ElseIf ( a_option == _SDOID_config_B4 )
-		_SDGVP_config_cbbe.SetValue( Math.LogicalXor( 1, _SDGVP_config_cbbe.GetValueInt() ) )
-		SetToggleOptionValue(a_option, _SDGVP_config_cbbe.GetValue() as Bool )
-	ElseIf ( a_option == _SDOID_config_B5 )
-		_SDGVP_config_maleflacid.SetValue( Math.LogicalXor( 1, _SDGVP_config_maleflacid.GetValueInt() ) )
-		SetToggleOptionValue(a_option, _SDGVP_config_maleflacid.GetValue() as Bool )
-	ElseIf ( a_option == _SDOID_config_B6 )
-		_SDGVP_config_verboseMerits.SetValue( Math.LogicalXor( 1, _SDGVP_config_verboseMerits.GetValueInt() ) )
-		SetToggleOptionValue(a_option, _SDGVP_config_verboseMerits.GetValue() as Bool )
-	ElseIf ( a_option == _SDOID_config_B7 )
-		_SDGVP_config_custom_cloths.SetValue( Math.LogicalXor( 1, _SDGVP_config_custom_cloths.GetValueInt() ) )
-		SetToggleOptionValue(a_option, _SDGVP_config_custom_cloths.GetValue() as Bool )
-		StorageUtil.SetIntValue( Game.GetPlayer()  , "_SD_iCustomSlaveRags",  _SDGVP_config_custom_cloths.GetValueInt() )
-		If ( _SDGVP_config_custom_cloths.GetValue() == 1 )
-			ShowMessage("$_SDOID_config_B7_MSG" , False, "$SD_OK")
-		EndIf
-	ElseIf ( a_option == _SDOID_config_B8 )
-		_SDGVP_config_enableTrainRun.SetValue( Math.LogicalXor( 1, _SDGVP_config_enableTrainRun.GetValueInt() ) )
-		SetToggleOptionValue(a_option, _SDGVP_config_enableTrainRun.GetValue() as Bool )
-	ElseIf ( a_option == _SDOID_config_B9 )
-		_SDGVP_config_hardcore.SetValue( Math.LogicalXor( 1, _SDGVP_config_hardcore.GetValueInt() ) )
-		SetToggleOptionValue(a_option, _SDGVP_config_hardcore.GetValue() as Bool )
-		
-	;#################################################################################################
-	ElseIf ( a_option == _SDOID_config_B10 )
-		_SDGVP_config_ArmBinderKnee.SetValue( Math.LogicalXor( 1, _SDGVP_config_ArmBinderKnee.GetValueInt() ) )
-		SetToggleOptionValue(a_option, _SDGVP_config_ArmBinderKnee.GetValue() as Bool )
-		;_SDGVP_config_SlaveOnKnees.SetValue(1)
-	ElseIf ( a_option == _SDOID_config_B11 )
-		_SDGVP_config_enable_beast_master.SetValue( Math.LogicalXor( 1, _SDGVP_config_enable_beast_master.GetValueInt() ) )
-		SetToggleOptionValue(a_option, _SDGVP_config_enable_beast_master.GetValue() as Bool )
- 		StorageUtil.SetIntValue(Game.GetPlayer(), "_SD_iEnableBeastMaster",  _SDGVP_config_enable_beast_master.GetValueInt() )
+		_leashRequested = !_leashRequested
+		SetToggleOptionValueST( _leashRequested )
+		SendModEvent("SDToggleLeash", "", _leashRequested as Float)
+	endEvent
 
-	ElseIf ( a_option == _SDOID_config_B12 )
-		_SDGVP_config_RemovePunishment.SetValue( Math.LogicalXor( 1, _SDGVP_config_RemovePunishment.GetValueInt() ) )
-		SetToggleOptionValue(a_option, _SDGVP_config_RemovePunishment.GetValue() as Bool )
-		StorageUtil.SetIntValue(none, "_SD_bEnableCageScene", _SDGVP_config_RemovePunishment.GetValue() as Int) 
-	ElseIf ( a_option == _SDOID_config_B13 )
-		_SDGVP_config_GagType.SetValue( Math.LogicalXor( 1, _SDGVP_config_GagType.GetValueInt() ) )
-		SetToggleOptionValue(a_option, _SDGVP_config_GagType.GetValue() as Bool )
+	event OnHighlightST()
+		SetInfoText("$_SDOID_config_B22_desc")
+	endEvent
+endState
 
-	;#################################################################################################
-	ElseIf ( _SDOID_quests_o.Find( a_option ) >= 0 )
-		idx = _SDOID_quests_o.Find( a_option )
-		_SDBP_quests_optional_running[idx] = !_SDBP_quests_optional_running[idx]
-		SetToggleOptionValue(a_option, _SDBP_quests_optional_running[idx] )
-		_SDGVP_state_mcm.SetValue( 255 )
-	ElseIf ( _SDOID_quests_a.Find( a_option ) >= 0 )
-		idx = _SDOID_quests_a.Find( a_option )
-		_SDBP_quests_addon_running[idx] = !_SDBP_quests_addon_running[idx]
-		SetToggleOptionValue(a_option, _SDBP_quests_addon_running[idx] )
-		_SDGVP_state_mcm.SetValue( 254 )
-	ElseIf ( _SDOID_quests_ast.Find( a_option ) >= 0 )
-		idx = _SDOID_quests_ast.Find( a_option )
-		_SDGVP_quests_addon_subToggle[idx].SetValue( Math.LogicalXor( 1, _SDGVP_quests_addon_subToggle[idx].GetValueInt() ) )
-		SetToggleOptionValue(a_option, _SDGVP_quests_addon_subToggle[idx].GetValue() as Bool )
-	ElseIf ( FindSlaveFactionOption( a_option ) >= 0 )
-		idx = FindSlaveFactionOption( a_option )
-		If ( ShowMessage("$SD_MSG_FACTION_REMOVE_CONFIRM", True, "$SD_YES", "$SD_NO") )
-			kPlayer = Game.GetPlayer()
-			RemovePlayerFromSlaveFaction( _SDFP_factions[idx] as Faction )
-		Else
-			Return
-		EndIf
-	EndIf
+; CONTROLS PAGE -----------------------------------------------------------------------------------
 
-	ForcePageReset()
-endEvent
+; AddKeyMapOptionST("STATE_KEY_POSITION_RESET", "$SD_KEYMAP_P2_POSITION_RESET", config._SDUIP_keys[0])
+state STATE_KEY_POSITION_RESET ; KEYMAP
+	event OnKeyMapChangeST(int keyCode, string conflictControl, string conflictName)
+		RemapKeyST(0, keyCode, conflictControl, conflictName)
+	endEvent
+endState
 
-; @implements SKI_ConfigBase
-event OnOptionDefault(int a_option)
-	kPlayer = Game.GetPlayer()
-	; {Called when resetting an option to its default value}
-	If ( a_option == _SDOID_config_B1 )
-		_SDGVP_config_essential.SetValue( 1 )
-		SetToggleOptionValue(a_option, _SDGVP_config_essential.GetValue() as Bool )
-	; ElseIf ( a_option == _SDOID_config_B2 )
-	;	_SDGVP_config_lust.SetValue( 0 )
-	;	SetToggleOptionValue(a_option, _SDGVP_config_lust.GetValue() as Bool )
-	ElseIf ( a_option == _SDOID_config_B14 )
-		_SDGVP_config_auto_start.SetValue( 1 )
-		SetToggleOptionValue(a_option, _SDGVP_config_auto_start.GetValue() as Bool )
-	ElseIf ( a_option == _SDOID_config_B3 )
-		_SDGVP_config_itemRemovalType.SetValue( 0 )
-		SetToggleOptionValue(a_option, _SDGVP_config_itemRemovalType.GetValue() as Bool )
-	ElseIf ( a_option == _SDOID_config_S1 )
-		; _SDGVP_config_healthMult.SetValue( _SDOID_config_S1_default )
-		_SDGVP_config_healthMult.SetValue( 80 )
-		StorageUtil.SetIntValue(kPlayer, "_SD_iChanceSprigganInfection",_SDGVP_config_healthMult.GetValue() as Int )
-		SetSliderDialogStartValue( _SDGVP_config_healthMult.GetValue() as Float )
-	ElseIf ( a_option == _SDOID_config_S2 )
-		; _SDGVP_config_healthThreshold.SetValue( _SDOID_config_S2_default )
-		_SDGVP_config_healthThreshold.SetValue( 70.0 )
-		StorageUtil.SetIntValue(kPlayer, "_SD_iChanceEnslavement",_SDGVP_config_healthThreshold.GetValue() as Int )
-		SetSliderDialogStartValue( _SDGVP_config_healthThreshold.GetValue() as Float )
-	ElseIf ( a_option == _SDOID_config_S3 )
-		_SDGVP_config_buyout.SetValue( _SDOID_config_S3_default )
-		SetSliderDialogStartValue( _SDGVP_config_buyout.GetValue() as Float )
-	ElseIf ( a_option == _SDOID_config_S4 )
-		_SDGVP_config_escape_radius.SetValue( _SDOID_config_S4_default )
-		SetSliderDialogStartValue( _SDGVP_config_escape_radius.GetValue() as Float )
-	ElseIf ( a_option == _SDOID_config_S5 )
-		_SDGVP_config_escape_timer.SetValue( _SDOID_config_S5_default )
-		SetSliderDialogStartValue( _SDGVP_config_escape_timer.GetValue() as Float )
-	ElseIf ( a_option == _SDOID_config_S6 )
-		_SDGVP_config_join_days.SetValue( _SDOID_config_S6_default )
-		SetSliderDialogStartValue( _SDGVP_config_join_days.GetValue() as Float )
-	ElseIf ( a_option == _SDOID_config_S12 )  
-		StorageUtil.SetIntValue(kPlayer, "_SD_iPercentHealthSubmit", 0 )
-		SetSliderDialogStartValue( StorageUtil.GetIntValue(kPlayer, "_SD_iPercentHealthSubmit" ) as Float )
-	ElseIf ( a_option == _SDOID_config_T2 )
-		_SDGVP_config_genderRestrictions.SetValue( 0 )
-		SetTextOptionValue(a_option, _SDSP_config_genderRestrictions[ _SDGVP_config_genderRestrictions.GetValueInt() ] as String )
-		StorageUtil.SetIntValue( kPlayer  , "_SD_iGenderRestrictions",  0 )
-	ElseIf ( a_option == _SDOID_config_T3 )
-		_SDGVP_config_genderSanguine.SetValue( 2 )
-		SetTextOptionValue(a_option, _SDSP_config_genderSanguine[ _SDGVP_config_genderSanguine.GetValueInt() ] as String )
-		StorageUtil.SetIntValue( kPlayer  , "_SD_iGenderSanguine",  2 )
-	EndIf
-endEvent
+; AddKeyMapOptionST("STATE_KEY_UNSTICK", "$SD_KEYMAP_P2_UNSTICK", config._SDUIP_keys[1])
+state STATE_KEY_UNSTICK ; KEYMAP
+	event OnKeyMapChangeST(int keyCode, string conflictControl, string conflictName)
+		RemapKeyST(1, keyCode, conflictControl, conflictName)
+	endEvent
+endState
 
-; @implements SKI_ConfigBase
-event OnOptionSliderOpen(int a_option)
-	kPlayer = Game.GetPlayer()
-	; {Called when a slider option has been selected}
-	If ( a_option == _SDOID_config_S1 )
-;		SetSliderDialogStartValue( _SDGVP_config_healthMult.GetValue() as Float )
-;		SetSliderDialogDefaultValue( _SDOID_config_S1_default )
-;		SetSliderDialogRange( _SDOID_config_S1_min, _SDOID_config_S1_max )
-;		SetSliderDialogInterval( _SDOID_config_S1_inc )
-		SetSliderDialogStartValue( _SDGVP_config_healthMult.GetValue() as Float )
-		SetSliderDialogDefaultValue( 80.0 )
-		SetSliderDialogRange( 0.0, 100.0 )
-		SetSliderDialogInterval( 5.0 )
-	ElseIf ( a_option == _SDOID_config_S2 )
-;		SetSliderDialogStartValue( _SDGVP_config_healthThreshold.GetValue() as Float )
-;		SetSliderDialogDefaultValue( _SDOID_config_S2_default )
-;		SetSliderDialogRange( _SDOID_config_S2_min, _SDOID_config_S2_max )
-;		SetSliderDialogInterval( _SDOID_config_S2_inc )
-		SetSliderDialogStartValue( _SDGVP_config_healthThreshold.GetValue() as Float )
-		SetSliderDialogDefaultValue( 70.0 )
-		SetSliderDialogRange( 0.0, 100.0 )
-		SetSliderDialogInterval( 5.0 )
-	ElseIf ( a_option == _SDOID_config_S3 )
-		SetSliderDialogStartValue( _SDGVP_config_buyout.GetValue() as Float )
-		SetSliderDialogDefaultValue( _SDOID_config_S3_default )
-		SetSliderDialogRange( _SDOID_config_S3_min, _SDOID_config_S3_max )
-		SetSliderDialogInterval( _SDOID_config_S3_inc )
-	ElseIf ( a_option == _SDOID_config_S4 )
-		SetSliderDialogStartValue( _SDGVP_config_escape_radius.GetValue() as Float )
-		SetSliderDialogDefaultValue( _SDOID_config_S4_default )
-		SetSliderDialogRange( _SDOID_config_S4_min, _SDOID_config_S4_max )
-		SetSliderDialogInterval( _SDOID_config_S4_inc )
-	ElseIf ( a_option == _SDOID_config_S5 )
-		SetSliderDialogStartValue( _SDGVP_config_escape_timer.GetValue() as Float )
-		SetSliderDialogDefaultValue( _SDOID_config_S5_default )
-		SetSliderDialogRange( _SDOID_config_S5_min, _SDOID_config_S5_max )
-		SetSliderDialogInterval( _SDOID_config_S5_inc )
-	ElseIf ( a_option == _SDOID_config_S6 )
-		SetSliderDialogStartValue( _SDGVP_config_join_days.GetValue() as Float )
-		SetSliderDialogDefaultValue( _SDOID_config_S6_default )
-		SetSliderDialogRange( _SDOID_config_S6_min, 100.0 ) ; _SDOID_config_S6_max )
-		SetSliderDialogInterval( 1.0 ) ; _SDOID_config_S6_inc )
-	ElseIf ( a_option == _SDOID_config_S7 )
-		SetSliderDialogStartValue( _SDGVP_config_blindnessLevel.GetValue() as Float )
-		StorageUtil.SetIntValue(kPlayer, "_SD_iChanceDreamworldOnSleep",_SDGVP_config_blindnessLevel.GetValue() as Int )
-		SetSliderDialogDefaultValue( _SDOID_config_S7_default )
-		SetSliderDialogRange( 0.0, 100.0 ) ; _SDOID_config_S7_min, _SDOID_config_S7_max )
-		SetSliderDialogInterval( _SDOID_config_S7_inc )
-	ElseIf ( a_option == _SDOID_config_S8 )
-		SetSliderDialogStartValue( _SDGVP_config_min_slavery_level.GetValue() as Float )
-		SetSliderDialogDefaultValue( _SDOID_config_S8_default )
-		SetSliderDialogRange( _SDOID_config_S8_min, _SDOID_config_S8_max )
-		SetSliderDialogInterval( _SDOID_config_S8_inc )
-	ElseIf ( a_option == _SDOID_config_S9 )
-		SetSliderDialogStartValue( _SDGVP_config_max_slavery_level.GetValue() as Float )
-		SetSliderDialogDefaultValue( _SDOID_config_S9_default )
-		SetSliderDialogRange( _SDOID_config_S9_min, _SDOID_config_S9_max )
-		SetSliderDialogInterval( _SDOID_config_S9_inc )
-	ElseIf ( a_option == _SDOID_config_S10 )
-		SetSliderDialogStartValue( _SDGVP_config_slavery_level_mult.GetValue() as Float )
-		SetSliderDialogDefaultValue( _SDOID_config_S10_default )
-		SetSliderDialogRange( _SDOID_config_S10_min, _SDOID_config_S10_max )
-		SetSliderDialogInterval( _SDOID_config_S10_inc )
-	ElseIf ( a_option == _SDOID_config_S11 )
-		SetSliderDialogStartValue( _SDGVP_config_disposition_threshold.GetValue() as Float )
-		SetSliderDialogDefaultValue( _SDOID_config_S11_default )
-		SetSliderDialogRange( _SDOID_config_S11_min, _SDOID_config_S11_max )
-		SetSliderDialogInterval( _SDOID_config_S11_inc )
-	ElseIf ( a_option == _SDOID_config_S12 )
-		SetSliderDialogStartValue( StorageUtil.GetIntValue(kPlayer, "_SD_iPercentHealthSubmit" ) as Float )
-		SetSliderDialogDefaultValue( _SDOID_config_S12_default )
-		SetSliderDialogRange( _SDOID_config_S11_min, _SDOID_config_S12_max )
-		SetSliderDialogInterval( _SDOID_config_S12_inc )
-	ElseIf ( a_option == _SDOID_config_S13 )
-		SetSliderDialogStartValue( StorageUtil.GetIntValue(none, "_SD_iSatHappyThreshold", 80) as Float )
-		SetSliderDialogDefaultValue( _SDOID_config_S13_default )
-		SetSliderDialogRange( _SDOID_config_S13_min, _SDOID_config_S13_max )
-		SetSliderDialogInterval( _SDOID_config_S13_inc )
-	ElseIf ( a_option == _SDOID_config_S14 )
-		SetSliderDialogStartValue( StorageUtil.GetIntValue(none, "_SD_iSatUnhappyThreshold", 20) as Float )
-		SetSliderDialogDefaultValue( _SDOID_config_S14_default )
-		SetSliderDialogRange( _SDOID_config_S14_min, _SDOID_config_S14_max )
-		SetSliderDialogInterval( _SDOID_config_S14_inc )
-	ElseIf ( a_option == _SDOID_config_S15 )
-		SetSliderDialogStartValue( StorageUtil.GetIntValue(none, "_SD_iSatEvaluationDays", 10) as Float )
-		SetSliderDialogDefaultValue( _SDOID_config_S15_default )
-		SetSliderDialogRange( _SDOID_config_S15_min, _SDOID_config_S15_max )
-		SetSliderDialogInterval( _SDOID_config_S15_inc )
-	ElseIf ( a_option == _SDOID_config_S16 )
-		SetSliderDialogStartValue( StorageUtil.GetFloatValue(none, "_SD_fSatCheckpointHours", 2.0) )
-		SetSliderDialogDefaultValue( _SDOID_config_S16_default )
-		SetSliderDialogRange( _SDOID_config_S16_min, _SDOID_config_S16_max )
-		SetSliderDialogInterval( _SDOID_config_S16_inc )
-	ElseIf ( a_option == _SDOID_config_S17 )
-		OpenSatStateSliderDialog("_SD_iSatPunishedThreshold", _SDOID_config_S17_default, True)
-	ElseIf ( a_option == _SDOID_config_S18 )
-		OpenSatStateSliderDialog("_SD_iSatPardonThreshold", _SDOID_config_S18_default, False)
-	ElseIf ( a_option == _SDOID_config_S19 )
-		OpenSatStateSliderDialog("_SD_iSatLeashedThreshold", _SDOID_config_S19_default, True)
-	ElseIf ( a_option == _SDOID_config_S20 )
-		OpenSatStateSliderDialog("_SD_iSatUnleashThreshold", _SDOID_config_S20_default, False)
-	EndIf
-endEvent
+; AddKeyMapOptionST("STATE_KEY_MOVE_UP", "$SD_KEYMAP_P2_MOVE_UP", config._SDUIP_keys[2])
+state STATE_KEY_MOVE_UP ; KEYMAP
+	event OnKeyMapChangeST(int keyCode, string conflictControl, string conflictName)
+		RemapKeyST(2, keyCode, conflictControl, conflictName)
+	endEvent
+endState
 
-; @implements SKI_ConfigBase
-event OnOptionSliderAccept(int a_option, float a_value)
-	kPlayer = Game.GetPlayer()
-	; {Called when a new slider value has been accepted}
-	If ( a_option == _SDOID_config_S1 )
-		_SDGVP_config_healthMult.SetValue( a_value )
-		StorageUtil.SetIntValue(kPlayer, "_SD_iChanceSprigganInfection",_SDGVP_config_healthMult.GetValue() as Int )		
-		; SetSliderOptionValue(_SDOID_config_S1, a_value, "$SD_HEALTH")
-		SetSliderOptionValue(_SDOID_config_S1, a_value, "{1} %")
-	ElseIf ( a_option == _SDOID_config_S2 )
-		_SDGVP_config_healthThreshold.SetValue( a_value )
-		StorageUtil.SetIntValue(kPlayer, "_SD_iChanceEnslavement",_SDGVP_config_healthThreshold.GetValue() as Int )
-		; SetSliderOptionValue(_SDOID_config_S2, a_value, "$SD_PERCENT_HEALTH")
-		SetSliderOptionValue(_SDOID_config_S2, a_value, "{1} %")
-	ElseIf ( a_option == _SDOID_config_S3 )
-		_SDGVP_config_buyout.SetValue( a_value )
-		SetSliderOptionValue(_SDOID_config_S3, a_value, "$SD_GOLD")
-	ElseIf ( a_option == _SDOID_config_S4 )
-		_SDGVP_config_escape_radius.SetValue( a_value )
-		SetSliderOptionValue(_SDOID_config_S4, a_value, "$SD_UNITS")
-	ElseIf ( a_option == _SDOID_config_S5 )
-		_SDGVP_config_escape_timer.SetValue( a_value )
-		SetSliderOptionValue(_SDOID_config_S5, a_value, "$SD_SECONDS")
-	ElseIf ( a_option == _SDOID_config_S6 )
-		_SDGVP_config_join_days.SetValue( a_value )
-		SetSliderOptionValue(_SDOID_config_S6, a_value, "$SD_DAYS")
-	ElseIf ( a_option == _SDOID_config_S7 )
-		_SDGVP_config_blindnessLevel.SetValue( a_value )
-		StorageUtil.SetIntValue(kPlayer, "_SD_iChanceDreamworldOnSleep",_SDGVP_config_blindnessLevel.GetValue() as Int )
-		SetSliderOptionValue(_SDOID_config_S7, a_value, "{1} %")
-	ElseIf ( a_option == _SDOID_config_S8 )
-		if ( a_value > (_SDGVP_config_max_slavery_level.GetValue( ) as Float) )
-			a_value =  (_SDGVP_config_max_slavery_level.GetValue( ) as Float) 
-		EndIf
-		_SDGVP_config_min_slavery_level.SetValue( a_value )
-		SetSliderOptionValue(_SDOID_config_S8, a_value)
-	ElseIf ( a_option == _SDOID_config_S9 )
-		if ( a_value < (_SDGVP_config_min_slavery_level.GetValue( ) as Float) )
-			a_value =  (_SDGVP_config_min_slavery_level.GetValue( ) as Float) 
-		EndIf
-		_SDGVP_config_max_slavery_level.SetValue( a_value )
-		SetSliderOptionValue(_SDOID_config_S9, a_value)
-	ElseIf ( a_option == _SDOID_config_S10 )
-		_SDGVP_config_slavery_level_mult.SetValue( a_value )
-		SetSliderOptionValue(_SDOID_config_S10, a_value,"{1}")
-	ElseIf ( a_option == _SDOID_config_S11 )
-		_SDGVP_config_disposition_threshold.SetValue( a_value )
-		SetSliderOptionValue(_SDOID_config_S11, a_value,"{1}")
-	ElseIf ( a_option == _SDOID_config_S12 )
-		StorageUtil.SetIntValue(kPlayer, "_SD_iPercentHealthSubmit", a_value as Int)
-		SetSliderOptionValue(_SDOID_config_S12, a_value,"{1}")
-	ElseIf ( a_option == _SDOID_config_S13 )
-		if ( a_value <= (StorageUtil.GetIntValue(none, "_SD_iSatUnhappyThreshold", 20) as Float) )
-			a_value = (StorageUtil.GetIntValue(none, "_SD_iSatUnhappyThreshold", 20) as Float) + 1.0
-		EndIf
-		StorageUtil.SetIntValue(none, "_SD_iSatHappyThreshold", a_value as Int)
-		SetSliderOptionValue(_SDOID_config_S13, a_value, "{0} %")
-	ElseIf ( a_option == _SDOID_config_S14 )
-		if ( a_value >= (StorageUtil.GetIntValue(none, "_SD_iSatHappyThreshold", 80) as Float) )
-			a_value = (StorageUtil.GetIntValue(none, "_SD_iSatHappyThreshold", 80) as Float) - 1.0
-		EndIf
-		StorageUtil.SetIntValue(none, "_SD_iSatUnhappyThreshold", a_value as Int)
-		SetSliderOptionValue(_SDOID_config_S14, a_value, "{0} %")
-	ElseIf ( a_option == _SDOID_config_S15 )
-		StorageUtil.SetIntValue(none, "_SD_iSatEvaluationDays", a_value as Int)
-		SetSliderOptionValue(_SDOID_config_S15, a_value, "$SD_DAYS")
-	ElseIf ( a_option == _SDOID_config_S16 )
-		StorageUtil.SetFloatValue(none, "_SD_fSatCheckpointHours", a_value)
-		SetSliderOptionValue(_SDOID_config_S16, a_value, "{1} hours")
-	ElseIf ( a_option == _SDOID_config_S17 )
-		AcceptSatTriggerSlider(_SDOID_config_S17, a_value, "_SD_iSatPunishedThreshold", "_SD_iSatPardonThreshold", _SDOID_config_S18_default)
-	ElseIf ( a_option == _SDOID_config_S18 )
-		AcceptSatClearSlider(_SDOID_config_S18, a_value, "_SD_iSatPardonThreshold", "_SD_iSatPunishedThreshold", _SDOID_config_S17_default)
-	ElseIf ( a_option == _SDOID_config_S19 )
-		AcceptSatTriggerSlider(_SDOID_config_S19, a_value, "_SD_iSatLeashedThreshold", "_SD_iSatUnleashThreshold", _SDOID_config_S20_default)
-	ElseIf ( a_option == _SDOID_config_S20 )
-		AcceptSatClearSlider(_SDOID_config_S20, a_value, "_SD_iSatUnleashThreshold", "_SD_iSatLeashedThreshold", _SDOID_config_S19_default)
-	EndIf
-endEvent
+; AddKeyMapOptionST("STATE_KEY_MOVE_CLOSER", "$SD_KEYMAP_P2_MOVE_CLOSER", config._SDUIP_keys[3]) - currently hidden
+state STATE_KEY_MOVE_CLOSER ; KEYMAP
+	event OnKeyMapChangeST(int keyCode, string conflictControl, string conflictName)
+		RemapKeyST(3, keyCode, conflictControl, conflictName)
+	endEvent
+endState
 
-Function OpenSatStateSliderDialog(String sThresholdKey, Float fDefault, Bool bIsTrigger)
-	SetSliderDialogStartValue( StorageUtil.GetIntValue(none, sThresholdKey, fDefault as Int) as Float )
-	SetSliderDialogDefaultValue( fDefault )
-	If (bIsTrigger)
-		SetSliderDialogRange( _SDOID_config_satTrigger_min, _SDOID_config_satTrigger_max )
-	Else
-		SetSliderDialogRange( _SDOID_config_satClear_min, _SDOID_config_satClear_max )
-	EndIf
-	SetSliderDialogInterval( _SDOID_config_satState_inc )
-EndFunction
+; AddKeyMapOptionST("STATE_KEY_MOVE_AWAY", "$SD_KEYMAP_P2_MOVE_AWAY", config._SDUIP_keys[4]) - currently hidden
+state STATE_KEY_MOVE_AWAY ; KEYMAP
+	event OnKeyMapChangeST(int keyCode, string conflictControl, string conflictName)
+		RemapKeyST(4, keyCode, conflictControl, conflictName)
+	endEvent
+endState
 
-Function AcceptSatTriggerSlider(Int iOption, Float a_value, String sTriggerKey, String sClearKey, Float fClearDefault)
-	; The state must be triggered below the satisfaction level that clears it
-	Float fClear = StorageUtil.GetIntValue(none, sClearKey, fClearDefault as Int) as Float
-	If ( a_value >= fClear )
-		a_value = fClear - 1.0
-	EndIf
-	StorageUtil.SetIntValue(none, sTriggerKey, a_value as Int)
-	SetSliderOptionValue(iOption, a_value, "{0} %")
-EndFunction
+; AddKeyMapOptionST("STATE_KEY_MOVE_DOWN", "$SD_KEYMAP_P2_MOVE_DOWN", config._SDUIP_keys[5])
+state STATE_KEY_MOVE_DOWN ; KEYMAP
+	event OnKeyMapChangeST(int keyCode, string conflictControl, string conflictName)
+		RemapKeyST(5, keyCode, conflictControl, conflictName)
+	endEvent
+endState
 
-Function AcceptSatClearSlider(Int iOption, Float a_value, String sClearKey, String sTriggerKey, Float fTriggerDefault)
-	; The state must be cleared above the satisfaction level that triggers it
-	Float fTrigger = StorageUtil.GetIntValue(none, sTriggerKey, fTriggerDefault as Int) as Float
-	If ( a_value <= fTrigger )
-		a_value = fTrigger + 1.0
-	EndIf
-	StorageUtil.SetIntValue(none, sClearKey, a_value as Int)
-	SetSliderOptionValue(iOption, a_value, "{0} %")
-EndFunction
+; AddKeyMapOptionST("STATE_KEY_SURRENDER", "$SD_KEYMAP_P2_SURRENDER", config._SDUIP_keys[6])
+state STATE_KEY_SURRENDER ; KEYMAP
+	event OnKeyMapChangeST(int keyCode, string conflictControl, string conflictName)
+		RemapKeyST(6, keyCode, conflictControl, conflictName)
+	endEvent
+endState
 
+; ADDONS PAGE -------------------------------------------------------------------------------------
 
-; @implements SKI_ConfigBase
-event OnOptionMenuOpen(int a_option)
-	{Called when a menu option has been selected}
+; AddToggleOptionST("STATE_ADDON_FROSTFALL", "> " + _SDGVP_quests_addon_subToggle_name[FROSTFALL_ADDON_IDX], ...)
+state STATE_ADDON_FROSTFALL ; TOGGLE
+	event OnSelectST()
+		ToggleGlobalOptionST( _SDGVP_quests_addon_subToggle[FROSTFALL_ADDON_IDX] )
+		ForcePageReset()
+	endEvent
+endState
 
-	If ( a_option == _SDOID_config_M1 )
+; HELP PAGE ---------------------------------------------------------------------------------------
 
-	EndIf
-endEvent
+; AddTextOptionST("STATE_HELP_START", "$SD_TEXT_P4_START_HELP", "$SD_HELP")
+state STATE_HELP_START ; TEXT
+	event OnSelectST()
+		ShowMessage("$_SDOID_help_T1_1", False, "$SD_OK")
+	endEvent
+endState
 
-; @implements SKI_ConfigBase
-event OnOptionMenuAccept(int a_option, int a_index)
-	{Called when a menu entry has been accepted}
+; AddTextOptionST("STATE_HELP_STOP", "$SD_TEXT_P4_STOP_HELP", "$SD_HELP")
+state STATE_HELP_STOP ; TEXT
+	event OnSelectST()
+		ShowMessage("$_SDOID_help_T2_1", False, "$SD_OK")
+	endEvent
+endState
 
-	If ( a_option == _SDOID_config_M1 )
+; AddTextOptionST("STATE_HELP_GET_ENSLAVED", "$SD_TEXT_P4_GET_ENSLAVED_HELP", "$SD_HELP")
+state STATE_HELP_GET_ENSLAVED ; TEXT
+	event OnSelectST()
+		ShowMessage("$_SDOID_help_T3_1", False, "$SD_OK")
+	endEvent
+endState
 
-	EndIf
-endEvent
+; AddTextOptionST("STATE_HELP_ESCAPE", "$SD_TEXT_P4_ESCAPE_HELP", "$SD_HELP")
+state STATE_HELP_ESCAPE ; TEXT
+	event OnSelectST()
+		ShowMessage("$_SDOID_help_T4_1", False, "$SD_OK")
+	endEvent
+endState
 
-; @implements SKI_ConfigBase
-event OnOptionColorOpen(int a_option)
-	{Called when a color option has been selected}
+; AddTextOptionST("STATE_HELP_THUGS", "$SD_TEXT_P4_THUGS_HELP", "$SD_HELP")
+state STATE_HELP_THUGS ; TEXT
+	event OnSelectST()
+		ShowMessage("$_SDOID_help_T5_1", False, "$SD_OK")
+	endEvent
+endState
 
-	; ...
-endEvent
+; AddTextOptionST("STATE_HELP_SPRIGGAN_ARMOR", "$SD_TEXT_P4_SPRIGGAN_ARMOR_HELP", "$SD_HELP")
+state STATE_HELP_SPRIGGAN_ARMOR ; TEXT
+	event OnSelectST()
+		ShowMessage("$_SDOID_help_T6_1", False, "$SD_OK")
+	endEvent
+endState
 
-; @implements SKI_ConfigBase
-event OnOptionColorAccept(int a_option, int a_color)
-	{Called when a new color has been accepted}
+; AddTextOptionST("STATE_HELP_ENSLAVEMENT_COMPLETED", "$SD_TEXT_P4_ENSLAVEMENT_COMPLETED_HELP", "$SD_HELP")
+state STATE_HELP_ENSLAVEMENT_COMPLETED ; TEXT
+	event OnSelectST()
+		ShowMessage("$_SDOID_help_T7_1", False, "$SD_OK")
+	endEvent
+endState
 
-	; ...
-endEvent
-
-; @implements SKI_ConfigBase
-event OnOptionKeyMapChange(int a_option, int a_keyCode, string a_conflictControl, string a_conflictName)
-	{Called when a key has been remapped}
-	Bool continue = true
-
-	If ( a_conflictControl != "" )
-		String msg
-		String[] replacements = New String[2]
-		replacements[0] = a_conflictControl
-		If (a_conflictName != "")
-			replacements[1] = a_conflictName
-			msg = sPrintF( "$This key is already mapped to '%s' (%s). Are you sure you want to continue?", replacements )
-			;msg = "$SD_CONCAT_KEYMAP{" + a_conflictControl as String  + "}_CONFLICT{" + a_conflictName as String  + "}_CONTUNUE"
-		Else
-			msg = sPrintF( "$This key is already mapped to '%s'. Are you sure you want to continue?", replacements )
-			;msg = "$SD_CONCAT_KEYMAP{" + a_conflictControl as String + "}_CONTUNUE"
-		EndIf
-
-		continue = ShowMessage(msg, True, "$SD_YES", "$SD_NO")
-	EndIf
-
-	If ( continue )
-		If ( a_option == _SDOID_config_K1 )
-			config._SDUIP_keys[0] = a_keyCode
-		ElseIf ( a_option == _SDOID_config_K2 )
-			config._SDUIP_keys[1] = a_keyCode
-		ElseIf ( a_option == _SDOID_config_K3 )
-			config._SDUIP_keys[2] = a_keyCode
-		ElseIf ( a_option == _SDOID_config_K4 )
-			config._SDUIP_keys[3] = a_keyCode
-		ElseIf ( a_option == _SDOID_config_K5 )
-			config._SDUIP_keys[4] = a_keyCode
-		ElseIf ( a_option == _SDOID_config_K6 )
-			config._SDUIP_keys[5] = a_keyCode
-		ElseIf ( a_option == _SDOID_config_K7 )
-			config._SDUIP_keys[6] = a_keyCode
-		EndIf
-		SetKeymapOptionValue(a_option, a_keyCode)
-	EndIf
-endEvent
-
+; AddTextOptionST("STATE_HELP_ARMOR_N_RACES", "$SD_TEXT_P4_ARMOR_N_RACES_HELP", "$SD_HELP")
+state STATE_HELP_ARMOR_N_RACES ; TEXT
+	event OnSelectST()
+		ShowMessage("$_SDOID_help_T8_1", False, "$SD_OK")
+	endEvent
+endState
